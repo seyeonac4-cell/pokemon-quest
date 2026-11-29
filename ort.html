@@ -89,12 +89,12 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .sbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
 .sbtn{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  min-height:66px;padding:7px 4px;border-radius:18px;border:3px solid var(--line);
+  min-height:72px;padding:8px 4px;border-radius:18px;border:3px solid var(--line);
   background:#fff;box-shadow:var(--shadow-s);font-weight:900;color:var(--ink2);line-height:1.15;
   transition:transform .1s,border-color .15s,background .15s,color .15s;
 }
 .sbtn .sb1{font-family:var(--font-en);font-size:19px;letter-spacing:.2px}
-.sbtn .sb2{font-size:12.5px;font-weight:900;color:var(--muted)}
+.sbtn .sb2{font-size:12.5px;font-weight:900;color:var(--muted);line-height:1.35}
 .sbtn:active{transform:translateY(2px)}
 .sbtn.on{border-color:var(--ink);color:var(--ink);background:linear-gradient(180deg,#fff3d8,#ffd97a)}
 .sbtn.on .sb2{color:#8a5a00}
@@ -249,7 +249,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   </header>
 
   <div class="btnrow">
-    <button class="btn peach" id="btnRandom" type="button">🎲 아무거나 틀기</button>
+    <button class="btn peach" id="btnRandom" type="button">🎲 아무거나</button>
     <button class="btn mint" id="btnNext" type="button">▶ 이어서 보기</button>
   </div>
 
@@ -565,6 +565,13 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       store.seen[vidNow.id] = 1;
       save();
       spark();
+      var c = document.querySelector('.vcard[data-vid="' + vidNow.id + '"]');
+      if(c) c.classList.add('seen');
+      var list = stageList(curStage);
+      var n = 0;
+      list.forEach(function(x){ if(store.seen[x.id]) n++; });
+      $('shCnt').textContent = n + ' / ' + list.length + '편';
+      $('shBar').style.width = list.length ? Math.round(n / list.length * 100) + '%' : '0%';
     }
   }
   function videoEnded(){
@@ -575,7 +582,10 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     if($('vPause')) $('vPause').hidden = true;
     stopTick();
     var nxt = nextOf(vidNow);
-    $('vEndNext').textContent = nxt ? ('다음 그림책: ' + nxt.t + ' (' + nxt.k + ')') : '이 단계 그림책을 다 봤어요!';
+    var lastMsg = (vidNow && vidNow.id === LONG_ID)
+      ? '36권을 다 들었어요! 정말 대단해요 👏'
+      : '이 단계 그림책을 다 봤어요!';
+    $('vEndNext').textContent = nxt ? ('다음 그림책: ' + nxt.t + ' (' + nxt.k + ')') : lastMsg;
     $('vNextNow').style.display = nxt ? '' : 'none';
     $('vEnd').hidden = false;
     vState = 0; paintToggle();
