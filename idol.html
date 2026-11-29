@@ -239,6 +239,50 @@ body{
 .sec-head.en h2{color:var(--ink)}
 .card .src{margin-top:auto;padding-top:9px;font-size:11px;color:var(--muted);letter-spacing:.02em}
 
+/* ---------- 영어 원서 Read Aloud ---------- */
+.sec-head.book h2{color:#3f2d10}
+.book-intro{
+  margin-top:11px;display:flex;gap:9px;align-items:flex-start;
+  background:linear-gradient(135deg,#fdf8ec,#f7efdd);border:1px solid #e6d8ba;border-left:4px solid var(--gold);
+  border-radius:9px;padding:10px 12px;font-size:12.4px;line-height:1.68;color:#5b4a2c;
+}
+.book-intro .bi{font-size:15px;line-height:1.35;flex:0 0 auto}
+.books{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px}
+@media(min-width:560px){.books{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.books{grid-template-columns:1fr 1fr 1fr}}
+.book-card{
+  position:relative;background:#fffdf6;border:1px solid #e1d3b6;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;
+}
+.book-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;z-index:1;background:linear-gradient(#d8b46a,#8a6b2f)}
+.book-card .card-body{padding:12px 13px 14px 17px}
+.book-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.book-badge{
+  font-size:10px;font-weight:900;letter-spacing:.10em;color:#fff;
+  background:#8a6b2f;border-radius:999px;padding:2px 8px;
+}
+.book-level{
+  font-size:10.5px;font-weight:700;color:#7a6a4c;
+  border:1px solid #ddd0b4;background:#faf4e6;border-radius:999px;padding:2px 7px;
+}
+.book-title{
+  margin:9px 0 1px;font-family:"Nanum Myeongjo",serif;font-weight:800;
+  font-size:clamp(19px,4.8vw,21px);line-height:1.3;letter-spacing:-.03em;color:#2e2310;
+}
+.book-author{margin:0;font-size:11.5px;color:#8d7d5f}
+.book-part{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:10.5px;font-weight:900;color:#6b4f1c}
+.book-part span{background:#f4e7c9;border-radius:4px;padding:2px 7px;letter-spacing:.03em}
+.book-hook{
+  margin:10px 0 0;font-size:12.3px;line-height:1.64;color:#4a3a1e;
+  background:#fff6e0;border:1px dashed #dfc38a;border-radius:8px;padding:8px 10px;
+}
+.book-hook b{display:block;font-size:10.5px;letter-spacing:.08em;color:#8a5c00;margin-bottom:2px}
+.book-card .card-sum{margin-top:9px}
+.book-card .learn-line{background:#f5f0e2;border-left-color:#c9a25a;color:#5b4a2c}
+.book-card .words .wc{color:#6b4f1c;background:#faf3e2;border-color:#e3d3ae}
+.book-card .words .wc i{color:#8d7d5f}
+.book-card .src{color:#9a8a6a}
+
 /* ---------- 오늘의 한마디 ---------- */
 .sayit{
   margin-top:26px;background:linear-gradient(135deg,#2a1140,#4a1f74 55%,#6a2fa0);
@@ -727,6 +771,39 @@ body{
             + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
             + wordsHtml(it.words)
             + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
+            + '</div></article>';
+        }).join('')
+        + '</div></section>';
+    }
+
+    /* 영어 원서 Read Aloud · 책 읽어 주는 코너 */
+    if (d.readAloud && d.readAloud.books && d.readAloud.books.length) {
+      var ra = d.readAloud;
+      html += '<section class="sec" aria-labelledby="raTitle">'
+        + '<div class="sec-head book"><h2 id="raTitle">' + esc(ra.title || '📖 오늘의 영어 원서 Read Aloud') + '</h2>'
+        + '<span class="sub">' + esc(ra.sub || '읽어 주는 원서 한 챕터 · 한 편 12분') + '</span>'
+        + '<span class="sec-count">' + ra.books.length + '권</span></div>'
+        + (ra.intro ? '<div class="book-intro"><span class="bi">📚</span><div>' + esc(ra.intro) + '</div></div>' : '')
+        + '<div class="books">'
+        + ra.books.map(function (b) {
+          var v = b.video || {};
+          return '<article class="book-card">'
+            + videoButton(v, 'card-media', (b.title || '원서') + ' 낭독')
+            + '<div class="card-body">'
+            + '<div class="book-tags"><span class="book-badge">READ ALOUD</span>'
+            + (b.level ? '<span class="book-level">' + esc(b.level) + '</span>' : '')
+            + '</div>'
+            + '<h3 class="book-title">' + esc(b.title || '') + '</h3>'
+            + '<p class="book-author">' + esc(b.author || '') + '</p>'
+            + '<div class="book-part">'
+            + (b.part ? '<span>' + esc(b.part) + '</span>' : '')
+            + (b.length ? '<span>⏱ ' + esc(b.length) + '</span>' : '')
+            + '</div>'
+            + (b.summary ? '<p class="card-sum">' + esc(b.summary) + '</p>' : '')
+            + (b.hook ? '<div class="book-hook"><b>🎧 들으면서 생각해 봐</b>' + esc(b.hook) + '</div>' : '')
+            + (b.learn ? '<p class="learn-line">' + esc(b.learn) + '</p>' : '')
+            + wordsHtml(b.words)
+            + '<div class="src">' + esc(v.channel || '') + ' · 낭독 영상</div>'
             + '</div></article>';
         }).join('')
         + '</div></section>';
