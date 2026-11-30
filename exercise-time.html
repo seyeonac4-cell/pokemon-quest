@@ -228,7 +228,13 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .vctl button:active{transform:translateY(2px);background:rgba(255,255,255,.18)}
 .vctl button.hot{background:var(--lime);color:#152200}
 .vctl button.hot small{opacity:.7}
-.vtip{margin:0;padding:8px 12px 12px;font-size:12.5px;font-weight:800;color:#8B93B9;text-align:center;line-height:1.5}
+.vtip{margin:0;padding:6px 12px 6px;font-size:12.5px;font-weight:800;color:#8B93B9;text-align:center;line-height:1.5}
+.unlockrow{display:flex;justify-content:center;padding:0 12px 12px}
+#vUnlock{
+  border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#C6CDEB;
+  min-height:40px;padding:7px 15px;border-radius:99px;font-size:12.5px;font-weight:900;
+}
+#vUnlock.on{background:var(--lime);color:#152200;border-color:var(--lime)}
 
 /* 임베드 불가 안내 */
 .blocked{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:linear-gradient(160deg,#1A1436,#0C1024);text-align:center;padding:18px 16px}
@@ -372,6 +378,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       <button id="vNextBtn" type="button">⏭<small>다음</small></button>
     </div>
     <p class="vtip" id="vTip">화면을 누르면 잠깐 멈춰요. 끝나면 다음 운동이 저절로 나와요.</p>
+    <div class="unlockrow"><button id="vUnlock" type="button">🔓 광고 건너뛰기 · 화면 조작</button></div>
   </div>
 </div>
 
@@ -526,7 +533,26 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   }
 
   /* ---------------- 영상 재생 ---------------- */
-  var vidNow = null, vState = -1, curT = 0, durT = 0, endTimer = null, tickTimer = null;
+  var vidNow = null, vState = -1, curT = 0, durT = 0, endTimer = null, tickTimer = null,
+      doneThis = false, unlocked = false, unlockTimer = null;
+
+  /* 유튜브 화면은 덮개로 막아 두고, 광고 건너뛰기·화질 변경이 필요할 때만 잠깐 열어 준다. */
+  function setUnlock(on){
+    unlocked = !!on;
+    if($('vHit')){
+      $('vHit').hidden = unlocked
+        || !$('vModal') || $('vModal').hidden === true
+        || ($('vEnd') && $('vEnd').hidden === false)
+        || ($('vBlocked') && $('vBlocked').hidden === false);
+    }
+    var b = $('vUnlock');
+    if(b){
+      b.textContent = unlocked ? '🔒 다시 잠그기 (30초 뒤 자동)' : '🔓 광고 건너뛰기 · 화면 조작';
+      b.classList.toggle('on', unlocked);
+    }
+    if(unlockTimer){ clearTimeout(unlockTimer); unlockTimer = null; }
+    if(unlocked){ unlockTimer = setTimeout(function(){ setUnlock(false); }, 30000); }
+  }
 
   function origin(){
     try{ return location.origin; }catch(e){ return ''; }
@@ -551,7 +577,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     $('vPause').hidden = true;
     $('vHit').hidden = false;
     if(endTimer){ clearTimeout(endTimer); endTimer = null; }
-    vState = -1; curT = 0;
+    vState = -1; curT = 0; durT = 0; doneThis = false;
     paintToggle();
     var q = '?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&disablekb=1&enablejsapi=1&fs=0'
           + (autoplay === false ? '' : '&autoplay=1')
@@ -585,6 +611,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     document.body.style.overflow = 'hidden';
     $('vEnd').hidden = true;
     $('vPause').hidden = true;
+    setUnlock(false);
     if(v.noEmbed){
       var f0 = vIframe(); if(f0) f0.remove();
       $('vHit').hidden = true;
@@ -607,12 +634,14 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     $('vModal').hidden = true;
     document.body.style.overflow = '';
     if(endTimer){ clearInterval(endTimer); clearTimeout(endTimer); endTimer = null; }
+    setUnlock(false);
     stopTick();
     vidNow = null; vState = -1;
     render();
   }
   function markDone(){
-    if(!vidNow || vidNow.noEmbed) return;
+    if(!vidNow || vidNow.noEmbed || doneThis) return;
+    doneThis = true;
     if(!store.done[vidNow.id]){
       store.done[vidNow.id] = 1;
       save();
@@ -702,8 +731,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       if(st === 0){ videoEnded(); return; }
       if(st === 1 || st === 2 || st === 3 || st === 5){
         vState = st; paintToggle();
-        if(st === 1) markDone();
       }
+      /* 90% 이상 봤으면 완주로 기록 */
+      if(st === 1 && durT > 0 && curT >= durT * 0.9) markDone();
       if($('vPause')) $('vPause').hidden = (st !== 2);
     }
   });
@@ -737,6 +767,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     vCmd('playVideo');
   });
   $('vNextBtn').addEventListener('click', function(){ sfx(); goNext(); });
+  $('vUnlock').addEventListener('click', function(){ sfx(); setUnlock(!unlocked); });
   $('vNextNow').addEventListener('click', function(){
     sfx();
     if(endTimer){ clearInterval(endTimer); endTimer = null; }
