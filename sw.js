@@ -1,25 +1,113 @@
-/* 채씨네 가족 앱 서비스 워커 (2026-11-19)
+/* 채씨네 가족 앱 서비스 워커 (2026-12-04 개정)
  *
- * 하는 일은 '최소한'뿐이다.
- *  - install: skipWaiting / activate: clients.claim → 새 버전이 기다리지 않고 바로 적용된다.
- *  - fetch: respondWith를 쓰지 않는다 → 모든 요청은 지금까지처럼 그대로 네트워크로 간다.
- *    캐시를 하지 않으므로 오래된 HTML/JSON/Firebase 응답이 묶여 화면이 안 바뀌는 일이 없다.
+ * 원칙: '오프라인에서도 놀 수 있는 게임'만 캐시한다.
+ *  - install: 게임 정적 파일 13개(+pwa-install.js)를 CACHE_NAME에 프리캐시하고 skipWaiting
+ *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
+ *  - fetch: 아래 GAME_PATHS에 들어 있는 경로일 때만 respondWith.
+ *           네트워크 우선(Network-First) → 성공하면 캐시 갱신, 실패하면 캐시 폴백.
  *
- * 참고: 2026년 기준 Android Chrome은 '앱 설치(WebAPK)'에 서비스 워커를 필수로 보지 않는다
- * (Chrome 108에서 fetch 핸들러 요구가 사라졌고, 빈 핸들러는 설치 판단에서 무시된다).
- * 그래도 등록해 두면 앱이 같은 범위(scope)로 묶여 동작하고, 나중에 푸시·오프라인을 붙일 때 그대로 쓸 수 있다.
+ * 중요: homet-data.json·idol-data.json·shift-data.json·Firebase API·그 밖의 HTML은
+ *       이 워커가 절대 가로채지 않는다(respondWith 미호출 → 지금까지처럼 그대로 네트워크).
+ *       그래서 자주 바뀌는 데이터가 옛 캐시에 묶여 화면이 안 바뀌는 일은 없다.
+ *
+ * 참고: 2026년 기준 Android Chrome은 '앱 설치(WebAPK)'에 서비스 워커를 필수로 보지 않는다.
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-self.addEventListener('install', () => {
-  // 새 서비스 워커를 기다리지 않고 바로 대기 해제
-  self.skipWaiting();
+const CACHE_NAME = 'pickle-offline-games-v1';
+
+/* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
+const GAME_FILES = [
+  './suika.html',
+  './assets/suika/matter.min.js',
+  './pwa-install.js',
+  './manifest-suika.json',
+  './assets/suika/suika-icon-180.png',
+  './assets/suika/suika-icon-192.png',
+  './assets/suika/suika-icon-512.png',
+  './assets/suika/suika-icon-512-maskable.png',
+  './pinball.html',
+  './manifest-pinball.json',
+  './assets/pinball/pinball-icon-180.png',
+  './assets/pinball/pinball-icon-192.png',
+  './assets/pinball/pinball-icon-512.png',
+  './assets/pinball/pinball-icon-512-maskable.png'
+];
+
+/* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
+const GAME_URLS = GAME_FILES.map(function (p) { return new URL(p, self.location).href; });
+const GAME_PATHS = {};
+GAME_URLS.forEach(function (u) { GAME_PATHS[new URL(u).pathname] = u; });
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      // 하나가 실패해도 전체 설치가 깨지지 않게 파일별로 담는다
+      return Promise.all(GAME_URLS.map(function (url) {
+        return cache.add(new Request(url, { cache: 'reload' })).catch(function () { /* 개별 실패 무시 */ });
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
 });
 
-self.addEventListener('activate', (event) => {
-  // 이미 열려 있는 탭도 즉시 새 서비스 워커의 관리 아래로
-  event.waitUntil(self.clients.claim());
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (names) {
+      return Promise.all(names.map(function (n) {
+        // 게임 캐시의 옛 버전만 정리 — 다른 캐시는 건드리지 않는다
+        if (n !== CACHE_NAME && n.indexOf('pickle-offline-games-') === 0) return caches.delete(n);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
 });
 
-// 설치 조건(has fetch handler) 충족용. respondWith를 하지 않으므로 실제 동작은 100% 그대로.
-self.addEventListener('fetch', () => {});
+self.addEventListener('fetch', function (event) {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;      // 폰트 CDN 등 외부는 손대지 않는다
+  const canon = GAME_PATHS[url.pathname];
+  if (!canon) return;                                    // 게임 파일이 아니면 그대로 네트워크
+
+  event.respondWith(networkFirst(req, canon));
+});
+
+/* 네트워크 우선 + 실패 시 캐시 폴백 (쿼리 스트링은 무시하고 매칭) */
+function networkFirst(req, canonUrl) {
+  return caches.open(CACHE_NAME).then(function (cache) {
+    return fetch(req).then(function (res) {
+      if (res && res.ok) {
+        const copy = res.clone();
+        cache.put(canonUrl, copy).catch(function () {});
+      }
+      return res;
+    }).catch(function () {
+      return cache.match(canonUrl, { ignoreSearch: true }).then(function (hit) {
+        if (hit) return hit;
+        return cache.match(req, { ignoreSearch: true }).then(function (hit2) {
+          if (hit2) return hit2;
+          return offlineResponse(req);
+        });
+      });
+    });
+  });
+}
+
+/* 캐시에도 없을 때의 최소 응답 */
+function offlineResponse(req) {
+  const isDoc = req.mode === 'navigate' || (req.destination === 'document');
+  if (isDoc) {
+    return new Response(
+      '<!doctype html><html lang="ko"><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>오프라인</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;' +
+      'font-family:system-ui,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;background:#FFE7C4;color:#4A3226;text-align:center">' +
+      '<div><div style="font-size:44px">📴</div><p style="font-size:18px;font-weight:700;margin:12px 0 6px">오프라인 상태예요</p>' +
+      '<p style="font-size:14px;color:#8A6C58;margin:0">이 게임은 아직 저장되지 않았어요.<br>인터넷이 될 때 한 번 열어 두면 다음부터는 오프라인에서도 즐길 수 있어요.</p></div></body></html>',
+      { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
+  }
+  return new Response('offline', { status: 504, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
