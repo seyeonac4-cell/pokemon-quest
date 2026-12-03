@@ -119,7 +119,7 @@ h1{margin:9px 0 3px;font-size:25px;font-weight:900;letter-spacing:-.02em;line-he
 /* ---------- 상세 시트 ---------- */
 .sheet{position:fixed;inset:0;background:rgba(20,22,44,.42);opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet.on{opacity:1;pointer-events:auto}
-.sheet .box{width:100%;max-width:468px;background:#fff;border-radius:24px 24px 0 0;padding:20px 22px 26px;transform:translateY(16px);transition:transform .22s ease}
+.sheet .box{width:100%;max-width:468px;background:#fff;border-radius:24px 24px 0 0;padding:20px 22px 26px;transform:translateY(16px);transition:transform .22s ease;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet.on .box{transform:translateY(0)}
 .sheet h3{margin:0 0 4px;font-size:18px;font-weight:900}
 .sheet .sm{font-size:12px;color:var(--muted);margin-bottom:14px}
@@ -131,6 +131,29 @@ h1{margin:9px 0 3px;font-size:25px;font-weight:900;letter-spacing:-.02em;line-he
 .pill.o{background:#e4f6ee;color:#3f6b5c}
 .sheet .close{margin-top:16px;width:100%;border:none;background:#242257;color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:13px;border-radius:14px}
 .sheet .close.ghost{background:#f1f2f8;color:#5c6180;margin-top:8px}
+/* ---------- 내일 데이 · 세컨(인계) ---------- */
+.dteam{margin-top:15px;border-radius:16px;padding:13px 14px 12px;background:#f5f6fd;border:1px solid #e2e4f3}
+.dteam.night{background:linear-gradient(160deg,#3b3a94 0%,#302e78 55%,#242257 100%);border-color:#2b2970;box-shadow:0 8px 20px rgba(43,41,112,.22)}
+.dteam .dt-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.dteam .dt-h b{font-size:13.5px;font-weight:900;letter-spacing:-.01em;color:#2b2d42}
+.dteam .dt-h span{font-size:10.5px;font-weight:800;color:#9aa0b4;white-space:nowrap}
+.dteam.night .dt-h b{color:#fff}
+.dteam.night .dt-h span{color:#b9bdf0}
+.dt{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.dt li{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #e9eaf5;border-radius:11px;padding:8px 11px;font-size:13.5px;color:#2b2d42}
+.dt li .o{font-size:10px;font-weight:900;letter-spacing:.03em;color:#8b90a6;min-width:24px}
+.dt li b{font-weight:800}
+.dt li.second{border-color:#f0b64a;background:#fff8e8;box-shadow:inset 0 0 0 1.5px rgba(245,182,74,.5)}
+.dt li.second .o{color:#a9750f}
+.dt li .bdg{margin-left:auto;font-size:10px;font-weight:900;color:#8a5a12;background:#ffedc9;border-radius:100px;padding:3px 9px;white-space:nowrap}
+.dteam.night .dt li{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.16);color:#eef0ff}
+.dteam.night .dt li .o{color:#b9bdf0}
+.dteam.night .dt li.second{background:rgba(245,182,74,.22);border-color:#f5b64a;box-shadow:inset 0 0 0 1.5px rgba(245,182,74,.6)}
+.dteam.night .dt li.second .o{color:#ffe0a3}
+.dteam .dt-note{margin-top:9px;font-size:11px;line-height:1.55;color:#8b90a6;word-break:keep-all}
+.dteam .dt-note b{color:#3b3a94;font-weight:900}
+.dteam.night .dt-note{color:#c4c8f2}
+.dteam.night .dt-note b{color:#ffe0a3}
 /* ---------- 새 근무표 업로드 ---------- */
 .badge-inbox{display:none;align-items:center;gap:6px;margin-top:13px;background:rgba(245,182,74,.16);border:1px solid rgba(245,182,74,.55);color:#ffe0a3;border-radius:100px;padding:6px 12px;font-size:11.5px;font-weight:800;width:max-content;max-width:100%}
 .badge-inbox.on{display:inline-flex}
@@ -417,8 +440,39 @@ function openSheet(day){
     const nx=(d0.days||[]).find(x=>x.d>day.d&&x.shift==='N');
     if(nx) rows+='<div class="row"><span>다음 나이트</span><span style="font-weight:800">'+d0.monthNum+'월 '+nx.d+'일 ('+nx.weekday+')</span></div>';
   }
+  rows+=dayTeamBlock(d0,day);
   document.getElementById('shRows').innerHTML=rows;
   document.getElementById('sheet').classList.add('on');
+}
+
+/* 다음 날 데이(D) 근무자 순서 + 세컨(2번째) 인계 대상 */
+const D_ORD=['1st','2nd','3rd','4th','5th','6th','7th','8th'];
+function dayTeamBlock(d0,day){
+  const isNight=day.shift==='N';
+  const nx=(d0.days||[]).find(x=>x.d===day.d+1);
+  if(!nx){
+    return '<div class="dteam"><div class="dt-h"><b>다음 날 데이</b><span>'+d0.monthNum+'월 마지막 날</span></div>'
+      +'<div class="dt-note">다음 달 근무표가 올라오면 다음 날 데이 근무자와 세컨 인계 대상이 여기에 표시돼요.</div></div>';
+  }
+  if(!Array.isArray(nx.dayTeam)||!nx.dayTeam.length){
+    return '<div class="dteam"><div class="dt-h"><b>내일 '+nx.d+'일 ('+nx.weekday+') 데이</b><span>준비 중</span></div>'
+      +'<div class="dt-note">이 달 근무표에는 데이 순서 정보가 없어요. 새 근무표가 올라오면 자동으로 표시돼요.</div></div>';
+  }
+  const team=nx.dayTeam;
+  const second=team.length>1?team[1]:null;
+  const li=team.map((n,i)=>{
+    const sec=(i===1);
+    return '<li'+(sec?' class="second"':'')+'><span class="o">'+D_ORD[i]+'</span><b>'+n+'</b>'
+      +(sec?'<span class="bdg">세컨 · 인계</span>':'')+'</li>';
+  }).join('');
+  return '<div class="dteam'+(isNight?' night':'')+'">'
+    +'<div class="dt-h"><b>'+(isNight?'🌙 내일 ':'내일 ')+nx.d+'일 ('+nx.weekday+') 데이'+(isNight?' · 인계':' 근무')+'</b>'
+    +'<span>'+(isNight?'위에서 2번째 = 세컨':'참고')+'</span></div>'
+    +'<ol class="dt">'+li+'</ol>'
+    +'<div class="dt-note">'+(isNight
+      ? '아침 인계는 표 위에서 두 번째 데이인 <b>'+(second||team[0])+'</b> 님에게 드리면 돼요.'
+      : '내일 데이는 이 순서로 서고, 두 번째 <b>'+(second||team[0])+'</b> 님이 인계 담당(세컨)이에요.')
+    +'</div></div>';
 }
 /* 🖨️ 인쇄 / PDF 저장 */
 document.getElementById('printBtn').addEventListener('click',()=>{
