@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#EEF1FF">
+<meta name="theme-color" content="#E9EEFF">
 <meta name="robots" content="noindex, nofollow">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="🧮 중학 수학 탐험 — 윤진(초3)이 중학교 수학 교육과정을 게임으로 익히는 앱. 연산·사고력·도형 3개 영역 16레벨, 개념→예제→문제, 진도·별 저장, 오프라인 플레이.">
+<meta name="description" content="🧮 중학 수학 탐험 — 윤진(초3)이 중학교 1·2·3학년 수학 교과과정을 순서대로 익히는 앱. 연산·함수·도형·사고력 21단원, 정확한 SVG 도해와 그래프, 개념→예제→문제, 오프라인 지원.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="중학 수학 탐험">
 <meta name="application-name" content="중학 수학 탐험">
-<title>🧮 중학 수학 탐험 — 연산·사고력·도형</title>
+<title>🧮 중학 수학 탐험 — 중1·중2·중3 교과과정</title>
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/math-middle/math-middle-icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./assets/math-middle/math-middle-icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/math-middle/math-middle-icon-180.png">
@@ -26,18 +26,21 @@ addEventListener('unhandledrejection', function(e){ try{ __errs.push('rejection:
 <style>
 /* ============================================================
    🧮 중학 수학 탐험 (math-middle.html)
-   · 윤진(초3)이 중학교 교육과정을 게임으로 — 연산 · 사고력 · 도형
-   · 레벨마다 개념 1~2줄 → 예제 → 문제 3개
+   · 중1 → 중2 → 중3 교과서 단원 순서
+   · 영역: 연산 · 함수 · 도형 · 사고력(확률·통계)
    ============================================================ */
 :root{
-  --ink:#1F2340; --ink2:#5A607F; --ink3:#8B90AC;
-  --paper:#FFFFFF; --line:#E7E9F7;
-  --calc:#2F6BFF; --logic:#8B5CF6; --geo:#0FA968;
+  --ink:#141A38; --ink2:#34406B; --ink3:#4A5680;
+  --calc:#2F6BFF; --calc2:#E6EDFF;
+  --func:#7B3FD8; --func2:#F0E7FF;
+  --geo:#0FA968; --geo2:#DFF8EC;
+  --logic:#F2711B; --logic2:#FFEEDF;
+  --paper:#fff; --line:#DDE3F5;
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-html,body{height:100%;margin:0;overflow:hidden;background:#EEF1FF}
+html,body{height:100%;margin:0;overflow:hidden;background:#E7ECFF}
 body{
   font-family:-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
   color:var(--ink); line-height:1.4; word-break:keep-all;
@@ -47,209 +50,215 @@ body{
 button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
 
-.app{position:fixed; inset:0; margin:0 auto; max-width:560px; display:flex; flex-direction:column; overflow:hidden;
+.app{
+  position:fixed; inset:0; margin:0 auto; max-width:560px; display:flex; flex-direction:column; overflow:hidden;
   background:
-    radial-gradient(600px 420px at 8% -10%, #E4E9FF 0%, rgba(228,233,255,0) 60%),
-    radial-gradient(600px 460px at 100% 0%, #E6FBF1 0%, rgba(230,251,241,0) 58%),
-    linear-gradient(180deg,#F7F8FF 0%,#EFF3FF 48%,#ECF6F1 100%);
+    radial-gradient(420px 300px at 6% -8%, #FFE9F2 0%, rgba(255,233,242,0) 62%),
+    radial-gradient(420px 300px at 102% 2%, #DDF6FF 0%, rgba(221,246,255,0) 60%),
+    linear-gradient(180deg,#F4F6FF 0%,#EAF0FF 46%,#E3F6EE 100%);
 }
 
-/* ---------- 상단 바 ---------- */
-.bar{
-  flex:0 0 auto; display:flex; align-items:center; gap:8px;
-  padding:calc(8px + var(--st)) 12px 6px;
-}
-.back{
-  width:40px;height:40px;border-radius:14px;background:#fff;display:grid;place-items:center;
-  font-size:19px;font-weight:900;color:#3B4270;box-shadow:0 3px 0 rgba(120,130,190,.22),0 6px 14px rgba(90,100,160,.12);
-  flex:0 0 auto;
-}
-.back:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(120,130,190,.22)}
-.bar .ttl{flex:1 1 auto; min-width:0; font-size:17px; font-weight:900; letter-spacing:-.03em;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.bar .starpill{
-  flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 11px;
-  border-radius:999px; background:#fff; color:#A46900; font-weight:900; font-size:14.5px;
-  box-shadow:0 3px 0 rgba(120,130,190,.2),0 6px 12px rgba(90,100,160,.1);
-}
+/* ---------- 상단 ---------- */
+.bar{flex:0 0 auto; display:flex; align-items:center; gap:7px; padding:calc(8px + var(--st)) 12px 6px}
+.back{width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:20px;font-weight:900;color:#232C55;
+  box-shadow:0 3px 0 rgba(110,125,190,.24), 0 8px 16px rgba(80,100,170,.14); flex:0 0 auto}
+.back:active{transform:translateY(2px); box-shadow:0 1px 0 rgba(110,125,190,.24)}
+.bar .ttl{flex:1 1 auto; min-width:0; font-size:18px; font-weight:900; letter-spacing:-.035em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.bar .ibtn{width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;font-size:19px;flex:0 0 auto;
+  box-shadow:0 3px 0 rgba(110,125,190,.24), 0 8px 16px rgba(80,100,170,.14)}
+.bar .starpill{flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; height:36px; padding:0 11px; border-radius:999px;
+  background:linear-gradient(180deg,#FFFBEA,#FFEBA8); color:#8A5300; border:2px solid #FFD34D; font-weight:900; font-size:15px;
+  box-shadow:0 3px 0 #E7B928, 0 8px 14px rgba(180,130,10,.16)}
 
 .screen{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; padding:4px 12px calc(10px + var(--sb)); overflow:auto; -webkit-overflow-scrolling:touch}
 
 /* ---------- 홈 ---------- */
-.hero{
-  background:#fff; border-radius:24px; padding:16px 16px 14px; margin-top:4px;
-  box-shadow:0 10px 26px rgba(70,80,150,.10);
-}
-.hero h1{margin:0 0 4px; font-size:22px; font-weight:900; letter-spacing:-.035em}
-.hero p{margin:0; font-size:13px; font-weight:700; color:var(--ink2); line-height:1.5}
+.hero{background:#fff; border-radius:24px; padding:15px 16px 13px; margin-top:4px; box-shadow:0 10px 26px rgba(70,80,150,.12); border:3px solid #fff}
+.hero h1{margin:0 0 5px; font-size:23px; font-weight:900; letter-spacing:-.04em}
+.hero p{margin:0; font-size:13.5px; font-weight:800; color:var(--ink2); line-height:1.5}
 .hero p b{color:#2F6BFF}
 
-.areacard{
-  width:100%; display:flex; align-items:center; gap:12px; text-align:left;
-  background:#fff; border-radius:22px; padding:14px; margin-top:10px;
-  box-shadow:0 8px 20px rgba(70,80,150,.09), 0 2px 4px rgba(70,80,150,.05);
-  border:3px solid transparent; transition:transform .09s, border-color .18s;
+.gtab{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:12px; flex:0 0 auto}
+.gtab button{
+  --gc:#2F6BFF; --gs:#E9EFFF;
+  height:52px; border-radius:16px; background:#fff; border:3px solid #E4E9F8; color:#2A3760;
+  font-size:15px; font-weight:900; box-shadow:0 3px 0 rgba(110,125,190,.16); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
 }
-.areacard:active{transform:scale(.985)}
-.areacard .ic{
-  width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:27px;flex:0 0 auto;
-  background:var(--soft); color:#fff;
-}
-.areacard .info{flex:1 1 auto; min-width:0}
-.areacard .nm{font-size:17px; font-weight:900; letter-spacing:-.02em; display:flex; align-items:center; gap:6px}
-.areacard .nm span.tag{font-size:10.5px; font-weight:900; color:#fff; background:var(--c); border-radius:999px; padding:2px 7px}
-.areacard .ds{font-size:12px; font-weight:700; color:var(--ink3); margin-top:1px}
-.barwrap{height:9px; border-radius:999px; background:#EEF0FA; margin-top:7px; overflow:hidden}
-.barwrap i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,var(--c),var(--c2)); transition:width .5s}
-.areacard .go{flex:0 0 auto; font-size:22px; color:#C3C8E0}
+.gtab button small{font-size:10.5px; font-weight:800; color:#5A6690}
+.gtab button[data-g="1"]{--gc:#2F6BFF; --gs:#E9EFFF}
+.gtab button[data-g="2"]{--gc:#7B3FD8; --gs:#F1E9FF}
+.gtab button[data-g="3"]{--gc:#E5356B; --gs:#FFE9F1}
+.gtab button[aria-pressed="true"]{background:linear-gradient(180deg,#fff,var(--gs)); border-color:var(--gc); color:#0F1738; box-shadow:0 4px 0 var(--gc); transform:translateY(-1px)}
+.gtab button[aria-pressed="true"] small{color:#2A3760}
 
-.sect{margin-top:18px}
-.sect h2{font-size:14px; font-weight:900; margin:0 0 8px 4px; color:#3B4270; display:flex; align-items:center; gap:6px}
-.wrongitem{
-  width:100%; display:flex; align-items:center; gap:9px; text-align:left;
-  background:#fff; border-radius:16px; padding:10px 12px; margin-bottom:7px;
-  box-shadow:0 4px 12px rgba(70,80,150,.07);
-}
-.wrongitem .w1{font-size:12px; font-weight:900; color:#C2410C; background:#FFF1E8; border-radius:8px; padding:3px 7px; flex:0 0 auto}
-.wrongitem .w2{font-size:12.5px; font-weight:800; color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.empty{font-size:12.5px; font-weight:700; color:var(--ink3); padding:6px 4px 2px}
+.chiptabs{display:flex; gap:6px; margin-top:9px; overflow-x:auto; padding-bottom:2px; flex:0 0 auto}
+.chip{flex:0 0 auto; height:34px; padding:0 12px; border-radius:999px; background:#fff; border:2px solid #E4E9F8;
+  font-size:12.5px; font-weight:900; color:#41507A; box-shadow:0 2px 0 rgba(110,125,190,.12)}
+.chip[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#EAF0FF); border-color:#2F6BFF; color:#12245C}
+.chip .dot{display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; vertical-align:-1px}
 
-/* ---------- 레벨 지도 ---------- */
-.maphead{background:#fff; border-radius:20px; padding:13px 15px; margin-top:2px; box-shadow:0 8px 20px rgba(70,80,150,.09)}
-.maphead .t{font-size:16px; font-weight:900; display:flex; align-items:center; gap:7px}
-.maphead .s{font-size:12px; font-weight:700; color:var(--ink3); margin-top:2px}
-.lv{
-  width:100%; display:flex; align-items:center; gap:11px; text-align:left;
-  background:#fff; border-radius:18px; padding:12px 13px; margin-top:9px;
-  box-shadow:0 5px 14px rgba(70,80,150,.07);
-  border:2px solid transparent;
+.unitlist{margin-top:10px}
+.unithead{display:flex; align-items:baseline; justify-content:space-between; margin:12px 4px 6px}
+.unithead .t{font-size:14px; font-weight:900; color:#232C55}
+.unithead .s{font-size:11.5px; font-weight:800; color:#5A6690}
+.unit{
+  width:100%; display:flex; align-items:center; gap:10px; text-align:left; background:#fff;
+  border-radius:18px; padding:11px 12px; margin-bottom:8px; border:2px solid #EDF0FB;
+  box-shadow:0 5px 14px rgba(70,80,150,.09);
 }
-.lv:active{transform:scale(.99)}
-.lv .num{
-  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
-  font-size:14px; font-weight:900; color:var(--c); background:var(--soft);
-}
-.lv .body{flex:1 1 auto; min-width:0}
-.lv .h{font-size:14.5px; font-weight:900; letter-spacing:-.02em; line-height:1.25}
-.lv .m{font-size:11px; font-weight:800; color:var(--ink3); margin-top:1px}
-.lv .st{flex:0 0 auto; font-size:12px; font-weight:900; color:#E0A200; letter-spacing:-1px}
-.lv.lock{opacity:.55}
-.lv.lock .num{color:#9AA0BC; background:#F1F3FB}
-.lv.done{border-color:#CFEFDD}
-.lv.now{border-color:var(--c); box-shadow:0 6px 18px rgba(70,80,150,.14)}
+.unit:active{transform:scale(.99)}
+.unit .no{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;font-size:13px;font-weight:900;color:#fff;background:var(--ac)}
+.unit .body{flex:1 1 auto; min-width:0}
+.unit .h{font-size:15px; font-weight:900; letter-spacing:-.02em; line-height:1.25; color:#131A38}
+.unit .m{display:flex; align-items:center; gap:5px; margin-top:3px; flex-wrap:wrap}
+.unit .tag{font-size:10.5px; font-weight:900; color:#fff; background:var(--ac); border-radius:999px; padding:2px 7px}
+.unit .gb{font-size:10.5px; font-weight:900; color:#fff; background:var(--gc); border-radius:999px; padding:2px 7px}
+.unit .st{flex:0 0 auto; font-size:12.5px; font-weight:900; color:#D89B00; letter-spacing:-1px}
+.unit.done{border-color:#C9EFD9}
+.unit.now{border-color:#B9C9FF; box-shadow:0 6px 18px rgba(70,90,180,.16)}
 
 /* ---------- 플레이 ---------- */
 .playtop{display:flex; align-items:center; gap:8px; padding:2px 2px 0}
-.playtop .lvname{flex:1 1 auto; min-width:0; font-size:13.5px; font-weight:900; color:#3B4270;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.playtop .lvname{flex:1 1 auto; min-width:0; font-size:14px; font-weight:900; color:#1D2750; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .dots{display:flex; gap:4px; flex:0 0 auto}
-.dots i{width:8px;height:8px;border-radius:50%;background:#DDE1F3}
-.dots i.on{background:var(--c)}
-.dots i.ok{background:#40C27E}
+.dots i{width:9px;height:9px;border-radius:50%;background:#D6DCF2}
+.dots i.on{background:#7B3FD8}
+.dots i.ok{background:#22C46A}
 
-.concept{
-  background:#fff; border-radius:18px; padding:10px 13px; margin-top:8px;
-  box-shadow:0 6px 16px rgba(70,80,150,.08); border-left:5px solid var(--c);
-}
-.concept .cl{font-size:10.5px; font-weight:900; color:var(--c); letter-spacing:.02em}
-.concept .ct{font-size:13px; font-weight:800; color:#2A2F52; line-height:1.4; margin-top:1px}
-.concept .ce{font-size:12px; font-weight:800; color:var(--ink3); margin-top:3px}
+.concept{background:#fff; border-radius:18px; padding:10px 13px; margin-top:8px; border-left:6px solid var(--ac);
+  box-shadow:0 6px 16px rgba(70,80,150,.10)}
+.concept .cl{font-size:10.5px; font-weight:900; color:var(--ac); letter-spacing:.03em}
+.concept .ct{font-size:13.5px; font-weight:800; color:#1D2750; line-height:1.45; margin-top:1px}
+.concept .ce{font-size:12.5px; font-weight:800; color:var(--ink3); margin-top:3px}
+.concept .cart{display:flex; justify-content:center; margin-top:6px; overflow:hidden}
+.concept .cart svg{max-width:100%; max-height:120px; width:auto; height:auto}
 
-.qstage{flex:1 1 auto; margin-top:9px; border-radius:22px; padding:16px 14px;
+.qstage{flex:1 1 auto; margin-top:9px; border-radius:22px; padding:14px 12px;
   background-color:#fff;
-  background-image:
-    repeating-linear-gradient(0deg, rgba(110,130,220,.055) 0 1px, transparent 1px 30px),
-    repeating-linear-gradient(90deg, rgba(110,130,220,.055) 0 1px, transparent 1px 30px);
-  background-position:center;
-  box-shadow:0 10px 24px rgba(70,80,150,.10); min-height:130px; display:flex; flex-direction:column; justify-content:center; overflow:auto}
-.prompt{font-size:clamp(17px,4.7vw,21px); font-weight:900; letter-spacing:-.02em; line-height:1.45; text-align:center}
-.expr{font-size:clamp(20px,5.6vw,26px); font-weight:900; letter-spacing:-.02em; text-align:center; display:flex; flex-wrap:wrap;
-  align-items:center; justify-content:center; gap:6px}
-.blank{
-  display:inline-grid; place-items:center; min-width:64px; height:48px; padding:0 10px;
-  border-radius:12px; border:3px dashed #C9CFEC; background:#F7F8FF; color:#A6ACCB;
-  font-size:clamp(19px,5.2vw,24px); font-weight:900; transition:background .15s,border-color .15s,color .15s;
-}
-.blank.filled{border-style:solid; border-color:#6E8CFF; background:#EEF2FF; color:#2447C9}
-.blank.ok{border-color:#40C27E; background:#E9FBF1; color:#0B7A4B}
+  background-image:repeating-linear-gradient(0deg, rgba(110,130,220,.06) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba(110,130,220,.06) 0 1px, transparent 1px 28px);
+  background-position:center; border:2px solid #EDF0FB;
+  box-shadow:0 10px 24px rgba(70,80,150,.12); min-height:120px; display:flex; flex-direction:column; justify-content:center; overflow:auto}
+.prompt{font-size:clamp(18px,4.8vw,22px); font-weight:900; letter-spacing:-.02em; line-height:1.45; text-align:center; color:#131A38}
+.expr{font-size:clamp(21px,5.8vw,27px); font-weight:900; letter-spacing:-.02em; text-align:center; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; color:#131A38}
+.blank{display:inline-grid; place-items:center; min-width:64px; height:48px; padding:0 10px; border-radius:12px; border:3px dashed #BFC8EA; background:#F5F7FF; color:#8A93BC; font-size:clamp(19px,5.2vw,24px); font-weight:900}
+.blank.filled{border-style:solid; border-color:#6E8CFF; background:#EEF2FF; color:#1E3FBF}
+.blank.ok{border-color:#22C46A; background:#E9FBF1; color:#0B7A4B}
 .blank.bad{border-color:#FF8A75; background:#FFF2EF; color:#C2410C; animation:shake .36s}
-.blank.hot{border-color:#2F6BFF; background:#E8EEFF}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
-
-.shapeart{display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 0 2px}
-.shapeart svg{display:block}
+.shapeart{display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin:6px 0 2px}
+.shapeart svg{max-width:100%; max-height:168px; width:auto; height:auto}
 
 .answerzone{flex:0 0 auto; display:flex; flex-direction:column; justify-content:flex-end; gap:8px; padding:12px 0 0}
 .opts{display:flex; flex-direction:column; gap:9px}
 .opt{
-  width:100%; min-height:58px; border-radius:18px; background:#fff; border:3px solid #E9ECF9;
-  font-size:clamp(17px,4.6vw,21px); font-weight:900; letter-spacing:-.02em; color:#252B4E;
-  box-shadow:0 4px 0 rgba(120,130,190,.20), 0 8px 16px rgba(70,80,150,.07);
+  width:100%; min-height:58px; border-radius:18px; background:#fff; border:3px solid #E7EBF9;
+  font-size:clamp(18px,4.7vw,22px); font-weight:900; letter-spacing:-.02em; color:#1B2447;
+  box-shadow:0 4px 0 rgba(110,125,190,.18), 0 8px 16px rgba(70,80,150,.08);
   display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px;
-  transition:transform .08s, border-color .16s, background .16s;
 }
-.opt:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(120,130,190,.2)}
-.opt.right{border-color:#40C27E; background:#F0FCF6; animation:pop .45s ease}
+.opt:active{transform:translateY(2px)}
+.opt.right{border-color:#22C46A; background:#F0FCF6; animation:pop .45s ease}
 .opt.wrong{border-color:#FFA08D; background:#FFF6F3; animation:shake .36s}
-.opt.off{opacity:.4}
+.opt.off{opacity:.38}
 @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
 
 .blocks{display:flex; flex-wrap:wrap; gap:9px; justify-content:center}
-.blk{
-  min-width:70px; height:58px; padding:0 16px; border-radius:16px;
-  background:linear-gradient(180deg,#FFFFFF,#F1F4FF); border:3px solid #DCE2FA;
-  font-size:21px; font-weight:900; color:#2B3563;
-  box-shadow:0 5px 0 rgba(120,130,190,.24), 0 10px 18px rgba(70,80,150,.08);
-  display:grid; place-items:center; transition:transform .08s;
-}
+.blk{min-width:70px; height:58px; padding:0 16px; border-radius:16px; background:linear-gradient(180deg,#fff,#F1F4FF);
+  border:3px solid #DCE2FA; font-size:21px; font-weight:900; color:#232C55;
+  box-shadow:0 5px 0 rgba(110,125,190,.22), 0 10px 18px rgba(70,80,150,.08); display:grid; place-items:center}
 .blk:active{transform:translateY(2px)}
-.blk.ghost{position:fixed; z-index:80; pointer-events:none; opacity:.9; transform:translate(-50%,-50%) scale(1.08); margin:0}
 .blk.used{opacity:.35}
 
 .triwrap{display:flex; flex-direction:column; align-items:center; gap:2px; width:100%}
-.trisum{font-size:15px; font-weight:900; color:#2A2F52; margin-top:2px}
+.trisum{font-size:15.5px; font-weight:900; color:#1D2750; margin-top:2px}
 .trisum b.on{color:#0B7A4B}
 .trisum b.off{color:#C2410C}
 .sliderrow{display:flex; align-items:center; gap:10px; margin-top:8px; width:100%}
-.sliderrow .lab{font-size:12px; font-weight:900; color:var(--ink3); flex:0 0 auto}
+.sliderrow .lab{font-size:12.5px; font-weight:900; color:#4A5680; flex:0 0 auto}
 .sliderrow input[type=range]{flex:1 1 auto; height:34px; accent-color:#2F6BFF}
-.sliderrow .val{font-size:16px; font-weight:900; color:#2F6BFF; width:52px; text-align:right; flex:0 0 auto}
+.sliderrow .val{font-size:17px; font-weight:900; color:#2F6BFF; width:56px; text-align:right; flex:0 0 auto}
 
 .fb{flex:0 0 auto; min-height:46px; display:flex; align-items:center; justify-content:center; text-align:center;
-  font-size:13.5px; font-weight:900; line-height:1.35; padding:6px 8px; color:#0B7A4B}
+  font-size:14px; font-weight:900; line-height:1.35; padding:6px 8px; color:#0B7A4B}
 .fb.bad{color:#B4451F}
 .fb .em{font-size:17px; margin-right:5px}
-.nextbtn{
-  width:100%; height:52px; border-radius:16px; font-size:16px; font-weight:900; color:#fff;
-  background:linear-gradient(180deg,#6C8CFF,#2F6BFF); box-shadow:0 4px 0 #1E4FCC, 0 10px 20px rgba(47,107,255,.3);
-  margin-top:6px;
-}
-.nextbtn:active{transform:translateY(3px); box-shadow:0 1px 0 #1E4FCC}
+.nextbtn{width:100%; height:52px; border-radius:16px; font-size:16px; font-weight:900; color:#fff;
+  background:linear-gradient(180deg,#6C8CFF,#2F6BFF); box-shadow:0 4px 0 #1E4FCC, 0 10px 20px rgba(47,107,255,.3); margin-top:6px}
 
-/* ---------- 결과 ---------- */
+/* ---------- 결과 · 기타 ---------- */
 .result{flex:1 1 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:10px}
-.result .bigstar{font-size:52px; letter-spacing:2px; color:#FFC93C; filter:drop-shadow(0 4px 8px rgba(220,160,10,.35))}
-.result .bigstar .off{color:#DEE2F1; filter:none}
-.result h2{margin:12px 0 4px; font-size:24px; font-weight:900; letter-spacing:-.03em}
-.result p{margin:0; font-size:14px; font-weight:700; color:var(--ink2); line-height:1.5}
-.result .stars{margin-top:2px}
+.result .bigstar{font-size:54px; color:#FFC93C; filter:drop-shadow(0 4px 8px rgba(220,160,10,.3))}
+.result h2{margin:12px 0 4px; font-size:25px; font-weight:900; letter-spacing:-.03em}
+.result p{margin:0; font-size:14.5px; font-weight:800; color:var(--ink2); line-height:1.5}
 .rbtns{width:100%; max-width:340px; margin-top:18px}
-.rbtns button{width:100%; height:52px; border-radius:16px; font-weight:900; font-size:16px;
-  background:linear-gradient(180deg,#6C8CFF,#2F6BFF); color:#fff; box-shadow:0 4px 0 #1E4FCC, 0 10px 20px rgba(47,107,255,.28); margin-bottom:9px}
-.rbtns button.ghost{background:#fff; color:#3B4270; box-shadow:0 4px 0 #E0E4F5, 0 8px 16px rgba(70,80,150,.08)}
-.rbtns button:active{transform:translateY(3px)}
-
-/* 축하 반짝이 */
+.rbtns button{width:100%; height:54px; border-radius:16px; font-weight:900; font-size:16px; background:linear-gradient(180deg,#6C8CFF,#2F6BFF); color:#fff;
+  box-shadow:0 4px 0 #1E4FCC, 0 10px 20px rgba(47,107,255,.28); margin-bottom:9px}
+.rbtns button.ghost{background:#fff; color:#232C55; box-shadow:0 4px 0 #E0E4F5, 0 8px 16px rgba(70,80,150,.08)}
+.wrongitem{width:100%; display:flex; align-items:center; gap:9px; text-align:left; background:#fff; border-radius:16px; padding:10px 12px; margin-bottom:7px; box-shadow:0 4px 12px rgba(70,80,150,.07)}
+.wrongitem .w1{font-size:11.5px; font-weight:900; color:#C2410C; background:#FFF1E8; border-radius:8px; padding:3px 7px; flex:0 0 auto}
+.wrongitem .w2{font-size:13px; font-weight:800; color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.empty{font-size:13px; font-weight:800; color:var(--ink3); padding:6px 4px 2px}
 .conf{position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:60}
 .conf i{position:absolute; font-size:20px; animation:fall 1.3s ease-in forwards}
 @keyframes fall{0%{transform:translateY(-8px) rotate(0); opacity:1}100%{transform:translateY(360px) rotate(220deg); opacity:0}}
 
 @media (max-height:680px){
-  .concept .ct{font-size:12px}
-  .qstage{padding:10px}
+  .concept .ct{font-size:12.5px}
+  .qstage{padding:9px}
   .opt{min-height:50px}
-  .blk{height:52px}
-  .hero h1{font-size:20px}
+}
+
+/* ============================================================
+   30제 인쇄물
+   ============================================================ */
+.psheet{position:fixed; inset:0; z-index:60; background:#E9EEF9; overflow:auto; display:none}
+.psheet.on{display:block}
+.pbar{position:sticky; top:0; z-index:3; display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+  padding:10px 12px; background:rgba(255,255,255,.97); border-bottom:2px solid #DCE3F5; box-shadow:0 4px 12px rgba(30,50,110,.1)}
+.pbar .pt{font-size:14px; font-weight:900; color:#1B2447; margin-right:auto}
+.pbar button{height:38px; padding:0 12px; border-radius:12px; font-size:12.5px; font-weight:900; color:#2A3760; background:#EEF1FB; border:2px solid #DCE3F5}
+.pbar button.on{background:linear-gradient(180deg,#6C8CFF,#2F6BFF); color:#fff; border-color:#2F6BFF}
+.pbar button.go{background:linear-gradient(180deg,#FFB54E,#F2711B); color:#fff; border-color:#F2711B}
+.pwrap{padding:14px 8px 40px; display:flex; flex-direction:column; align-items:center; gap:14px}
+.ppage{width:210mm; min-height:297mm; background:#fff; padding:13mm 11mm 11mm; box-shadow:0 8px 24px rgba(20,40,90,.18);
+  color:#111A33; font-family:"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif; display:flex; flex-direction:column; transform-origin:top center}
+.ppage .phead{display:flex; align-items:flex-end; justify-content:space-between; border-bottom:3px solid #1B2447; padding-bottom:7px}
+.ppage .pttl{font-size:20pt; font-weight:900; letter-spacing:-.03em; line-height:1.12}
+.ppage .psub{font-size:9pt; font-weight:800; color:#3E5285; margin-top:3px}
+.ppage .pbadge{font-size:9pt; font-weight:900; color:#fff; background:#2F6BFF; border-radius:999px; padding:4px 11px; white-space:nowrap}
+.ppage .pmeta{display:flex; gap:10px; margin:8px 0 9px; font-size:10pt; font-weight:800; color:#33456E}
+.ppage .pmeta span{flex:1 1 auto; border-bottom:1.5px dotted #9DAAC8; padding-bottom:3px}
+.ppage .pgrid{flex:1 1 auto; column-count:2; column-gap:7mm; column-rule:1px dotted #C8D2E8}
+.pitem{break-inside:avoid; page-break-inside:avoid; margin:0 0 6mm}
+.pitem .q{font-size:12pt; font-weight:800; line-height:1.42; color:#111A33}
+.pitem .q b{color:#0B62C4}
+.pitem .no{display:inline-block; min-width:19px; font-size:9.5pt; font-weight:900; color:#fff; background:#2F6BFF; border-radius:6px; text-align:center; padding:1px 5px; margin-right:4px; vertical-align:2px}
+.pitem .ansline{display:inline-block; min-width:18mm; border-bottom:1.5px solid #9DAAC8; margin-left:3px}
+.pitem .opts{font-size:11pt; font-weight:800; color:#2A3E6E; margin-top:1px; line-height:1.5}
+.pitem svg{display:block; margin:3px 0 1px; max-width:100%; max-height:20mm; width:auto; height:auto}
+.pitem .artwrap{display:flex; justify-content:center}
+.ppage{overflow:hidden}
+.pkey .pgrid{column-count:3}
+.pkey .pitem{margin-bottom:3.6mm}
+.pkey .pitem .q{font-size:11pt}
+.pkey .pitem .no{background:#0B7A4B}
+.pfoot{display:flex; justify-content:space-between; font-size:8.5pt; font-weight:800; color:#7086A8; border-top:1px solid #DCE3F5; padding-top:5px; margin-top:6px}
+.psheet.pdfmode .pbar{display:none}
+body.pdfbody .app{display:none!important}
+.psheet.pdfmode{position:static; background:#fff; overflow:visible}
+.psheet.pdfmode .pwrap{padding:0; gap:0; display:block}
+.psheet.pdfmode .ppage{box-shadow:none; transform:none!important; margin:0}
+
+@media print{
+  @page{size:A4 portrait; margin:0}
+  html,body{height:auto; overflow:visible; background:#fff}
+  .app{display:none!important}
+  .psheet{position:static!important; display:block!important; background:#fff!important; overflow:visible!important}
+  .pbar{display:none!important}
+  .pwrap{padding:0!important; display:block!important}
+  .ppage{box-shadow:none!important; margin:0!important; transform:none!important; break-after:page; page-break-after:always}
+  .ppage:last-child{break-after:auto; page-break-after:auto}
 }
 </style>
 </head>
@@ -259,41 +268,38 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   <header class="bar">
     <button class="back" id="backBtn" aria-label="뒤로">←</button>
     <div class="ttl" id="barTitle">중학 수학 탐험</div>
+    <button class="ibtn" id="printBtn" aria-label="30제 문제지 인쇄" title="30제 문제지">🖨️</button>
     <div class="starpill"><span aria-hidden="true">⭐</span><span id="starTotal">0</span></div>
   </header>
 
-  <!-- 홈 -->
   <main class="screen" id="scrHome">
     <section class="hero">
       <h1>중학 수학 탐험 🧮</h1>
-      <p>중학교 교육과정을 <b>연산 · 사고력 · 도형</b> 세 길로 걸어가요.<br>개념 한 줄 → 예제 → 문제. 틀려도 괜찮아요!</p>
+      <p>중1 → 중2 → 중3 <b>교과서 순서</b> 그대로 걸어가요.<br>개념 한 줄 → 도해 → 예제 → 문제. 틀려도 괜찮아요!</p>
     </section>
-    <div id="areaCards"></div>
+    <div class="gtab" id="gradeTabs">
+      <button data-g="1" aria-pressed="true"><span>중1</span><small>1학년 과정</small></button>
+      <button data-g="2" aria-pressed="false"><span>중2</span><small>2학년 과정</small></button>
+      <button data-g="3" aria-pressed="false"><span>중3</span><small>3학년 과정</small></button>
+    </div>
+    <div class="chiptabs" id="areaChips"></div>
+    <div class="unitlist" id="unitList"></div>
 
-    <section class="sect" id="wrongSect">
-      <h2>🔁 다시 도전</h2>
+    <section class="sect" id="wrongSect" style="margin-top:14px">
+      <div class="unithead"><span class="t">🔁 다시 도전</span></div>
       <div id="wrongList"></div>
     </section>
   </main>
 
-  <!-- 레벨 지도 -->
-  <main class="screen" id="scrMap" hidden>
-    <div class="maphead">
-      <div class="t" id="mapTitle">연산</div>
-      <div class="s" id="mapSub">중1 과정부터 차근차근</div>
-    </div>
-    <div id="levelList"></div>
-  </main>
-
-  <!-- 플레이 -->
   <main class="screen" id="scrPlay" hidden>
     <div class="playtop">
       <div class="lvname" id="playTitle"></div>
       <div class="dots" id="dots"><i></i><i></i><i></i></div>
     </div>
-    <div class="concept">
-      <div class="cl">개념</div>
+    <div class="concept" id="conceptBox">
+      <div class="cl" id="conceptTag">개념</div>
       <div class="ct" id="conceptText"></div>
+      <div class="cart" id="conceptArt"></div>
       <div class="ce" id="exampleText"></div>
     </div>
     <div class="qstage" id="qStage"></div>
@@ -301,21 +307,34 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     <div class="fb" id="fb"></div>
   </main>
 
-  <!-- 결과 -->
   <main class="screen" id="scrResult" hidden>
     <div class="result">
       <div class="bigstar" id="rStars">★★★</div>
-      <h2 id="rTitle">레벨 클리어!</h2>
-      <p id="rDesc">중1 과정을 해냈어요.</p>
+      <h2 id="rTitle">단원 클리어!</h2>
+      <p id="rDesc"></p>
       <div class="rbtns">
-        <button id="rNext">다음 레벨 도전</button>
-        <button id="rMap" class="ghost">레벨 지도로</button>
-        <button id="rHome" class="ghost">처음 화면으로</button>
+        <button id="rNext">다음 단원 도전</button>
+        <button id="rHome" class="ghost">단원 목록으로</button>
       </div>
     </div>
   </main>
 
   <div class="conf" id="conf"></div>
+</div>
+
+<!-- ===================== 30제 인쇄물 ===================== -->
+<div class="psheet" id="printSheet">
+  <div class="pbar">
+    <span class="pt">🖨️ 중학 30제</span>
+    <button data-part="1" class="on">중1 연산</button>
+    <button data-part="2">중2 연산</button>
+    <button data-part="3">중3 연산</button>
+    <button data-part="4">도형</button>
+    <button data-part="5">함수·확률통계</button>
+    <button class="go" id="doPrint">인쇄 / PDF</button>
+    <button id="closePrint">닫기</button>
+  </div>
+  <div class="pwrap" id="pWrap"></div>
 </div>
 
 <script src="./pwa-install.js"></script>
@@ -325,20 +344,30 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 var $ = function(id){ return document.getElementById(id); };
 var ri = function(a,b){ return a + Math.floor(Math.random()*(b-a+1)); };
 var pick = function(a){ return a[Math.floor(Math.random()*a.length)]; };
-var TAU = Math.PI*2;
+var TAU = Math.PI*2, RAD = Math.PI/180;
 function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function uniq(a){ var o=[]; a.forEach(function(v){ var s=String(v); if(o.indexOf(s)<0) o.push(s); }); return o; }
 function fmt(n){ return String(n).replace(/-/g,'−'); }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ var t=a%b; a=b; b=t; } return a; }
+function lcm(a,b){ return Math.abs(a*b)/gcd(a,b); }
+function num(v){ return Number(v).toLocaleString(); }
+function rnd2(x){ return Math.round(x*100)/100; }
+var SUPMAP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+function sup(str){
+  return String(str).replace(/\^(-?\d+)/g, function(m,n){
+    return n.split('').map(function(ch){ return SUPMAP[ch]||ch; }).join('');
+  });
+}
 
 /* ============================================================
    0. 저장
    ============================================================ */
-var KEY = 'mathMiddle.v1';
-var DB = { levels:{}, stars:0, wrong:[] };
+var KEY = 'mathMiddle.v2';
+var DB = { units:{}, stars:0, wrong:[], grade:1 };
 (function(){
   try{ var raw = localStorage.getItem(KEY); if(raw){ var o = JSON.parse(raw);
-    if(o){ DB.levels = o.levels||{}; DB.stars = o.stars||0; DB.wrong = o.wrong||[]; } } }catch(e){}
+    if(o){ DB.units = o.units||{}; DB.stars = o.stars||0; DB.wrong = o.wrong||[]; DB.grade = o.grade||1; } } }catch(e){}
 })();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){} }
 
@@ -346,498 +375,1082 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){}
    1. 사운드
    ============================================================ */
 var AC=null;
-function ac(){
-  try{ if(!AC){ var C = window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); }
-    if(AC && AC.state==='suspended') AC.resume(); }catch(e){}
-  return AC;
-}
-function tone(f, d, dur, type, vol){
+function ac(){ try{ if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); } if(AC&&AC.state==='suspended') AC.resume(); }catch(e){} return AC; }
+function tone(f,d,dur,type,vol){
   var a=ac(); if(!a) return;
-  try{
-    var o=a.createOscillator(), g=a.createGain();
-    o.type=type||'sine'; o.frequency.value=f;
-    o.connect(g); g.connect(a.destination);
-    var t=a.currentTime+(d||0);
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(vol||0.14,t+0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||0.15));
-    o.start(t); o.stop(t+(dur||0.15)+0.05);
-  }catch(e){}
+  try{ var o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.value=f; o.connect(g); g.connect(a.destination);
+    var t=a.currentTime+(d||0); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.13,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||0.15)); o.start(t); o.stop(t+(dur||0.15)+0.05); }catch(e){}
 }
 function sfxGood(){ [523,659,784,1047].forEach(function(f,i){ tone(f,i*0.07,.22,'sine',.12); }); }
 function sfxBad(){ tone(300,0,.16,'sine',.12); tone(226,.09,.2,'sine',.09); }
 function sfxTap(){ tone(720,0,.05,'sine',.07); }
-function sfxCombo(n){ [523,587,659,784,880,1047].slice(0,Math.min(6,2+n)).forEach(function(f,i){ tone(f,i*0.06,.18,'triangle',.1); }); }
 
 /* ============================================================
-   2. 작은 SVG 도우미
+   2. 도형 작도 도우미 (정확한 기하)
    ============================================================ */
-function shapeSVG(kind, size, fill){
-  size = size||76;
-  var c=size/2, R=size*0.40;
-  var st=' stroke="#22304F" stroke-width="'+(size*0.042).toFixed(1)+'" stroke-linejoin="round"';
-  function poly(n,rot){ var o=[]; for(var i=0;i<n;i++){ var a=rot+i*TAU/n; o.push((c+Math.cos(a)*R).toFixed(1)+','+(c+Math.sin(a)*R).toFixed(1)); } return o.join(' '); }
-  var body='';
-  if(kind==='triangle') body='<polygon points="'+poly(3,-Math.PI/2)+'" fill="'+fill+'"'+st+'/>';
-  else if(kind==='square') body='<rect x="'+(c-R*0.88)+'" y="'+(c-R*0.88)+'" width="'+(R*1.76)+'" height="'+(R*1.76)+'" rx="'+(size*0.03)+'" fill="'+fill+'"'+st+'/>';
-  else if(kind==='circle') body='<circle cx="'+c+'" cy="'+c+'" r="'+R+'" fill="'+fill+'"'+st+'/>';
-  else if(kind==='star') body='<polygon points="'+starPts(c,R,R*0.44,5,-Math.PI/2)+'" fill="'+fill+'"'+st+'/>';
-  else if(kind==='heart') body='<path d="M'+c+','+(c+R*0.8)+' C'+(c-R*1.35)+','+(c-R*0.05)+' '+(c-R*0.5)+','+(c-R*1.2)+' '+c+','+(c-R*0.32)+' C'+(c+R*0.5)+','+(c-R*1.2)+' '+(c+R*1.35)+','+(c-R*0.05)+' '+c+','+(c+R*0.8)+' Z" fill="'+fill+'"'+st+'/>';
-  else if(kind==='diamond') body='<polygon points="'+poly(4,-Math.PI/2)+'" fill="'+fill+'"'+st+'/>';
-  else if(kind==='moon') body='<path d="M'+(c+R*0.35)+','+(c-R)+' A'+R+','+R+' 0 1 0 '+(c+R*0.35)+','+(c+R)+' A'+(R*0.72)+','+(R*0.9)+' 0 0 1 '+(c+R*0.35)+','+(c-R)+' Z" fill="'+fill+'"'+st+'/>';
-  return '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+body+'</svg>';
-}
-function starPts(cx,R,r,n,rot){
-  var o=[]; for(var i=0;i<n*2;i++){ var rad=i%2?r:R, a=rot+i*Math.PI/n; o.push((cx+Math.cos(a)*rad).toFixed(1)+','+(cx+Math.sin(a)*rad).toFixed(1)); } return o.join(' ');
-}
-var SHAPES = { triangle:'삼각형', square:'정사각형', circle:'원', star:'별', heart:'하트', diamond:'마름모', moon:'달' };
+var UIDN=0; function uid(){ UIDN++; return 'm'+UIDN; }
 
-/* 평행선과 각 그림 */
-function parSVG(deg){
-  var W=270,H=150;
-  var t = deg*Math.PI/180;
-  var P1={x:92,y:44}, P2={x:92 + 70/Math.tan(t), y:114};
-  if(P2.x > 240){ P2.x = 240; }
-  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">';
-  s+='<line x1="12" y1="44" x2="258" y2="44" stroke="#22304F" stroke-width="3" stroke-linecap="round"/>';
-  s+='<line x1="12" y1="114" x2="258" y2="114" stroke="#22304F" stroke-width="3" stroke-linecap="round"/>';
-  s+='<line x1="'+(P1.x-26)+'" y1="'+(P1.y-14)+'" x2="'+(P2.x+26)+'" y2="'+(P2.y+14)+'" stroke="#2F6BFF" stroke-width="3" stroke-linecap="round"/>';
-  /* 각 호 */
-  function arc(P, r, a0, a1, col){
-    var x0=P.x+Math.cos(a0)*r, y0=P.y+Math.sin(a0)*r;
-    var x1=P.x+Math.cos(a1)*r, y1=P.y+Math.sin(a1)*r;
-    return '<path d="M'+x0.toFixed(1)+','+y0.toFixed(1)+' A'+r+','+r+' 0 0 1 '+x1.toFixed(1)+','+y1.toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="2.4"/>';
+function svgWrap(w,h,inner){ return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true" style="max-width:100%">'+inner+'</svg>'; }
+function line(x1,y1,x2,y2,col,w,dash){
+  return '<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+col+'" stroke-width="'+(w||2.4)+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+' stroke-linecap="round"/>';
+}
+function txt(x,y,s,col,size,anchor,weight){
+  return '<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="'+(anchor||'middle')+'" font-size="'+(size||13)+'" font-weight="'+(weight||900)+'" fill="'+(col||'#12305A')+'">'+s+'</text>';
+}
+/* 각 호 + 라벨 (a0→a1 라디안, 화면좌표, 항상 작은 쪽 호) */
+function arcMark(cx,cy,r,a0,a1,col,label){
+  var d = a1 - a0;
+  while(d > Math.PI) d -= TAU;
+  while(d < -Math.PI) d += TAU;
+  var b = a0 + d;
+  var x0=cx+Math.cos(a0)*r, y0=cy+Math.sin(a0)*r, x1=cx+Math.cos(b)*r, y1=cy+Math.sin(b)*r;
+  var large = Math.abs(d) > Math.PI ? 1 : 0;
+  var sweep = d > 0 ? 1 : 0;
+  var p = 'M'+x0.toFixed(1)+','+y0.toFixed(1)+' A'+r.toFixed(1)+','+r.toFixed(1)+' 0 '+large+' '+sweep+' '+x1.toFixed(1)+','+y1.toFixed(1);
+  var s = '<path d="'+p+'" fill="none" stroke="'+col+'" stroke-width="2.4"/>';
+  if(label){
+    var am = a0 + d/2;
+    var lx = cx + Math.cos(am)*(r+16), ly = cy + Math.sin(am)*(r+16);
+    s += txt(lx, ly+4, label, col, 12.5);
   }
-  s+=arc(P1, 26, 0, t, '#E2601A');
-  s+=arc(P2, 26, Math.PI, Math.PI + t, '#0B7A4B');
-  s+='<text x="'+(P1.x+34)+'" y="'+(P1.y-12)+'" font-size="13" font-weight="900" fill="#E2601A">ㄱ '+deg+'°</text>';
-  s+='<text x="'+(P2.x-72)+'" y="'+(P2.y+30)+'" font-size="13" font-weight="900" fill="#0B7A4B">ㄴ ?</text>';
-  s+='</svg>';
   return s;
 }
+/* 직각 표시 */
+function rightAngle(x,y,d1x,d1y,d2x,d2y,size,col){
+  size = size || 13; col = col || '#12305A';
+  var p1x=x+d1x*size, p1y=y+d1y*size, p2x=x+d2x*size, p2y=y+d2y*size, p3x=p1x+d2x*size, p3y=p1y+d2y*size;
+  return '<path d="M'+p1x.toFixed(1)+','+p1y.toFixed(1)+' L'+p3x.toFixed(1)+','+p3y.toFixed(1)+' L'+p2x.toFixed(1)+','+p2y.toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="2.2"/>';
+}
+/* 삼각형: 세 각으로 정확히 작도 (꼭짓점 A,B,C) */
+function triPoints(A,B,C,cside){
+  cside = cside || 1;
+  var sinC = Math.sin(C*RAD) || 1e-6;
+  var AC = cside * Math.sin(B*RAD)/sinC;
+  var BC = cside * Math.sin(A*RAD)/sinC;
+  var A0 = {x:0,y:0}, B0 = {x:cside,y:0};
+  var C1 = { x: AC*Math.cos(A*RAD), y: -AC*Math.sin(A*RAD) };
+  var C2 = { x: cside - BC*Math.cos(B*RAD), y: -BC*Math.sin(B*RAD) };
+  return { A:A0, B:B0, C1:C1, C2:C2 };
+}
+function fit(pts, w, h, pad){
+  pad = pad==null?16:pad;
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  pts.forEach(function(p){ minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y); });
+  var sw=(maxX-minX)||1, sh=(maxY-minY)||1;
+  var sc=Math.min((w-pad*2)/sw,(h-pad*2)/sh);
+  var ox=pad-minX*sc+((w-pad*2)-sw*sc)/2, oy=pad-minY*sc+((h-pad*2)-sh*sc)/2;
+  return function(p){ return { x:p.x*sc+ox, y:p.y*sc+oy }; };
+}
+/* 삼각형 SVG (각도 정확) */
+function triSVG(A,B,C,w,h){
+  w=w||300; h=h||210;
+  var pts = triPoints(A,B,C,100);
+  var T = fit([pts.A,pts.B,pts.C1,pts.C2], w, h, 34);
+  var a=T(pts.A), b=T(pts.B), c1=T(pts.C1), c2=T(pts.C2);
+  var closed = Math.abs(A+B+C-180) < 0.5;
+  var s = '';
+  s += '<polygon points="'+[a,b,c1].map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ')+'" fill="'+(closed?'rgba(15,169,104,.14)':'rgba(47,107,255,.10)')+'" stroke="none"/>';
+  s += line(a.x,a.y,b.x,b.y,'#12305A',3);
+  s += line(a.x,a.y,c1.x,c1.y,'#2F6BFF',3);
+  s += line(b.x,b.y,c2.x,c2.y,'#7B3FD8',3);
+  if(!closed) s += line(c1.x,c1.y,c2.x,c2.y,'#E23B3B',2.6,'7 5');
+  /* 각 호 */
+  var ang = function(p,q){ return Math.atan2(q.y-p.y, q.x-p.x); };
+  s += arcMark(a.x,a.y,26, ang(a,b), ang(a,c1), '#2F6BFF', A+'°');
+  s += arcMark(b.x,b.y,26, ang(b,c2), ang(b,a), '#7B3FD8', B+'°');
+  s += arcMark(c1.x,c1.y,24, ang(c1,a), ang(c1, closed?b:c2), closed?'#0B7A4B':'#E23B3B', C+'°');
+  if(Math.abs(C-90) < 0.5 && closed){
+    var u1={x:(a.x-c1.x)/Math.hypot(a.x-c1.x,a.y-c1.y), y:(a.y-c1.y)/Math.hypot(a.x-c1.x,a.y-c1.y)};
+    var u2={x:(b.x-c1.x)/Math.hypot(b.x-c1.x,b.y-c1.y), y:(b.y-c1.y)/Math.hypot(b.x-c1.x,b.y-c1.y)};
+    s += rightAngle(c1.x,c1.y,u1.x,u1.y,u2.x,u2.y,14,'#0B7A4B');
+  }
+  if(!closed) s += txt((c1.x+c2.x)/2+14,(c1.y+c2.y)/2-10,'틈!','#E23B3B',13);
+  return svgWrap(w,h,s);
+}
+/* 직각삼각형 (a: 밑변, b: 높이) */
+function rightTriSVG(a,b,labels,w,h){
+  w=w||260; h=h||190; labels=labels||{};
+  var pad=30;
+  var sc=Math.min((w-pad*2)/a,(h-pad*2)/b);
+  var A={x:pad,y:h-pad}, B={x:pad+a*sc,y:h-pad}, C={x:pad,y:h-pad-b*sc};
+  var s='<polygon points="'+[A,B,C].map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ')+'" fill="rgba(15,169,104,.13)" stroke="none"/>';
+  s += line(A.x,A.y,B.x,B.y,'#12305A',3);
+  s += line(A.x,A.y,C.x,C.y,'#12305A',3);
+  s += line(B.x,B.y,C.x,C.y,'#0FA968',3);
+  s += rightAngle(A.x,A.y,1,0,0,-1,14,'#E2601A');
+  s += txt((A.x+B.x)/2, A.y+18, labels.a||'', '#0B7A4B', 13);
+  s += txt(A.x-8, (A.y+C.y)/2+4, labels.b||'', '#0B7A4B', 13, 'end');
+  s += txt((B.x+C.x)/2+16, (B.y+C.y)/2-6, labels.c||'', '#0FA968', 13, 'start');
+  return svgWrap(w,h,s);
+}
+/* 평행선 + 횡단선 (각도·호 정확) */
+function parallelSVG(deg,w,h,kind){
+  w=w||320; h=h||180; kind=kind||'alt';
+  var y1=56, y2=134;
+  var t=Math.tan(deg*RAD);
+  var x1=Math.round(w*0.40);
+  var x2=x1 + (y2-y1)/t;
+  var minx=34, maxx=w-minx-44;
+  if(x2>maxx){ x1 -= (x2-maxx); x2=maxx; }
+  if(x2<minx){ x1 += (minx-x2); x2=minx; }
+  var ux=Math.cos(deg*RAD), uy=Math.sin(deg*RAD);
+  var A={x:x1-ux*70, y:y1-uy*70};
+  var B={x:x2+ux*70, y:y2+uy*70};
+  var s='';
+  s += line(12,y1,w-12,y1,'#12305A',3);
+  s += line(12,y2,w-12,y2,'#12305A',3);
+  [y1,y2].forEach(function(yy){
+    s += '<path d="M '+(w-58)+' '+(yy-9)+' l 10 9 l -10 9" fill="none" stroke="#0FA968" stroke-width="3"/>';
+    s += '<path d="M '+(w-46)+' '+(yy-9)+' l 10 9 l -10 9" fill="none" stroke="#0FA968" stroke-width="3"/>';
+  });
+  s += line(A.x,A.y,B.x,B.y,'#E2601A',3);
+  s += '<circle cx="'+x1+'" cy="'+y1+'" r="3.6" fill="#12305A"/>';
+  s += '<circle cx="'+x2+'" cy="'+y2+'" r="3.6" fill="#12305A"/>';
+  s += arcMark(x1,y1,30, 0, deg*RAD, '#2F6BFF', deg+'°');
+  if(kind==='alt') s += arcMark(x2,y2,30, Math.PI, Math.PI+deg*RAD, '#0FA968', '?');
+  else if(kind==='corr') s += arcMark(x2,y2,30, 0, deg*RAD, '#0FA968', '?');
+  else s += arcMark(x2,y2,30, 0, deg*RAD-Math.PI, '#0FA968', '?');
+  s += txt(x1-10, y1-14, 'ㄱ', '#2F6BFF', 13, 'end');
+  s += txt(x2-10, y2+28, 'ㄴ', '#0FA968', 13, 'end');
+  return svgWrap(w,h,s);
+}
+/* 정다각형 + 한 꼭짓점에서 대각선 */
+function polygonSVG(n,opt){
+  opt=opt||{}; var w=opt.w||260, h=opt.h||210;
+  var cx=w/2, cy=h/2+6, R=Math.min(w,h)*0.38;
+  var pts=[];
+  for(var i=0;i<n;i++){ var a = -Math.PI/2 + i*TAU/n; pts.push({x:cx+Math.cos(a)*R, y:cy+Math.sin(a)*R}); }
+  var s='<polygon points="'+pts.map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ')+'" fill="rgba(47,107,255,.10)" stroke="#2F6BFF" stroke-width="3" stroke-linejoin="round"/>';
+  if(opt.diag){
+    for(var d=2; d<n-0; d++){
+      if(d===n-1) continue;
+      s += line(pts[0].x,pts[0].y,pts[d].x,pts[d].y,'#F2711B',2,'6 4');
+    }
+  }
+  pts.forEach(function(p,i){
+    s += '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5" fill="#0FA968"/>';
+    if(opt.nums){ var a2=-Math.PI/2+i*TAU/n; s += txt(cx+Math.cos(a2)*(R+16), cy+Math.sin(a2)*(R+16)+4, i+1, '#2F6BFF', 12); }
+  });
+  return svgWrap(w,h,s);
+}
+/* 원 + 부채꼴 */
+function sectorSVG(deg,r,opt){
+  opt=opt||{}; var w=opt.w||250, h=opt.h||220;
+  var cx=w/2, cy=h/2+6, R=r||74;
+  var a0=-Math.PI/2, a1=a0+deg*RAD;
+  var s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#F5F8FF" stroke="#2F6BFF" stroke-width="3"/>';
+  var x1=cx+Math.cos(a0)*R, y1=cy+Math.sin(a0)*R, x2=cx+Math.cos(a1)*R, y2=cy+Math.sin(a1)*R;
+  var large = deg>180?1:0;
+  s += '<path d="M'+cx+','+cy+' L'+x1.toFixed(1)+','+y1.toFixed(1)+' A'+R+','+R+' 0 '+large+' 1 '+x2.toFixed(1)+','+y2.toFixed(1)+' Z" fill="rgba(123,63,216,.22)" stroke="#7B3FD8" stroke-width="2.6"/>';
+  s += '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="#12305A"/>';
+  s += txt(cx-10,cy+16,'O','#12305A',13,'end');
+  s += arcMark(cx,cy,28,a0,a1,'#7B3FD8',deg+'°');
+  s += line(cx,cy,x1,y1,'#2F6BFF',2.2,'5 4');
+  s += line(cx,cy,x2,y2,'#2F6BFF',2.2,'5 4');
+  /* r 라벨은 반지름 선 위에 */
+  var mrx = cx + Math.cos(a0)*R*0.60 - Math.sin(a0)*11;
+  var mry = cy + Math.sin(a0)*R*0.60 + Math.cos(a0)*11;
+  s += txt(mrx,mry,opt.rLabel||'r','#2F6BFF',12.5,'end');
+  return svgWrap(w,h,s);
+}
+/* 접선과 반지름 */
+function tangentSVG(){
+  var w=260,h=220, cx=130, cy=100, R=66;
+  var tx=cx, ty=cy+R;
+  var s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#F5F8FF" stroke="#2F6BFF" stroke-width="3"/>';
+  s += line(24,ty,w-24,ty,'#F2711B',3.2);
+  s += line(cx,cy,tx,ty,'#0FA968',2.6,'6 4');
+  s += rightAngle(tx,ty,-1,0,0,-1,14,'#E2601A');
+  s += '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="#12305A"/>';
+  s += '<circle cx="'+tx+'" cy="'+ty+'" r="4" fill="#E2601A"/>';
+  s += txt(cx-8,cy+16,'O','#12305A',13,'end');
+  s += txt(tx+10,ty+20,'T','#E2601A',13,'start');
+  s += txt(w-24,ty-10,'접선','#F2711B',12,'end');
+  s += txt(cx+16,cy+R/2,'반지름','#0FA968',11,'start');
+  return svgWrap(w,h,s);
+}
+/* 입체도형: 원기둥 */
+function cylinderSVG(opt){
+  opt=opt||{}; var w=opt.w||240,h=opt.h||220;
+  var cx=w/2, rx=62, ry=22, top=48, bot=170;
+  var s='';
+  s += '<path d="M'+(cx-rx)+','+top+' L'+(cx-rx)+','+bot+' A'+rx+','+ry+' 0 0 0 '+(cx+rx)+','+bot+' L'+(cx+rx)+','+top+'" fill="rgba(47,107,255,.10)" stroke="#2F6BFF" stroke-width="3"/>';
+  s += '<ellipse cx="'+cx+'" cy="'+bot+'" rx="'+rx+'" ry="'+ry+'" fill="rgba(47,107,255,.14)" stroke="#2F6BFF" stroke-width="3"/>';
+  s += '<path d="M'+(cx-rx)+','+top+' A'+rx+','+ry+' 0 0 1 '+(cx+rx)+','+top+'" fill="none" stroke="#2F6BFF" stroke-width="3"/>';
+  s += '<path d="M'+(cx-rx)+','+top+' A'+rx+','+ry+' 0 0 0 '+(cx+rx)+','+top+'" fill="rgba(255,255,255,.7)" stroke="#2F6BFF" stroke-width="2" stroke-dasharray="6 5"/>';
+  s += '<ellipse cx="'+cx+'" cy="'+top+'" rx="'+rx+'" ry="'+ry+'" fill="rgba(255,255,255,.35)" stroke="none"/>';
+  s += line(cx,top,cx,bot,'#7B3FD8',2,'6 5');
+  s += txt(cx+8,(top+bot)/2+4,opt.hLabel||'h','#7B3FD8',13,'start');
+  s += line(cx,top,cx+rx,top,'#E2601A',2,'6 5');
+  s += txt(cx+rx/2,top-8,opt.rLabel||'r','#E2601A',13);
+  s += '<circle cx="'+cx+'" cy="'+top+'" r="3.5" fill="#E2601A"/>';
+  return svgWrap(w,h,s);
+}
+/* 입체도형: 원뿔 */
+function coneSVG(opt){
+  opt=opt||{}; var w=opt.w||240,h=opt.h||220;
+  var cx=w/2, rx=62, ry=22, top=42, bot=168;
+  var s='';
+  s += '<path d="M'+cx+','+top+' L'+(cx+rx)+','+bot+' A'+rx+','+ry+' 0 0 1 '+(cx-rx)+','+bot+' Z" fill="rgba(15,169,104,.12)" stroke="#0FA968" stroke-width="3"/>';
+  s += '<path d="M'+(cx-rx)+','+bot+' A'+rx+','+ry+' 0 0 0 '+(cx+rx)+','+bot+'" fill="rgba(15,169,104,.18)" stroke="#0FA968" stroke-width="2" stroke-dasharray="6 5"/>';
+  s += line(cx,top,cx,bot,'#7B3FD8',2,'6 5');
+  s += txt(cx+8,(top+bot)/2,opt.hLabel||'h','#7B3FD8',13,'start');
+  s += line(cx,bot,cx+rx,bot,'#E2601A',2,'6 5');
+  s += txt(cx+rx/2,bot+18,opt.rLabel||'r','#E2601A',13);
+  s += '<circle cx="'+cx+'" cy="'+bot+'" r="3.5" fill="#E2601A"/>';
+  return svgWrap(w,h,s);
+}
+/* 입체도형: 각기둥(직육면체) */
+function prismSVG(opt){
+  opt=opt||{}; var w=opt.w||250,h=opt.h||210;
+  var x=48,y=62,Wd=110,Hd=104,dx=54,dy=-30;
+  var s='<path d="M'+x+','+y+' L'+(x+Wd)+','+y+' L'+(x+Wd+dx)+','+(y+dy)+' L'+(x+dx)+','+(y+dy)+' Z" fill="rgba(242,113,27,.16)" stroke="#F2711B" stroke-width="3"/>';
+  s += '<path d="M'+x+','+(y+Hd)+' L'+(x+Wd)+','+(y+Hd)+' L'+(x+Wd+dx)+','+(y+Hd+dy)+' L'+(x+dx)+','+(y+Hd+dy)+' Z" fill="rgba(242,113,27,.10)" stroke="#F2711B" stroke-width="2" stroke-dasharray="6 5"/>';
+  s += '<rect x="'+x+'" y="'+y+'" width="'+Wd+'" height="'+Hd+'" fill="rgba(47,107,255,.10)" stroke="#2F6BFF" stroke-width="3"/>';
+  s += line(x+Wd,y,x+Wd,y+Hd,'#2F6BFF',3);
+  s += line(x,y+Hd,x+Wd,y+Hd,'#2F6BFF',3);
+  s += line(x+Wd,y,x+Wd+dx,y+dy,'#2F6BFF',2);
+  s += line(x+Wd,y+Hd,x+Wd+dx,y+Hd+dy,'#2F6BFF',3);
+  s += line(x+dx,y+dy,x+dx,y+Hd+dy,'#2F6BFF',2);
+  s += txt(x+Wd/2, y+Hd+18, opt.aLabel||'가로','#2F6BFF',12);
+  s += txt(x-10, y+Hd/2+4, opt.bLabel||'세로','#2F6BFF',12,'end');
+  s += txt(x+Wd+dx+10, y+dy+18, opt.cLabel||'높이','#F2711B',12,'start');
+  return svgWrap(w,h,s);
+}
+/* 좌표평면 (격자·축·눈금·원점) */
+function graphSVG(fn,opt){
+  opt=opt||{};
+  var w=opt.w||300, h=opt.h||300, pad=26;
+  var xmin = (opt.xmin==null)?-5:opt.xmin, xmax=(opt.xmax==null)?5:opt.xmax;
+  var ymin = (opt.ymin==null)?-4:opt.ymin, ymax=(opt.ymax==null)?6:opt.ymax;
+  var sx=(w-pad*2)/(xmax-xmin), sy=(h-pad*2)/(ymax-ymin);
+  function X(x){ return pad+(x-xmin)*sx; }
+  function Y(y){ return h-pad-(y-ymin)*sy; }
+  var s='';
+  /* 모눈 */
+  for(var gx=Math.ceil(xmin); gx<=xmax; gx++){ s += line(X(gx),pad,X(gx),h-pad, gx===0?'#7B88AE':'#E4E9F7', gx===0?2:1); }
+  for(var gy=Math.ceil(ymin); gy<=ymax; gy++){ s += line(pad,Y(gy),w-pad,Y(gy), gy===0?'#7B88AE':'#E4E9F7', gy===0?2:1); }
+  /* 축 */
+  s += line(pad-6,Y(0),w-pad+2,Y(0),'#12305A',2.6);
+  s += line(X(0),h-pad+6,X(0),pad-6,'#12305A',2.6);
+  s += '<path d="M'+(w-pad+2)+','+Y(0)+' l -9 -5 l 0 10 Z" fill="#12305A"/>';
+  s += '<path d="M'+X(0)+','+(pad-6)+' l -5 9 l 10 0 Z" fill="#12305A"/>';
+  s += txt(w-pad+4,Y(0)+16,'x','#12305A',13,'end');
+  s += txt(X(0)+12,pad-2,'y','#12305A',13);
+  s += txt(X(0)-7,Y(0)+15,'O','#12305A',12,'end');
+  if(opt.ticks!==false){
+    for(var tx=Math.ceil(xmin); tx<=xmax; tx++){ if(tx===0) continue; s += '<line x1="'+X(tx)+'" y1="'+(Y(0)-4)+'" x2="'+X(tx)+'" y2="'+(Y(0)+4)+'" stroke="#7B88AE" stroke-width="1.8"/>'; if(Math.abs(tx)<=6) s += txt(X(tx),Y(0)+15,tx,'#5A6690',10); }
+    for(var ty=Math.ceil(ymin); ty<=ymax; ty++){ if(ty===0) continue; s += '<line x1="'+(X(0)-4)+'" y1="'+Y(ty)+'" x2="'+(X(0)+4)+'" y2="'+Y(ty)+'" stroke="#7B88AE" stroke-width="1.8"/>'; if(Math.abs(ty)<=6) s += txt(X(0)-9,Y(ty)+4,ty,'#5A6690',10,'end'); }
+  }
+  /* 그래프 */
+  if(fn){
+    var d='', started=false;
+    for(var px=0; px<=w; px+=1.2){
+      var xv = xmin + (px-pad)/sx;
+      if(xv<xmin||xv>xmax) continue;
+      var yv = fn(xv);
+      if(!isFinite(yv) || yv>ymax+8 || yv<ymin-8){ started=false; continue; }
+      var py = Y(yv);
+      if(py<pad-10 || py>h-pad+10){ started=false; continue; }
+      d += (started?' L':' M')+px.toFixed(1)+','+py.toFixed(1);
+      started = true;
+    }
+    s += '<path d="'+d+'" fill="none" stroke="'+(opt.color||'#E5356B')+'" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  if(opt.points){
+    opt.points.forEach(function(p){
+      s += '<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5" fill="'+(p.c||'#E5356B')+'" stroke="#fff" stroke-width="2"/>';
+      if(p.label){
+        var dx = p.dx!=null ? p.dx : (p.x < xmax-1.5 ? 10 : -10);
+        var dy = p.dy!=null ? p.dy : (p.y > ymin+1 ? -10 : 20);
+        s += txt(X(p.x)+dx, Y(p.y)+dy, p.label, p.c||'#E5356B', 12, dx<0?'end':'start');
+      }
+    });
+  }
+  if(opt.extra) s += opt.extra(X,Y);
+  return svgWrap(w,h,s);
+}
+/* 막대그래프 */
+function barSVG(vals,labels){
+  var w=300,h=170, pad=28, base=h-30;
+  var maxv=Math.max.apply(null,vals)||1;
+  var bw=(w-pad*2)/vals.length;
+  var s=line(pad,base,w-pad+6,base,'#12305A',2.4);
+  vals.forEach(function(v,i){
+    var bh=(base-24)*v/maxv;
+    s += '<rect x="'+(pad+i*bw+bw*0.18)+'" y="'+(base-bh)+'" width="'+(bw*0.64)+'" height="'+bh+'" rx="5" fill="'+['#2F6BFF','#7B3FD8','#0FA968','#F2711B','#E5356B'][i%5]+'" opacity=".9"/>';
+    s += txt(pad+i*bw+bw/2, base-bh-6, v, '#12305A', 12);
+    s += txt(pad+i*bw+bw/2, base+16, labels[i], '#4A5680', 11);
+  });
+  return svgWrap(w,h,s);
+}
+/* 수직선 */
+function numberLineSVG(from,to,mark,color){
+  var w=320,h=96, pad=20;
+  var sc=(w-pad*2)/(to-from);
+  function X(v){ return pad+(v-from)*sc; }
+  var s=line(pad-6,58,w-pad+6,58,'#12305A',2.6);
+  s += '<path d="M'+(w-pad+6)+',58 l -9 -5 l 0 10 Z" fill="#12305A"/>';
+  for(var v=from; v<=to; v++){
+    s += line(X(v),52,X(v),64,'#7B88AE',1.8);
+    s += txt(X(v),80,v,'#4A5680',10.5);
+  }
+  if(mark!=null){
+    s += '<circle cx="'+X(mark)+'" cy="58" r="7" fill="'+(color||'#E5356B')+'" stroke="#fff" stroke-width="2.5"/>';
+  }
+  return svgWrap(w,h,s);
+}
+/* 분해나무 */
+function factorTreeSVG(n,a,b,c,d){
+  var w=280,h=180;
+  var s='';
+  var root={x:140,y:28}, l1={x:70,y:86}, r1={x:210,y:86}, l2={x:38,y:148}, r2={x:104,y:148}, r3={x:210,y:148};
+  s += line(root.x,root.y+14,l1.x,l1.y-12,'#7B88AE',2);
+  s += line(root.x,root.y+14,r1.x,r1.y-12,'#7B88AE',2);
+  s += line(l1.x,l1.y+12,l2.x,l2.y-12,'#7B88AE',2);
+  s += line(l1.x,l1.y+12,r2.x,r2.y-12,'#7B88AE',2);
+  function chip(p,v,col){ return '<circle cx="'+p.x+'" cy="'+p.y+'" r="17" fill="'+col+'" stroke="#fff" stroke-width="2.5"/>'+txt(p.x,p.y+5,v,'#fff',14); }
+  s += chip(root,n,'#2F6BFF');
+  s += chip(l1,a,'#7B3FD8');
+  s += chip(r1,b,'#0FA968');
+  if(c!=null) s += chip(l2,c,'#F2711B');
+  if(d!=null) s += chip(r2,d,'#F2711B');
+  return svgWrap(w,h,s);
+}
+/* 부호·식 타일 */
+function tilesSVG(xs,k,opt){
+  opt=opt||{}; var w=260,h=110;
+  var s=''; var x=14;
+  for(var i=0;i<xs;i++){ s += '<rect x="'+x+'" y="16" width="40" height="26" rx="6" fill="#8FB4FF" stroke="#2F6BFF" stroke-width="2"/>'+txt(x+20,34,'x','#12305A',15); x+=46; }
+  for(var j=0;j<Math.abs(k);j++){ s += '<rect x="'+x+'" y="16" width="22" height="22" rx="5" fill="'+(k<0?'#FFC1B0':'#FFE08A')+'" stroke="'+(k<0?'#E2601A':'#C98C00')+'" stroke-width="2"/>'+txt(x+11,32,'1','#12305A',11); x+=26; }
+  if(opt.label) s += txt(w/2,86,opt.label,'#4A5680',12);
+  return svgWrap(w,h,s);
+}
+/* 양팔저울 (평형) */
+function balanceSVG(leftText,rightText,opt){
+  opt=opt||{}; var w=290,h=160;
+  var cx=w/2, beamY=46, baseY=h-18;
+  var s='';
+  /* 받침대 */
+  s += '<path d="M'+(cx-9)+','+beamY+' L'+(cx+9)+','+beamY+' L'+(cx+22)+','+baseY+' L'+(cx-22)+','+baseY+' Z" fill="#C7D3EA" stroke="#8FA4C8" stroke-width="2"/>';
+  s += '<rect x="'+(cx-36)+'" y="'+baseY+'" width="72" height="9" rx="4.5" fill="#8FA4C8"/>';
+  /* 저울대 */
+  s += '<rect x="'+(cx-102)+'" y="'+(beamY-5)+'" width="204" height="10" rx="5" fill="#12305A"/>';
+  s += '<circle cx="'+cx+'" cy="'+beamY+'" r="7" fill="#F2711B" stroke="#fff" stroke-width="2"/>';
+  /* 접시 */
+  function pan(x,label){
+    var py=beamY+62;
+    return '<line x1="'+x+'" y1="'+beamY+'" x2="'+x+'" y2="'+(py-8)+'" stroke="#8FA4C8" stroke-width="2"/>'
+      + '<path d="M'+(x-36)+','+(py-6)+' q36 26 72 0" fill="none" stroke="#2F6BFF" stroke-width="7" stroke-linecap="round"/>'
+      + txt(x, py+30, label, '#12305A', 16);
+  }
+  s += pan(cx-80, leftText);
+  s += pan(cx+80, rightText);
+  if(opt.balanced!==false) s += txt(cx, beamY-22, '=', '#22C46A', 20);
+  return svgWrap(w,h,s);
+}
+/* 닮음 삼각형 */
+function similarSVG(k,opt){
+  opt=opt||{}; var w=300,h=190;
+  var a={x:26,y:158}, b={x:96,y:158}, c={x:26,y:60};
+  var a2={x:150,y:158}, b2={x:274,y:158}, c2={x:150,y:158-(158-60)*k};
+  var s='';
+  s += '<polygon points="'+[a,b,c].map(function(p){return p.x+','+p.y;}).join(' ')+'" fill="rgba(47,107,255,.12)" stroke="#2F6BFF" stroke-width="3"/>';
+  s += '<polygon points="'+[a2,b2,c2].map(function(p){return p.x+','+p.y;}).join(' ')+'" fill="rgba(15,169,104,.12)" stroke="#0FA968" stroke-width="3"/>';
+  s += txt(60,176,'작은 도형','#2F6BFF',12);
+  s += txt(210,176,'닮음비 '+k+' : 1','#0FA968',12);
+  return svgWrap(w,h,s);
+}
+/* 이차함수 포물선 */
+function parabolaSVG(a,p,q,opt){
+  opt=opt||{};
+  var f = function(x){ return a*Math.pow(x-p,2)+q; };
+  var pts = [{x:p,y:q,c:'#E5356B',label:'('+p+', '+q+')',dx:8,dy:-10}];
+  var extra = '';
+  return graphSVG(f,{ w:300,h:300, xmin:opt.xmin==null?-4:opt.xmin, xmax:opt.xmax==null?6:opt.xmax,
+    ymin:opt.ymin==null?-3:opt.ymin, ymax:opt.ymax==null?8:opt.ymax, color:'#7B3FD8', points:pts, extra:extra });
+}
 
 /* ============================================================
-   3. 문제 만들기 — 연산
+   3. 문제 만들기 (교과 단원별)
    ============================================================ */
-function blocksFor(ans, unit){
-  unit = unit || '';
-  var n = Number(ans);
-  var cands = [n+1, n-1, n+2, n-2, n+3, n+5, n-3, -n];
-  var out = [n];
-  for(var i=0;i<cands.length && out.length<3;i++){
-    var v = cands[i];
-    if(!isFinite(v) || v === n) continue;
-    if(out.indexOf(v) < 0) out.push(v);
+function pad4(opts, ansKey){
+  var key = String(ansKey);
+  var arr = [];
+  (opts||[]).forEach(function(v){ var s=String(v); if(arr.indexOf(s)<0 && arr.length<4) arr.push(s); });
+  if(arr.indexOf(key) < 0){
+    if(arr.length >= 4) arr[3] = key; else arr.push(key);
   }
-  return shuffle(out.map(function(v){ return fmt(v) + unit; }));
+  var base = Number(String(ansKey).replace(/[^0-9.\-]/g,''));
+  var deltas=[1,-1,2,-2,3,-3,5,-5,10,-10];
+  var i=0;
+  while(arr.length<4 && i<40 && isFinite(base)){
+    var cand=String(base+deltas[i%deltas.length]); i++;
+    if(cand!==key && arr.indexOf(cand)<0) arr.push(cand);
+  }
+  return shuffle(arr);
+}
+function choice(prompt, ansLabel, opts, explain, art, brief){
+  var key = sup(String(ansLabel));
+  var arr = pad4((opts||[]).map(function(v){ return sup(String(v)); }), key);
+  return { type:'choice', prompt:sup(prompt), options:arr, answer:arr.indexOf(key), explain:sup(explain), art:art||'', brief:brief||'' };
+}
+function fracHTML(a,b){ return '<span style="display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:middle"><span>'+a+'</span><span style="border-top:2px solid currentColor;padding-top:1px">'+b+'</span></span>'; }
+
+/* ① 소인수분해 */
+var PRIMES=[[60,'2²×3×5'],[72,'2³×3²'],[84,'2²×3×7'],[90,'2×3²×5'],[108,'2²×3³'],[120,'2³×3×5'],[150,'2×3×5²'],[180,'2²×3²×5'],[200,'2³×5²'],[240,'2⁴×3×5'],[360,'2³×3²×5'],[450,'2×3²×5²']];
+function genPrime(){
+  var p=pick(PRIMES), n=p[0], ans=p[1];
+  var opts=[ans];
+  var alts=['2×3×5','2²×3×5²','2²×5²×7','3²×5²','2³×3×5²','2²×3²×7'];
+  alts.forEach(function(a2){ if(a2!==ans && opts.length<4) opts.push(a2); });
+  return choice(n+'을 소인수분해하면?', ans, opts,
+    n+' = '+ans+' — 소수들만 곱한 모양으로 나타내요.',
+    factorTreeSVG(n, pick([2,3]), pick([2,3,5]), 2, 3), '소인수분해 '+n);
+}
+function genGcdLcm(){
+  var pairs=[[12,18],[24,36],[15,25],[16,40],[28,42],[45,60],[36,54],[20,30]];
+  var p=pick(pairs), a=p[0], b=p[1], g=gcd(a,b), l=lcm(a,b);
+  if(Math.random()<0.5){
+    var opts=uniq([g, g*2, g/2>0?Math.round(g/2):g+2, l, a+b]).slice(0,4);
+    while(opts.length<4){ var c=g+ri(2,9); if(opts.indexOf(c)<0) opts.push(c); }
+    return choice(a+'와 '+b+'의 최대공약수는?', g, opts, '공통인 소인수를 모두 곱해요 → 최대공약수 '+g+'!', '', '최대공약수');
+  }
+  var opts2=uniq([l, g, a*b, l*2, l/2]).slice(0,4);
+  while(opts2.length<4){ var c2=l+ri(2,9); if(opts2.indexOf(c2)<0) opts2.push(c2); }
+  return choice(a+'와 '+b+'의 최소공배수는?', l, opts2, '공통인 것과 남은 것을 모두 곱해요 → 최소공배수 '+l+'!', '', '최소공배수');
 }
 
-/* 연산 1 — 정수·유리수의 덧셈과 뺄셈 */
-function genAddSub(){
-  var a = ri(-9,9); if(a===0) a = ri(2,7);
-  var b = ri(-9,9); if(b===0) b = -3;
-  var plus = Math.random() < 0.5;
-  var ans = plus ? a+b : a-b;
-  var A = (a<0 ? '(' + fmt(a) + ')' : a);
-  var B = (b<0 ? '(' + fmt(b) + ')' : b);
-  var expr = A + ' ' + (plus ? '+' : '−') + ' ' + B + ' = ';
-  var explain = plus
-    ? fmt(a) + '에서 ' + (b>0? '오른쪽으로 '+b+'칸' : '왼쪽으로 '+Math.abs(b)+'칸') + ' 가면 ' + fmt(ans) + '!'
-    : fmt(a) + '에서 ' + (b>0? '왼쪽으로 '+b+'칸' : '오른쪽으로 '+Math.abs(b)+'칸') + ' 가면 ' + fmt(ans) + '!';
-  return { type:'drag', prompt:expr, blocks:blocksFor(ans), answer:fmt(ans), explain:explain, brief:expr+'?' };
+/* ② 정수와 유리수 */
+function genInteger(){
+  var a=ri(2,9)*(Math.random()<0.5?-1:1), b=ri(2,9), c=ri(2,9);
+  var ans=a+b*c;
+  var expr=fmt(a)+' + '+b+' × '+c;
+  return choice(expr+' 는?', fmt(ans), [fmt(ans),fmt(a+(b+c)),fmt(ans-1),fmt(ans+c),fmt(a*b+c)],
+    '곱셈을 먼저! '+b+' × '+c+' = '+(b*c)+', ' + fmt(a)+' + '+(b*c)+' = '+fmt(ans), '', '정수 혼합계산');
+}
+function genRational(){
+  var b=pick([2,3,4,6]), d=pick([4,6,3,2]);
+  if(b===d) d=b+2;
+  var a1=ri(1,b-1), c1=ri(1,d-1);
+  var nume=a1*d+c1*b, den=b*d;
+  var g=gcd(nume,den); nume/=g; den/=g;
+  var ans = den===1? String(nume) : nume+'/'+den;
+  var art = '<div style="display:flex;align-items:center;gap:10px;font-size:26px;font-weight:900">'
+    + '<span>'+fracHTML(a1,b)+'</span><span style="color:#E2601A">+</span><span>'+fracHTML(c1,d)+'</span><span style="color:#7B88AE">=</span><span style="color:#2F6BFF">?</span></div>';
+  var opts = uniq([ans, (a1+c1)+'/'+(b+d), (nume+1)+'/'+den, nume+'/'+(den+1), '1']).slice(0,4);
+  while(opts.length<4){ var t2=(nume+ri(1,3))+'/'+den; if(opts.indexOf(t2)<0) opts.push(t2); }
+  return { type:'choice', prompt:'다음을 계산하면?', art:art, options:opts, answer:opts.indexOf(ans),
+    explain:'통분해서 분자끼리 더해요. 답은 '+ans+'!', brief:'유리수 덧셈' };
 }
 
-/* 연산 2 — 곱셈·나눗셈의 부호 */
-function genSign(){
-  var a = ri(2,9) * (Math.random()<0.5 ? 1 : -1);
-  var b = ri(2,9) * (Math.random()<0.5 ? 1 : -1);
-  var mul = Math.random() < 0.6;
-  var ans, expr, ex;
-  if(mul){ ans = a*b; expr = '(' + fmt(a) + ') × (' + fmt(b) + ')'; }
-  else { ans = a; expr = '(' + fmt(a*b) + ') ÷ (' + fmt(b) + ')'; }
-  var opts = uniq([String(ans), String(-ans), String(Math.abs(ans)+1), String(ans + (ans>0?-2:2))]);
-  while(opts.length < 4){ var c = String(ans + ri(-6,6)); if(opts.indexOf(c)<0 && c!=='0') opts.push(c); }
-  if((a<0) === (b<0)) ex = '부호가 같으면 답은 +! 크기는 ' + Math.abs(a) + '와 ' + Math.abs(b) + '로 계산해요.';
-  else ex = '부호가 다르면 답은 −! 크기는 ' + Math.abs(a) + '와 ' + Math.abs(b) + '로 계산해요.';
-  var o = shuffle(opts.slice(0,4));
-  return { type:'choice', prompt: esc(expr) + ' 는?', options:o.map(fmt), answer:o.indexOf(String(ans)), explain:ex, brief:expr };
-}
-
-/* 연산 3 — 문자와 식(동류항) */
+/* ③ 문자와 식 · 일차방정식 */
 function genLike(){
-  var a = ri(2,7), b = ri(2,7);
-  var minus = Math.random() < 0.5;
-  if(minus && b >= a) b = a - 1 + (a>2?0:1);
-  if(minus && b <= 0) { minus = false; b = ri(2,6); }
-  var ans = minus ? a-b : a+b;
-  var expr = a + 'x ' + (minus?'−':'+') + ' ' + b + 'x = ';
-  var explain = 'x가 붙은 항끼리 모아요. ' + a + (minus?' − ':' + ') + b + ' = ' + ans + ' 니까 ' + fmt(ans) + 'x!';
-  return { type:'drag', prompt:expr, blocks:blocksFor(ans,'x'), answer:fmt(ans)+'x', explain:explain, brief:expr+'?' };
+  var a=ri(2,7), k1=ri(1,9), b=ri(2,7), k2=ri(1,9);
+  if(b>=a) b=a-1>0?a-1:1;
+  var co=(a-b)===1?'x':((a-b)+'x');
+  var ans=co+' + '+(k1+k2);
+  return choice(a+'x + '+k1+' − '+b+'x + '+k2+' 는?', ans,
+    [ans, ((a-b)===1?'x':((a-b)+'x'))+' + '+(k1-k2), (a+b)+'x + '+(k1+k2), co+' + '+k1],
+    'x가 붙은 항끼리, 수끼리 모아요 → '+ans, '', '동류항');
 }
-
-/* 연산 4 — 일차방정식 */
 function genLinear(){
-  var a = ri(2,5), x = ri(2,8), b = ri(1,9);
-  var c = a*x + b;
-  var expr = a + 'x + ' + b + ' = ' + c;
-  var explain = '양변에서 ' + b + '를 빼면 ' + a + 'x = ' + (c-b) + ', 양변을 ' + a + '로 나누면 x = ' + x + '!';
-  var opts = uniq([String(x), String(x+1), String(x-1), String(a*x), String(c-b)]).slice(0,4);
-  while(opts.length<4){ var t=String(x+ri(-4,4)); if(opts.indexOf(t)<0 && t!=='0') opts.push(t); }
-  var o = shuffle(opts);
-  return { type:'choice', prompt: esc(expr) + ' 일 때 <b>x</b>는?', options:o.map(fmt), answer:o.indexOf(String(x)), explain:explain, brief:expr };
+  var a=ri(2,6), x=ri(2,9), b=ri(1,9), c=a*x+b;
+  var ans=String(x);
+  var expr=a+'x + '+b+' = '+c;
+  return choice(expr+' 일 때 x는?', ans, [ans,String(x+1),String(x-1),String(c-b),String(a*x)],
+    '양변에서 '+b+'를 빼면 '+a+'x = '+(c-b)+', 양변을 '+a+'로 나누면 x = '+x+'!',
+    balanceSVG(a+'x + '+b, String(c), {balanced:true}), '일차방정식 '+expr);
 }
 
-/* 연산 5 — 연립방정식 */
-function genSystem(){
-  var x = ri(3,9), y = ri(1,x-1);
-  var s = x+y, d = x-y;
-  var explain = '두 식을 더하면 x가 두 개: 2x = ' + (s+d) + ' → x = ' + x + '!';
-  var opts = uniq([String(x), String(y), String(s), String(d)]).slice(0,4);
-  while(opts.length<4){ var t=String(x+ri(-3,3)); if(opts.indexOf(t)<0) opts.push(t); }
-  var o = shuffle(opts);
-  return { type:'choice',
-    prompt:'x + y = ' + s + ', x − y = ' + d + ' 일 때 <b>x</b>는?',
-    options:o.map(fmt), answer:o.indexOf(String(x)), explain:explain,
-    brief:'x + y = ' + s + ', x − y = ' + d };
+/* ④ 좌표평면 · 정비례·반비례 */
+function genCoord(){
+  var x=ri(-5,5), y=ri(-4,5);
+  if(x===0) x=3; if(y===0) y=-2;
+  var quadrant = (x>0&&y>0)?'제1사분면':((x<0&&y>0)?'제2사분면':((x<0&&y<0)?'제3사분면':'제4사분면'));
+  var art = graphSVG(null,{w:260,h:260,xmin:-5,xmax:5,ymin:-4,ymax:5,points:[{x:x,y:y,c:'#E5356B',label:'P'}]});
+  return { type:'choice', prompt:'점 P('+x+', '+y+')는 몇 사분면에 있을까요?', art:art,
+    options:shuffle(['제1사분면','제2사분면','제3사분면','제4사분면']),
+    answer:['제1사분면','제2사분면','제3사분면','제4사분면'].indexOf(quadrant),
+    explain:'x가 '+(x>0?'+':'−')+', y가 '+(y>0?'+':'−')+' → '+quadrant+'!', brief:'사분면' };
 }
-
-/* ============================================================
-   4. 문제 만들기 — 사고력
-   ============================================================ */
-function genSequence(){
-  var geo = Math.random() < 0.4;
-  var seq = [], ans, ex;
-  if(geo){
-    var s = ri(1,3), r = 2;
-    seq = [s, s*r, s*r*r, s*r*r*r];
-    ans = s*r*r*r*r;
-    ex = '앞 수에 2를 곱하면 다음 수! ' + seq[3] + ' × 2 = ' + ans;
-  }else{
-    var st = ri(1,9), d = ri(2,5);
-    seq = [st, st+d, st+2*d, st+3*d];
-    ans = st+4*d;
-    ex = d + '씩 커지는 규칙! ' + seq[3] + ' + ' + d + ' = ' + ans;
+function genProp(){
+  var a=ri(2,5), x=ri(2,5);
+  if(Math.random()<0.5){
+    var y=a*x;
+    var art = graphSVG(function(t){ return a*t; },{w:260,h:260,xmin:-5,xmax:5,ymin:-6,ymax:8,color:'#E5356B',points:[{x:x,y:y,label:'('+x+', '+y+')',dx:8,dy:-8}]});
+    return choice('y가 x에 정비례하고 x = '+x+'일 때 y = '+y+'예요. x = '+(x+1)+'일 때 y는?', String(a*(x+1)),
+      [String(a*(x+1)),String(y+1),String(y+x),String(a+x),String(a*x*2)],
+      'y = '+a+'x 이므로 x = '+(x+1)+' → y = '+a*(x+1)+'!', art, '정비례');
   }
-  var opts = uniq([String(ans), String(ans+ans), String(ans+ri(1,4)), String(Math.abs(seq[3]- (geo? seq[3]/2 : seq[2]) ))]).slice(0,4);
-  while(opts.length<4){ var t=String(ans+ri(-8,8)); if(opts.indexOf(t)<0 && t!=='0') opts.push(t); }
-  var o = shuffle(opts);
-  return { type:'choice', prompt: seq.map(fmt).join(' , ') + ' , <b>?</b><br><span style="font-size:.8em">다음에 올 수는?</span>',
-    options:o.map(fmt), answer:o.indexOf(String(ans)), explain:ex, brief:seq.join(', ')+', ?' };
+  var k=a*4;
+  var x2 = (a*2 === a) ? a+3 : a*2;
+  var y2 = Math.round((k/x2)*100)/100;
+  var art2 = graphSVG(function(t){ return k/t; },{w:260,h:260,xmin:-6,xmax:6,ymin:-6,ymax:8,color:'#7B3FD8',points:[{x:4,y:a,label:'(4, '+a+')',dx:8,dy:-8}]});
+  return choice('y가 x에 반비례하고 x = 4일 때 y = '+a+'예요. x = '+x2+'일 때 y는?', String(y2),
+    [String(y2),String(a),String(a+1),String(y2+1),String(k)],
+    'y = '+k+'/x 이므로 x = '+x2+' → y = '+y2+'!', art2, '반비례');
 }
 
-function genPattern(){
-  var keys = Object.keys(SHAPES);
-  var all = shuffle(keys).slice(0,3);
-  var cycle = Math.random()<0.5 ? 2 : 3;
-  var used = all.slice(0,cycle);
-  var seq = [];
-  for(var i=0;i<5;i++) seq.push(used[i%cycle]);
-  var ans = used[5%cycle];
-  var opts = shuffle(all.slice());
-  var colors = ['#FFD16E','#8ED3FF','#B9A2FF'];
-  var o = opts.map(function(k,i){ return shapeSVG(k, 50, colors[i%3]); });
-  return { type:'choice', prompt:'규칙에 맞게 이어지는 모양은?',
-    art: seq.map(function(k){ return shapeSVG(k, 44, '#FFE7A8'); }).join('<span style="font-size:20px;font-weight:900;color:#A6ACCB">→</span>') + '<span style="font-size:20px;font-weight:900;color:#2F6BFF">?</span>',
-    options:o, answer:opts.indexOf(ans), explain:'모양 ' + cycle + '개가 한 번씩 되풀이되고 있어요!', brief:'도형 패턴 ' + cycle + '개 반복' , svgOptions:true };
+/* ⑤ 기본도형 · 평행선 */
+function genAngle(){
+  var deg=pick([55,65,70,40,50,60,75,35]);
+  var kind=ri(1,3);
+  if(kind===1) return choice('두 직선이 평행해요. 각 ㄱ이 '+deg+'°일 때 엇각인 각 ㄴ은?', deg+'°', [deg+'°',(180-deg)+'°',(deg+10)+'°',(deg-10)+'°'],
+    '평행한 두 직선에서 엇각의 크기는 같아요 → '+deg+'°!', parallelSVG(deg,320,180,'alt'), '평행선 엇각');
+  if(kind===2) return choice('두 직선이 평행해요. 각 ㄱ이 '+deg+'°일 때 동위각인 각 ㄴ은?', deg+'°', [deg+'°',(180-deg)+'°',(90-deg)+'°',(deg+20)+'°'],
+    '동위각의 크기도 같아요 → '+deg+'°!', parallelSVG(deg,320,180,'corr'), '평행선 동위각');
+  return choice('두 직선이 평행해요. 각 ㄱ이 '+deg+'°일 때, 같은 쪽 내각인 각 ㄴ은?', (180-deg)+'°', ['180°','90°',(180-deg)+'°',(deg*2)+'°'],
+    '같은 쪽에 있는 두 내각을 더하면 180° → '+(180-deg)+'°!', parallelSVG(deg,320,180,'same'), '동측내각');
 }
 
-function genCases(){
-  var kind = ri(1,2);
-  if(kind===1){
-    var a = ri(2,4), b = ri(2,4), ans = a*b;
-    var opts = uniq([String(ans), String(a+b), String(ans+a), String(ans-b)]).slice(0,4);
-    while(opts.length<4){ var t=String(ans+ri(1,5)); if(opts.indexOf(t)<0) opts.push(t); }
-    var o = shuffle(opts);
-    return { type:'choice', prompt:'티셔츠 ' + a + '벌, 바지 ' + b + '벌로 만들 수 있는 <b>옷차림</b>은 모두 몇 가지?',
-      options:o.map(function(x){ return x + '가지'; }), answer:o.indexOf(String(ans)),
-      explain:a + ' × ' + b + ' = ' + ans + '가지! 곱의 법칙이에요.', brief:'경우의 수 '+a+'×'+b };
-  }
-  var ans2 = 3*2;
-  var o2 = shuffle(['6개','5개','9개','8개']);
-  return { type:'choice', prompt:'1, 2, 3 세 숫자로 <b>같은 숫자 없이</b> 만드는 두 자리 수는 몇 개?',
-    options:o2, answer:o2.indexOf('6개'),
-    explain:'십의 자리 3가지 × 일의 자리 2가지 = 6개!', brief:'두 자리 수 경우의 수' };
-}
-
-function genLogic(){
-  var names = shuffle(['민수','지호','수아','하늘']).slice(0,3);
-  var perm = shuffle([0,1,2]);          // perm[0]이 가장 큼
-  var big = names[perm[0]], mid = names[perm[1]], small = names[perm[2]];
-  var q = ri(1,3);
-  var clue1 = big + '는 ' + mid + '보다 커요.';
-  var clue2 = mid + '는 ' + small + '보다 커요.';
-  if(q===2){ clue2 = small + '는 ' + mid + '보다 작아요.'; }
-  var ask, ans;
-  if(q===1){ ask = '가장 큰 사람은?'; ans = big; }
-  else if(q===2){ ask = '가장 작은 사람은?'; ans = small; }
-  else { ask = '키가 가운데인 사람은?'; ans = mid; }
-  var opts = shuffle(names.slice());
-  return { type:'choice', prompt: clue1 + '<br>' + clue2 + '<br><b>' + ask + '</b>',
-    options:opts, answer:opts.indexOf(ans), explain:'순서대로 늘어놓으면 ' + big + ' > ' + mid + ' > ' + small + '!',
-    brief:ask };
-}
-
-function genRate(){
-  var unit = ri(3,9)*100;
-  var n1 = ri(2,4), n2 = ri(3,6);
-  if(n2 === n1) n2 = n1 + 1;
-  var p1 = unit*n1, ans = unit*n2;
-  var opts = uniq([String(ans), String(unit), String(p1), String(ans+unit)]).slice(0,4);
-  while(opts.length<4){ var t=String(ans + ri(-3,3)*100); if(opts.indexOf(t)<0 && t!=='0') opts.push(t); }
-  var o = shuffle(opts);
-  return { type:'choice', prompt:'사과 ' + n1 + '개에 ' + p1.toLocaleString() + '원이에요.<br>' + n2 + '개는 얼마일까요?',
-    options:o.map(function(v){ return Number(v).toLocaleString() + '원'; }), answer:o.indexOf(String(ans)),
-    explain:'한 개 ' + unit.toLocaleString() + '원 × ' + n2 + '개 = ' + ans.toLocaleString() + '원!', brief:'비례 ' + n1 + '개 ' + p1 };
-}
-
-/* ============================================================
-   5. 문제 만들기 — 도형
-   ============================================================ */
-function genTriangle(){
-  var pairs = [[50,60],[40,80],[30,70],[45,55],[65,45],[35,75]];
-  var p = pick(pairs);
-  return { type:'tri', a:p[0], b:p[1], target: 180 - p[0] - p[1],
-    explain:'세 각의 합은 180°. ' + p[0] + ' + ' + p[1] + ' + ? = 180 이니까 ? = ' + (180-p[0]-p[1]) + '°!',
-    brief:'삼각형 세 각의 합' };
-}
-
-function genParallel(){
-  var deg = pick([55,65,70,40,50,60,75]);
-  var opts = uniq([deg+'°', (180-deg)+'°', (deg+10)+'°', (deg-10)+'°']).slice(0,4);
-  while(opts.length<4){ var t=(deg+ri(-20,20))+'°'; if(opts.indexOf(t)<0) opts.push(t); }
-  var o = shuffle(opts);
-  return { type:'choice', prompt:'두 직선이 <b>평행</b>해요. 각 ㄱ이 ' + deg + '°일 때, 엇각인 <b>각 ㄴ</b>은?',
-    art: parSVG(deg), options:o, answer:o.indexOf(deg+'°'),
-    explain:'평행한 두 직선에서는 엇각의 크기가 같아요. 그래서 ' + deg + '°!', brief:'평행선 엇각' };
-}
-
+/* ⑥ 다각형 · 원 · 입체 */
 function genPolygon(){
-  var n = ri(4,8);
-  var sum = (n-2)*180;
-  if(Math.random() < 0.4){
-    var one = sum/n;
+  var n=ri(4,9);
+  var sum=(n-2)*180;
+  if(Math.random()<0.45){
+    var one=sum/n;
     if(one !== Math.round(one)) return genPolygon();
-    var opts = uniq([one+'°', sum+'°', (one+30)+'°', (one-20)+'°']).slice(0,4);
-    while(opts.length<4){ var t=(one+ri(-40,40))+'°'; if(opts.indexOf(t)<0) opts.push(t); }
-    var o = shuffle(opts);
-    return { type:'choice', prompt:'정' + n + '각형의 <b>한 내각</b>의 크기는?',
-      options:o, answer:o.indexOf(one+'°'),
-      explain:'내각의 합 ' + sum + '° ÷ ' + n + ' = ' + one + '°!', brief:'정'+n+'각형 한 내각' };
+    var nm = (n===3?'정삼각형':(n===4?'정사각형':(n===5?'정오각형':(n===6?'정육각형':(n===7?'정칠각형':(n===8?'정팔각형':(n===9?'정구각형':'정'+n+'각형')))))));
+    return choice(nm+'의 한 내각의 크기는?', one+'°', [one+'°',sum+'°',(one+30)+'°',(one-20)+'°'],
+      '내각의 합 '+(n-2)*180+'° ÷ '+n+' = '+one+'°!', polygonSVG(n,{diag:true,nums:true}), nm+' 한 내각');
   }
-  var opts2 = uniq([sum+'°', (sum-180)+'°', (sum+180)+'°', (n*180)+'°']).slice(0,4);
-  while(opts2.length<4){ var t2=(sum+ri(-2,2)*180)+'°'; if(opts2.indexOf(t2)<0) opts2.push(t2); }
-  var o2 = shuffle(opts2);
-  return { type:'choice', prompt:'<b>' + n + '각형</b>의 내각의 합은?',
-    options:o2, answer:o2.indexOf(sum+'°'),
-    explain:'(' + n + ' − 2) × 180° = ' + sum + '°! 삼각형 ' + (n-2) + '개로 나눌 수 있어요.', brief:n+'각형 내각의 합' };
+  var nname = (n===4?'사각형':(n===5?'오각형':(n===6?'육각형':(n===7?'칠각형':(n===8?'팔각형':(n===9?'구각형':n+'각형'))))));
+  return choice(nname+'의 내각의 합은?', sum+'°', [sum+'°',(sum-180)+'°',(sum+180)+'°',(n*180)+'°'],
+    '('+n+' − 2) × 180° = '+sum+'°! 삼각형 '+(n-2)+'개로 나뉘어요.', polygonSVG(n,{diag:true}), nname+' 내각의 합');
 }
-
-function genCircle(){
-  var kind = ri(1,3);
-  if(kind===1){
-    var d = pick([10,20,6]);
-    var ans = (d*3.14).toFixed(1);
-    var opts = uniq([ans+'cm', (d*3.14*2).toFixed(1)+'cm', (d*3.14/2).toFixed(1)+'cm', (d+3.14).toFixed(1)+'cm']).slice(0,4);
-    while(opts.length<4){ var t=(d*3.14+ri(-6,6)).toFixed(1)+'cm'; if(opts.indexOf(t)<0) opts.push(t); }
-    var o = shuffle(opts);
-    return { type:'choice', prompt:'지름이 ' + d + 'cm인 원의 <b>둘레</b>는? (원주율 3.14)',
-      art:'<svg viewBox="0 0 150 110" width="150" height="110"><circle cx="75" cy="55" r="42" fill="#E9FBF1" stroke="#0FA968" stroke-width="3"/><line x1="33" y1="55" x2="117" y2="55" stroke="#E2601A" stroke-width="2.5" stroke-dasharray="5 4"/><text x="75" y="49" text-anchor="middle" font-size="12" font-weight="900" fill="#E2601A">지름 '+d+'cm</text></svg>',
-      options:o, answer:o.indexOf(ans+'cm'),
-      explain:'둘레 = 지름 × 원주율 = ' + d + ' × 3.14 = ' + ans + 'cm!', brief:'원 둘레' };
+function genSector(){
+  var r=pick([3,4,5,6,10]), deg=pick([90,180,60,120,45]);
+  var area=(3.14*r*r*deg/360), arc=(2*3.14*r*deg/360);
+  if(Math.random()<0.5){
+    var a2=rnd2(area);
+    return choice('반지름 '+r+'cm, 중심각 '+deg+'°인 부채꼴의 넓이는? (원주율 3.14)', a2+'cm²',
+      [a2+'cm²',rnd2(3.14*r*r)+'cm²',rnd2(arc)+'cm',rnd2(a2*2)+'cm²'],
+      '3.14 × '+r+' × '+r+' × '+deg+'/360 = '+a2+'cm²!', sectorSVG(deg,r*10,{rLabel:'r='+r+'cm'}), '부채꼴 넓이');
   }
-  if(kind===2){
-    var r = pick([5,10,2]);
-    var area = (3.14*r*r);
-    var ans2 = (Math.round(area*100)/100) + '';
-    var opts2 = uniq([ans2+'cm²', (3.14*r*2).toFixed(1)+'cm²', (3.14*r*r*2).toFixed(1)+'cm²', (3.14*r).toFixed(1)+'cm²']).slice(0,4);
-    while(opts2.length<4){ var t2=(area+ri(-10,10)).toFixed(1)+'cm²'; if(opts2.indexOf(t2)<0) opts2.push(t2); }
-    var o2 = shuffle(opts2);
-    return { type:'choice', prompt:'반지름이 ' + r + 'cm인 원의 <b>넓이</b>는? (원주율 3.14)',
-      options:o2, answer:o2.indexOf(ans2+'cm²'),
-      explain:'넓이 = 3.14 × 반지름 × 반지름 = 3.14 × ' + r + ' × ' + r + ' = ' + ans2 + 'cm²!', brief:'원 넓이' };
-  }
-  var ans3 = '1/4';
-  var o3 = shuffle(['1/4','1/2','1/3','1/6']);
-  return { type:'choice', prompt:'중심각이 90°인 부채꼴은 원의 <b>몇 분의 몇</b>일까요?',
-    art:'<svg viewBox="0 0 150 120" width="150" height="120"><circle cx="75" cy="60" r="46" fill="#F1F4FF" stroke="#8B5CF6" stroke-width="3"/><path d="M75,60 L75,14 A46,46 0 0 1 121,60 Z" fill="#C9B6FF" stroke="#8B5CF6" stroke-width="2.5"/><text x="86" y="52" font-size="12" font-weight="900" fill="#4C1D95">90°</text></svg>',
-    options:o3, answer:o3.indexOf(ans3),
-    explain:'90° ÷ 360° = 1/4! 원을 네 조각으로 나눈 하나예요.', brief:'부채꼴 비율' };
+  var ar=rnd2(arc);
+  return choice('반지름 '+r+'cm, 중심각 '+deg+'°인 부채꼴의 호의 길이는? (원주율 3.14)', ar+'cm',
+    [ar+'cm',rnd2(2*3.14*r)+'cm',rnd2(area)+'cm²',rnd2(ar*2)+'cm'],
+    '2 × 3.14 × '+r+' × '+deg+'/360 = '+ar+'cm!', sectorSVG(deg,r*10,{rLabel:'r='+r+'cm'}), '부채꼴 호');
 }
-
 function genSolid(){
-  var kind = ri(1,3);
+  var kind=ri(1,4);
   if(kind===1){
-    var w=ri(2,6), h=ri(2,5), d=ri(2,4);
-    var v=w*h*d;
-    var o = shuffle(uniq([String(v), String(v+w*h), String((w+h+d)*2), String(w*h+ d)]).slice(0,4));
-    while(o.length<4){ var t=String(v+ri(2,10)); if(o.indexOf(t)<0) o.push(t); }
-    return { type:'choice', prompt:'가로 ' + w + 'cm, 세로 ' + h + 'cm, 높이 ' + d + 'cm인 <b>직육면체의 부피</b>는?',
-      options:o.map(function(x){ return x+'cm³'; }), answer:o.indexOf(String(v)),
-      explain:'부피 = 가로 × 세로 × 높이 = ' + w + ' × ' + h + ' × ' + d + ' = ' + v + 'cm³!', brief:'직육면체 부피' };
+    var r=ri(2,5), hh=ri(4,9);
+    var v=Math.round(3.14*r*r*hh*100)/100;
+    return choice('밑면 반지름 '+r+'cm, 높이 '+hh+'cm인 원기둥의 부피는? (원주율 3.14)', v+'cm³',
+      [v+'cm³',(3.14*r*r)+'cm³',(Math.round(3.14*r*r*hh/3*100)/100)+'cm³',(v+10)+'cm³'],
+      '밑넓이 3.14×'+r+'×'+r+' × 높이 '+hh+' = '+v+'cm³!', cylinderSVG({rLabel:'r='+r, hLabel:'h='+hh}), '원기둥 부피');
   }
   if(kind===2){
-    var a = ri(2,6);
-    var sa = a*a*6;
-    var o2 = shuffle(uniq([String(sa), String(a*a), String(a*12), String(sa+a)]).slice(0,4));
-    while(o2.length<4){ var t2=String(sa+ri(2,12)); if(o2.indexOf(t2)<0) o2.push(t2); }
-    return { type:'choice', prompt:'한 모서리가 ' + a + 'cm인 <b>정육면체의 겉넓이</b>는?',
-      options:o2.map(function(x){ return x+'cm²'; }), answer:o2.indexOf(String(sa)),
-      explain:'한 면 ' + (a*a) + 'cm²가 6개! ' + (a*a) + ' × 6 = ' + sa + 'cm²', brief:'정육면체 겉넓이' };
+    var r2=ri(2,4), h2=ri(3,6);
+    var v2=Math.round(3.14*r2*r2*h2/3*100)/100;
+    return choice('밑면 반지름 '+r2+'cm, 높이 '+h2+'cm인 원뿔의 부피는? (원주율 3.14)', v2+'cm³',
+      [v2+'cm³',(3.14*r2*r2*h2)+'cm³',(v2*2)+'cm³',(Math.round(3.14*r2*r2*100)/100)+'cm³'],
+      '원기둥의 1/3! 3.14×'+r2+'×'+r2+'×'+h2+' ÷ 3 = '+v2+'cm³', coneSVG({rLabel:'r='+r2, hLabel:'h='+h2}), '원뿔 부피');
   }
-  var r = pick([2,3,5]), hh = ri(3,8);
-  var vol = Math.round(3.14*r*r*hh*100)/100;
-  var o3 = shuffle(uniq([vol+'cm³', (3.14*r*r).toFixed(2)+'cm³', (3.14*r*2*hh).toFixed(1)+'cm³', (vol+10)+'cm³']).slice(0,4));
-  while(o3.length<4){ var t3=(vol+ri(-5,5))+ 'cm³'; if(o3.indexOf(t3)<0) o3.push(t3); }
-  return { type:'choice', prompt:'밑면 반지름 ' + r + 'cm, 높이 ' + hh + 'cm인 <b>원기둥의 부피</b>는? (원주율 3.14)',
-    options:o3, answer:o3.indexOf(vol+'cm³'),
-    explain:'밑넓이 3.14 × ' + r + ' × ' + r + ' = ' + (3.14*r*r).toFixed(2) + 'cm², × 높이 ' + hh + ' = ' + vol + 'cm³!', brief:'원기둥 부피' };
+  if(kind===3){
+    var a=ri(2,6), b=ri(2,5), c=ri(2,4);
+    var v3=a*b*c;
+    return choice('가로 '+a+'cm, 세로 '+b+'cm, 높이 '+c+'cm인 직육면체의 부피는?', v3+'cm³',
+      [v3+'cm³',(a*b)+'cm³',((a+b+c)*2)+'cm',(v3+a)+'cm³'],
+      '가로 × 세로 × 높이 = '+a+'×'+b+'×'+c+' = '+v3+'cm³!', prismSVG({aLabel:a+'cm',bLabel:b+'cm',cLabel:c+'cm'}), '직육면체 부피');
+  }
+  var rr=ri(2,4);
+  var v4=Math.round(4/3*3.14*rr*rr*rr*100)/100;
+  return choice('반지름 '+rr+'cm인 구의 부피는? (원주율 3.14)', v4+'cm³',
+    [v4+'cm³',(Math.round(3.14*rr*rr*100)/100)+'cm³',(v4*3)+'cm³',(Math.round(2*3.14*rr*rr*100)/100)+'cm³'],
+    '4/3 × 3.14 × '+rr+'³ = '+v4+'cm³!', cylinderSVG({rLabel:'r='+rr,hLabel:'h'}), '구 부피');
 }
 
-function genPyth(){
-  var tri = pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15]]);
-  if(Math.random()<0.6){
-    var ans = tri[2];
-    var o = shuffle(uniq([String(ans), String(tri[0]+tri[1]), String(ans+1), String(ans-2)]).slice(0,4));
-    while(o.length<4){ var t=String(ans+ri(-4,4)); if(o.indexOf(t)<0 && t!=='0') o.push(t); }
-    return { type:'choice', prompt:'직각삼각형의 두 변이 ' + tri[0] + 'cm, ' + tri[1] + 'cm예요.<br><b>빗변</b>의 길이는?',
-      art:'<svg viewBox="0 0 170 130" width="170" height="130"><polygon points="20,110 150,110 20,30" fill="#E9FBF1" stroke="#0FA968" stroke-width="3"/><rect x="20" y="100" width="10" height="10" fill="none" stroke="#E2601A" stroke-width="2"/><text x="85" y="126" font-size="12" font-weight="900" fill="#0B7A4B" text-anchor="middle">'+tri[0]+'cm</text><text x="12" y="72" font-size="12" font-weight="900" fill="#0B7A4B" text-anchor="middle">'+tri[1]+'cm</text><text x="100" y="60" font-size="12" font-weight="900" fill="#E2601A">?</text></svg>',
-      options:o.map(function(x){ return x+'cm'; }), answer:o.indexOf(String(ans)),
-      explain:'a² + b² = c² → ' + (tri[0]*tri[0]) + ' + ' + (tri[1]*tri[1]) + ' = ' + (ans*ans) + ', 그래서 ' + ans + 'cm!', brief:'피타고라스' };
+/* ⑦ 자료의 정리 */
+function genStats(){
+  var arr=[];
+  for(var i=0;i<5;i++) arr.push(ri(1,9));
+  arr.sort(function(a,b){ return a-b; });
+  var sum=arr.reduce(function(s,v){ return s+v; },0);
+  var mean=Math.round(sum/arr.length*10)/10;
+  var med=arr[2];
+  var mode=arr[0], best=0;
+  arr.forEach(function(v){ var c=0; arr.forEach(function(w){ if(w===v) c++; }); if(c>best){ best=c; mode=v; } });
+  var kind=ri(1,3);
+  if(kind===1) return choice('자료 '+arr.join(', ')+' 의 평균은?', mean, [mean, med, sum, arr[4], arr[0]],
+    '합 '+sum+' ÷ 5 = '+mean+'!', barSVG(arr,['1','2','3','4','5']), '평균');
+  if(kind===2) return choice('자료 '+arr.join(', ')+' 의 중앙값은?', med, [med, mean, arr[1], arr[3], arr[0]],
+    '작은 수부터 늘어놓으면 가운데는 '+med+'!', '', '중앙값');
+  return choice('자료 '+arr.join(', ')+' 의 최빈값은?', mode, [mode, med, mean, arr[0], arr[4]],
+    '가장 여러 번 나온 수는 '+mode+'!', '', '최빈값');
+}
+
+/* ⑧ 유리수와 순환소수 */
+function genRepeat(){
+  var cases=[['0.333…','1/3'],['0.666…','2/3'],['0.111…','1/9'],['0.121212…','4/33'],['0.272727…','3/11'],['0.454545…','5/11'],['0.8333…','5/6'],['0.1666…','1/6']];
+  var c=pick(cases);
+  var opts=uniq([c[1],'1/4','3/7','5/9','2/7',c[1].split('/')[0]+'/'+(Number(c[1].split('/')[1])+1)]).slice(0,4);
+  while(opts.length<4){ var t2=ri(1,7)+'/'+ri(2,9); if(opts.indexOf(t2)<0) opts.push(t2); }
+  return choice(c[0]+' 를 분수로 나타내면?', c[1], opts, '순환소수를 x로 두고 10x − x를 계산해요 → '+c[1], '', '순환소수');
+}
+
+/* ⑨ 식의 계산 */
+function genExponent(){
+  var a=pick(['x','y','a']), m=ri(2,6), n=ri(2,5);
+  var kind=ri(1,3);
+  if(kind===1) return choice(a+'^'+m+' × '+a+'^'+n+' 는?', a+'^'+(m+n), [a+'^'+(m+n), a+'^'+(m*n), a+'^'+(m-n), a+'^'+(m+n+1), '2'+a+'^'+m],
+    '밑이 같으면 지수를 더해요 → '+a+'^'+(m+n), '', '지수법칙');
+  if(kind===2) return choice('('+a+'^'+m+')^'+n+' 는?', a+'^'+(m*n), [a+'^'+(m*n), a+'^'+(m+n), a+'^'+(m-n), a+'^'+(m*n+1)],
+    '거듭제곱의 거듭제곱은 지수를 곱해요 → '+a+'^'+(m*n), '', '지수법칙');
+  return choice(a+'^'+(m+n)+' ÷ '+a+'^'+n+' 는?', a+'^'+m, [a+'^'+m, a+'^'+(m+n), a+'^'+(m+n-1), a+'^'+(m-n)],
+    '나눗셈은 지수를 빼요 → '+a+'^'+m, '', '지수법칙');
+}
+function genPolyCalc(){
+  if(Math.random()<0.5){
+    var m=ri(2,5), a=ri(2,4), b=ri(1,6);
+    var ans=m*a+'x² − '+m*b+'x';
+    return choice(m+'x('+a+'x − '+b+') 는?', ans,
+      [ans, m*a+'x − '+m*b+'x', m*a+'x² + '+m*b+'x', m*a+'x² − '+b+'x', m*a+'x² − '+m*b],
+      '분배법칙: '+m+'x × '+a+'x = '+m*a+'x², '+m+'x × (−'+b+') = −'+m*b+'x', '', '다항식 곱셈');
   }
-  var k = ri(2,3);
-  var ans2 = k*k;
-  var o2 = shuffle(uniq([ans2+':1', k+':1', (ans2*2)+':1', (k*2)+':1']).slice(0,4));
-  return { type:'choice', prompt:'두 도형이 닮음이고 <b>닮음비가 ' + k + ' : 1</b>이에요.<br><b>넓이의 비</b>는?',
-    options:o2, answer:o2.indexOf(ans2+':1'),
-    explain:'닮음비 a : b 이면 넓이비는 a² : b² → ' + k + '² : 1² = ' + ans2 + ' : 1!', brief:'닮음 넓이비' };
+  var p=ri(1,4), q=ri(1,4);
+  var ans='x² + '+(p+q)+'x + '+(p*q);
+  return choice('(x + '+p+')(x + '+q+') 는?', ans,
+    [ans,'x² + '+(p*q)+'x + '+(p+q),'x² + '+(p+q)+'x + '+(p+q),'x² + '+(p*q)],
+    'x² + ('+p+'+'+q+')x + '+p+'×'+q+' = '+ans, '', '다항식 곱셈');
+}
+
+/* ⑩ 일차부등식 · 연립방정식 */
+function genInequality(){
+  var a=ri(2,5), x=ri(1,6), b=ri(1,9), c=a*x+b+ri(1,5);
+  if(Math.random()<0.5){
+    return choice(a+'x + '+b+' < '+c+' 를 만족하는 x의 범위는?', 'x < '+(x+1),
+      ['x < '+(x+1),'x > '+(x+1),'x < '+x,'x > '+x,'x ≤ '+(x+1)],
+      '양변에서 '+b+'를 빼고 '+a+'로 나누면 x < '+(x+1)+'. 부호는 그대로!', numberLineSVG(-2,8,x+1,'#2F6BFF'), '일차부등식');
+  }
+  var a2=-ri(2,4), b2=ri(1,6), c2=ri(1,8);
+  var bound=Math.ceil((b2-c2)/a2);
+  return choice('('+fmt(a2)+')x + '+b2+' > '+c2+' 를 만족하는 x의 범위는?', 'x < '+bound,
+    ['x < '+bound,'x > '+bound,'x < '+(bound+1),'x > '+(bound-1)],
+    '음수로 나누면 부등호가 뒤집혀요 → x < '+bound+'!', numberLineSVG(-4,6,bound,'#E5356B'), '일차부등식');
+}
+function genSystem(){
+  var x=ri(2,8), y=ri(1,7);
+  var s=x+y, d=x-y;
+  if(Math.random()<0.5){
+    return choice('x + y = '+s+', x − y = '+d+' 일 때 x는?', String(x),
+      [String(x),String(y),String(s),String(d),String(x+y)],
+      '두 식을 더하면 2x = '+(s+d)+' → x = '+x+'!',
+      graphSVG(function(t){ return s-t; },{w:260,h:260,xmin:-1,xmax:9,ymin:-1,ymax:9,color:'#2F6BFF',points:[{x:x,y:y,label:'('+x+', '+y+')',dx:8,dy:-9}]}), '연립방정식');
+  }
+  return choice('x + y = '+s+', x − y = '+d+' 일 때 y는?', String(y),
+    [String(y),String(x),String(s),String(d),String(y+1)],
+    '두 식을 빼면 2y = '+(s-d)+' → y = '+y+'!', graphSVG(function(t){ return t-d; },{w:260,h:260,xmin:-1,xmax:9,ymin:-1,ymax:9,color:'#7B3FD8',points:[{x:x,y:y,label:'('+x+', '+y+')'}]}), '연립방정식');
+}
+
+/* ⑪ 일차함수 */
+function genLinearFunc(){
+  var a=pick([2,3,-2,1,4,-1]), b=ri(-4,5), x1=ri(0,3);
+  var y1=a*x1+b;
+  var kind=ri(1,3);
+  var art=graphSVG(function(t){ return a*t+b; },{w:280,h:280,xmin:-5,xmax:5,ymin:-6,ymax:8,color:'#2F6BFF',
+    points:[{x:0,y:b,label:'(0, '+b+')',dx:8,dy:-8},{x:x1,y:y1,label:'('+x1+', '+y1+')',dx:8,dy:-8}]});
+  if(kind===1) return choice('y = '+fmt(a)+'x '+fmt(b>=0?'+ '+b:b)+' 의 기울기는?', fmt(a),
+    [fmt(a),fmt(b),fmt(-a),fmt(a+1),fmt(b-a)],
+    'y = ax + b에서 기울기는 a = '+fmt(a)+'!', art, '일차함수 기울기');
+  if(kind===2) return choice('y = '+fmt(a)+'x '+fmt(b>=0?'+ '+b:b)+' 의 y절편은?', fmt(b),
+    [fmt(b),fmt(a),fmt(-b),fmt(b+a),fmt(0)],
+    'x = 0일 때 y = '+fmt(b)+' → y절편 '+fmt(b)+'!', art, 'y절편');
+  return choice('두 점 (0, '+b+'), ('+x1+', '+y1+')를 지나는 직선의 기울기는?', fmt(a),
+    [fmt(a),fmt(x1),fmt(y1),fmt(y1-b),fmt(a+1)],
+    '기울기 = (y의 변화량) ÷ (x의 변화량) = '+(y1-b)+' ÷ '+x1+' = '+fmt(a)+'!', art, '기울기');
+}
+
+/* ⑫ 삼각형 · 사각형의 성질 */
+function genTriProp(){
+  var a=pick([50,60,65,70,55]), b=pick([45,50,55,60,40]);
+  var c=180-a-b;
+  var ext=a+b;
+  if(Math.random()<0.5){
+    var art=triSVG(a,b,c,300,200);
+    return choice('삼각형의 두 내각이 '+a+'°, '+b+'°일 때 나머지 한 각은?', c+'°', [c+'°',(c+10)+'°',(180-c)+'°',(c-10)+'°'],
+      '세 각의 합은 180° → '+a+' + '+b+' + '+c+' = 180!', art, '삼각형 내각');
+  }
+  var art2=triSVG(a,b,c,300,200);
+  return choice('삼각형의 두 내각이 '+a+'°, '+b+'°일 때, 나머지 한 꼭짓점의 외각은?', ext+'°', [ext+'°',c+'°',(ext+10)+'°',(180-ext)+'°'],
+    '외각 = 이웃하지 않은 두 내각의 합 = '+a+' + '+b+' = '+ext+'°!', art2, '삼각형 외각');
+}
+/* 삼각형 내각 퍼즐 (슬라이더로 180° 맞추기) */
+function genTriSlider(){
+  var a=pick([50,55,60,65,70]), b=pick([40,45,50,55,60]);
+  return { type:'tri', a:a, b:b, target:180-a-b,
+    explain:'세 각의 합은 180°! '+a+' + '+b+' + '+(180-a-b)+' = 180', brief:'삼각형 내각 퍼즐' };
+}
+function genQuadProp(){
+  var cases=[
+    ['평행사변형에서 이웃한 두 각의 합은?','180°',['180°','90°','360°','270°'],'평행사변형은 같은 쪽 내각의 합이 180°예요.'],
+    ['평행사변형의 두 대각선은 서로 어떻게 만날까요?','서로 이등분한다',['서로 이등분한다','수직이다','길이가 같다','평행하다'],'평행사변형의 대각선은 서로의 중점에서 만나요.'],
+    ['직사각형의 두 대각선의 성질은?','길이가 같다',['길이가 같다','수직이다','서로 평행하다','길이가 다르다'],'직사각형은 두 대각선의 길이가 같아요.'],
+    ['마름모의 두 대각선의 성질은?','서로 수직이다',['서로 수직이다','길이가 같다','평행하다','이등분하지 않는다'],'마름모의 대각선은 서로 수직으로 이등분해요.']
+  ];
+  var c=pick(cases);
+  return choice(c[0], c[1], c[2], c[3], '', '사각형의 성질');
+}
+
+/* ⑬ 닮음 · 피타고라스 */
+function genSimilar(){
+  var k=ri(2,4);
+  return choice('두 도형의 닮음비가 '+k+' : 1 일 때, 넓이의 비는?', (k*k)+' : 1',
+    [(k*k)+' : 1', k+' : 1', (k*2)+' : 1', (k*k*2)+' : 1', '1 : '+(k*k)],
+    '닮음비 a : b → 넓이비 a² : b² = '+(k*k)+' : 1!', similarSVG(k), '닮음 넓이비');
+}
+function genPyth(){
+  var tri=pick([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]]);
+  var ans=tri[2];
+  return choice('직각삼각형의 두 변이 '+tri[0]+'cm, '+tri[1]+'cm일 때 빗변은?', ans+'cm',
+    [ans+'cm',(tri[0]+tri[1])+'cm',(ans+1)+'cm',(ans-2)+'cm',(ans+2)+'cm'],
+    'a² + b² = c² → '+(tri[0]*tri[0])+' + '+(tri[1]*tri[1])+' = '+(ans*ans)+', 그래서 '+ans+'cm!',
+    rightTriSVG(tri[0],tri[1],{a:tri[0]+'cm',b:tri[1]+'cm',c:'?'}), '피타고라스');
+}
+
+/* ⑭ 경우의 수 · 확률 */
+function genCases(){
+  var kind=ri(1,3);
+  if(kind===1){
+    var a=ri(2,4), b=ri(2,4), ans=a*b;
+    return choice('티셔츠 '+a+'벌, 바지 '+b+'벌로 만들 수 있는 옷차림은 모두 몇 가지?', ans+'가지',
+      [ans+'가지',(a+b)+'가지',(ans+a)+'가지',(ans-b)+'가지',(ans*2)+'가지'],
+      a+' × '+b+' = '+ans+'가지! 곱의 법칙이에요.', '', '경우의 수');
+  }
+  if(kind===2){
+    return choice('1, 2, 3, 4 네 숫자로 같은 숫자 없이 만드는 두 자리 수는?', '12개',
+      ['12개','8개','16개','9개','6개'], '십의 자리 4가지 × 일의 자리 3가지 = 12개!', '', '경우의 수');
+  }
+  var total=6, event=pick([1,2,3]);
+  var ans=event+'/6';
+  var opts=uniq([ans, (event+1)+'/6', event+'/12', (6-event)+'/6', '1/2']).slice(0,4);
+  return choice('주사위를 한 번 던질 때, '+event+' 이하의 눈이 나올 확률은?', ans, opts,
+    (event+'가지')+' ÷ 6 = '+ans+'!', diceSVG(event), '확률');
+}
+function diceSVG(n){
+  var s='';
+  for(var i=1;i<=6;i++){
+    var x=20+((i-1)%3)*86, y=18+Math.floor((i-1)/3)*82;
+    s += '<rect x="'+x+'" y="'+y+'" width="66" height="66" rx="12" fill="'+(i<=n?'#FFD34D':'#F2F5FF')+'" stroke="'+(i<=n?'#C98C00':'#C8D2E8')+'" stroke-width="3"/>';
+    s += txt(x+33,y+44,i,'#12305A',24);
+  }
+  return svgWrap(280,180,s);
+}
+
+/* ⑮ 제곱근 */
+function genSqrt(){
+  var cases=[['√18','3√2'],['√50','5√2'],['√75','5√3'],['√32','4√2'],['√45','3√5'],['√98','7√2'],['√12','2√3']];
+  var c=pick(cases);
+  if(Math.random()<0.5){
+    return choice(c[0]+' 을 간단히 하면?', c[1], [c[1], c[0].replace('√','2√'), c[0].replace('√','3√'), '√'+(c[0].match(/\d+/)[0]*2), c[0]],
+      c[0]+' = √(제곱수×남은 수) → '+c[1]+'!', '', '제곱근');
+  }
+  return choice('2/√3 을 분모를 유리화하면?', '2√3/3', ['2√3/3','2/3','√3/2','2√3','√6/3'],
+    '분모·분자에 √3을 곱해요 → 2√3/3!', '', '분모의 유리화');
+}
+
+/* ⑯ 곱셈공식 · 인수분해 */
+function genFormula(){
+  var p=ri(1,5), q=ri(1,5);
+  if(Math.random()<0.5){
+    var ans='x² + '+(p+q)+'x + '+(p*q);
+    return choice('(x + '+p+')(x + '+q+') 를 전개하면?', ans,
+      [ans, 'x² + '+(p*q)+'x + '+(p+q), 'x² + '+(p+q)+'x − '+(p*q), 'x² + '+(p*q)],
+      'x² + ('+p+'+'+q+')x + '+p+'×'+q+' = '+ans,
+      areaModelSVG(p,q), '곱셈공식');
+  }
+  var a=ri(2,6);
+  return choice('x² + '+(2*a)+'x + '+(a*a)+' 를 인수분해하면?', '(x + '+a+')²',
+    ['(x + '+a+')²','(x − '+a+')²','(x + '+a+')(x − '+a+')','(x + '+(2*a)+')²'],
+    '완전제곱식! x² + 2×'+a+'x + '+a+'² = (x + '+a+')²', areaModelSVG(a,a), '인수분해');
+}
+function areaModelSVG(p,q){
+  var w=250,h=210, x0=34,y0=30, s=110;
+  var s1='';
+  s1 += '<rect x="'+x0+'" y="'+y0+'" width="'+s+'" height="'+s+'" fill="rgba(47,107,255,.18)" stroke="#2F6BFF" stroke-width="2.5"/>';
+  s1 += '<rect x="'+(x0+s)+'" y="'+y0+'" width="'+(s*0.42)+'" height="'+s+'" fill="rgba(15,169,104,.18)" stroke="#0FA968" stroke-width="2.5"/>';
+  s1 += '<rect x="'+x0+'" y="'+(y0+s)+'" width="'+s+'" height="'+(s*0.36)+'" fill="rgba(15,169,104,.18)" stroke="#0FA968" stroke-width="2.5"/>';
+  s1 += '<rect x="'+(x0+s)+'" y="'+(y0+s)+'" width="'+(s*0.42)+'" height="'+(s*0.36)+'" fill="rgba(242,113,27,.22)" stroke="#F2711B" stroke-width="2.5"/>';
+  s1 += txt(x0+s/2,y0+s/2+6,'x²','#2F6BFF',20);
+  s1 += txt(x0+s+s*0.21,y0+s/2+5,p+'x','#0B7A4B',15);
+  s1 += txt(x0+s/2,y0+s+s*0.24,q+'x','#0B7A4B',15);
+  s1 += txt(x0+s+s*0.21,y0+s+s*0.24,p*q,'#C2410C',14);
+  return svgWrap(w,h,s1);
+}
+
+/* ⑰ 이차방정식 */
+function genQuadEq(){
+  var r1=ri(1,5), r2=ri(-4,4);
+  if(r2===0) r2=3;
+  var sum=r1+r2, prod=r1*r2;
+  function term(c, first){
+    if(c===0) return '';
+    if(first) return (c===1?'x²':(c===-1?'−x²':fmt(c)+'x²'));
+    return (c>0?' + ':' − ')+(Math.abs(c)===1?'x':Math.abs(c)+'x');
+  }
+  var expr = 'x²' + (sum===0?'':(sum>0?' + '+sum+'x':' − '+Math.abs(sum)+'x')) + (prod===0?'':(prod>0?' + '+prod:' − '+Math.abs(prod))) + ' = 0';
+  var opts = uniq(['x = '+r1+' 또는 x = '+r2, 'x = '+(-r1)+' 또는 x = '+(-r2), 'x = '+r1+' 또는 x = '+(-r2), 'x = '+r1, 'x = '+r2, 'x = '+(r1+1)+' 또는 x = '+r2]).slice(0,4);
+  while(opts.length<4){ var t2='x = '+(r1+ri(1,4))+' 또는 x = '+r2; if(opts.indexOf(t2)<0) opts.push(t2); }
+  return { type:'choice', prompt: expr + ' 의 해는?', options:opts, answer: opts.indexOf('x = '+r1+' 또는 x = '+r2),
+    art: parabolaSVG(1, (r1+r2)/2, -((r1-r2)*(r1-r2))/4, {}),
+    explain:'인수분해하면 (x − '+r1+')(x − '+r2+') = 0 → x = '+r1+' 또는 x = '+r2+'!', brief:'이차방정식' };
+}
+
+/* ⑱ 이차함수 */
+function genQuadFunc(){
+  var a=pick([1,2,-1,-2]), p=ri(-3,3), q=ri(-4,6);
+  var ans='('+p+', '+q+')';
+  var opts=uniq([ans,'('+(-p)+', '+q+')','('+p+', '+(-q)+')','('+q+', '+p+')','('+(-p)+', '+(-q)+')']).slice(0,4);
+  var body = (p===0) ? ('y = '+(a===1?'':(a===-1?'−':a))+'x²') : ('y = '+(a===1?'':(a===-1?'−':a)) + '(x '+(p>0?'− '+p:'+ '+(-p))+')²');
+  var tail = (q===0) ? '' : (q>0 ? ' + '+q : ' − '+Math.abs(q));
+  return { type:'choice', prompt: body + tail + ' 의 꼭짓점은?',
+    art: parabolaSVG(a,p,q,{}), options:opts, answer:opts.indexOf(ans),
+    explain:'y = a(x − p)² + q의 꼭짓점은 ('+p+', '+q+')! 축은 x = '+p+'.', brief:'이차함수 꼭짓점' };
+}
+
+/* ⑲ 삼각비 */
+function genTrig(){
+  var cases=[['sin 30°','1/2'],['cos 60°','1/2'],['tan 45°','1'],['sin 45°','√2/2'],['cos 30°','√3/2'],['tan 60°','√3'],['sin 60°','√3/2']];
+  var c=pick(cases);
+  if(Math.random()<0.6){
+    var opts=uniq([c[1],'1/2','√2/2','√3/2','1','√3']).slice(0,4);
+    if(opts.indexOf(c[1])<0) opts[3]=c[1];
+    return choice(c[0]+' 의 값은?', c[1], opts, '특수각의 삼각비! '+c[0]+' = '+c[1], rightTriSVG(4,3,{a:'밑변',b:'높이',c:'빗변'}), '삼각비');
+  }
+  return choice('직각삼각형에서 높이 3, 빗변 5일 때 sin θ 는?', '3/5',
+    ['3/5','4/5','3/4','5/3','4/3'],
+    'sin θ = (높이)/(빗변) = 3/5!', rightTriSVG(4,3,{a:'4',b:'3',c:'5'}), '삼각비');
+}
+
+/* ⑳ 원의 성질 */
+function genCircleProp(){
+  var kind=ri(1,2);
+  if(kind===1){
+    var central=pick([60,80,100,120,140]);
+    var ans=(central/2)+'°';
+    return choice('한 원에서 중심각이 '+central+'°일 때, 같은 호에 대한 원주각의 크기는?', ans,
+      [ans,central+'°',(central*2)+'°',(180-central)+'°'], '원주각 = 중심각 ÷ 2 = '+ans+'!',
+      circleAngleSVG(central), '원주각');
+  }
+  return choice('원의 접선은 그 접점을 지나는 반지름과 어떤 관계일까요?', '수직이다',
+    ['수직이다','평행이다','45°로 만난다','길이가 같다'], '접선은 접점에서 반지름과 수직이에요!',
+    tangentSVG(), '접선의 성질');
+}
+function circleAngleSVG(central){
+  var w=260,h=230, cx=w/2, cy=h/2+8, R=88;
+  var a0=-Math.PI/2 - (central*RAD)/2, a1=a0+central*RAD;
+  var A={x:cx+Math.cos(a0)*R, y:cy+Math.sin(a0)*R};
+  var B={x:cx+Math.cos(a1)*R, y:cy+Math.sin(a1)*R};
+  var P2={x:cx+Math.cos(a0+central*RAD*1.45)*R, y:cy+Math.sin(a0+central*RAD*1.45)*R};
+  var s='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="#F7FAFF" stroke="#2F6BFF" stroke-width="3"/>';
+  s+= line(cx,cy,A.x,A.y,'#7B3FD8',2.4) + line(cx,cy,B.x,B.y,'#7B3FD8',2.4);
+  s+= line(P2.x,P2.y,A.x,A.y,'#0FA968',2.4) + line(P2.x,P2.y,B.x,B.y,'#0FA968',2.4);
+  s+= '<path d="M'+A.x.toFixed(1)+','+A.y.toFixed(1)+' A'+R+','+R+' 0 0 1 '+B.x.toFixed(1)+','+B.y.toFixed(1)+'" fill="none" stroke="#F2711B" stroke-width="5"/>';
+  s+= txt(cx,cy+18,'O','#12305A',13);
+  s+= txt(cx+(A.x-cx)*0.4+10, cy+(A.y-cy)*0.4-6, central+'°','#7B3FD8',13);
+  s+= txt(P2.x+(P2.x>cx?12:-12), P2.y+6, '?', '#0FA968', 16, P2.x>cx?'start':'end');
+  s+= '<circle cx="'+cx+'" cy="'+cy+'" r="4" fill="#12305A"/>';
+  return svgWrap(w,h,s);
+}
+
+/* ㉑ 대푯값과 산포도 */
+function genSpread(){
+  var arr=[];
+  for(var i=0;i<5;i++) arr.push(ri(1,9));
+  var mean=arr.reduce(function(s,v){ return s+v; },0)/5;
+  var variance=arr.reduce(function(s,v){ return s+(v-mean)*(v-mean); },0)/5;
+  var sd=Math.round(Math.sqrt(variance)*100)/100;
+  var kind=ri(1,2);
+  if(kind===1) return choice('자료 '+arr.join(', ')+' 의 (편차)²의 평균, 즉 분산은?', String(sd*sd),
+    [String(sd*sd),String(sd),String(mean),String(variance+2),String(variance+1)],
+    '편차를 제곱해 평균을 내면 분산! 표준편차는 약 '+sd+'.', '', '산포도');
+  return choice('자료 '+arr.join(', ')+' 의 평균은?', String(mean),
+    [String(mean), String(Math.round(mean)+1), String(arr[2]), String(mean-1), String(mean+0.5)],
+    '합 ÷ 개수 = '+mean+'!', barSVG(arr,['1','2','3','4','5']), '평균');
 }
 
 /* ============================================================
-   6. 교육과정 — 영역과 레벨
+   4. 교과 단원 (중1 → 중2 → 중3 순서)
    ============================================================ */
 var AREAS = {
-  calc: {
-    id:'calc', name:'연산', emoji:'🔢', color:'#2F6BFF', soft:'#E8EEFF',
-    desc:'정수·유리수 → 문자와 식 → 방정식',
-    levels:[
-      { title:'정수와 유리수의 덧셈·뺄셈', stage:'중1 1단원',
-        concept:'음수는 0보다 작은 수예요. 수직선에서 더하면 오른쪽, 빼면 왼쪽으로 움직여요.',
-        example:'(−3) + 5 = 2,  (−2) − 7 = −9', gen: genAddSub },
-      { title:'곱셈과 나눗셈의 부호', stage:'중1 1단원',
-        concept:'같은 부호끼리 곱하면 +, 다른 부호끼리 곱하면 −예요.',
-        example:'(−2) × (−3) = 6,  (−12) ÷ 3 = −4', gen: genSign },
-      { title:'문자와 식, 동류항', stage:'중1 2단원',
-        concept:'같은 문자와 차수끼리 모아 계산해요. 3x + 2x = 5x',
-        example:'4x + 3 − 2x + 5 = 2x + 8', gen: genLike },
-      { title:'일차방정식 풀기', stage:'중1 3단원',
-        concept:'양변에 같은 수를 더하거나 곱해도 등식은 그대로예요. x만 남겨요.',
-        example:'2x + 3 = 11 → 2x = 8 → x = 4', gen: genLinear },
-      { title:'연립방정식', stage:'중2 1단원',
-        concept:'두 식을 더하거나 빼서 한 문자를 없애요(가감법).',
-        example:'x + y = 7, x − y = 1 → 2x = 8 → x = 4', gen: genSystem }
-    ]
-  },
-  logic: {
-    id:'logic', name:'사고력', emoji:'🧠', color:'#8B5CF6', soft:'#F1E9FF',
-    desc:'규칙 → 패턴 → 경우의 수 → 추론',
-    levels:[
-      { title:'규칙 찾기 — 수 배열', stage:'사고력 기초',
-        concept:'앞 수와 뒤 수의 차이를 살펴보면 규칙이 보여요.',
-        example:'2, 5, 8, 11, ? → 3씩 커지니 14', gen: genSequence },
-      { title:'도형 패턴 잇기', stage:'사고력 기초',
-        concept:'몇 개씩 되풀이되는지 찾으면 다음 모양을 알 수 있어요.',
-        example:'★ ● ★ ● → 다음은 ★', gen: genPattern },
-      { title:'경우의 수', stage:'중2 2단원',
-        concept:'티셔츠 3벌, 바지 2벌이면 3 × 2 = 6가지! 곱의 법칙이에요.',
-        example:'1,2,3으로 만드는 두 자리 수 → 3 × 2 = 6개', gen: genCases },
-      { title:'논리 퍼즐', stage:'사고력 심화',
-        concept:'조건을 하나씩 줄 세우면 누가 무엇인지 알 수 있어요.',
-        example:'민수 > 지호, 지호 > 수아 → 가장 큰 사람은 민수', gen: genLogic },
-      { title:'비례 추론', stage:'중1 4단원',
-        concept:'비례식은 두 비가 같다는 뜻이에요. 한 개의 값을 먼저 구하면 쉬워요.',
-        example:'3개에 2,400원 → 1개 800원 → 5개 4,000원', gen: genRate }
-    ]
-  },
-  geo: {
-    id:'geo', name:'도형', emoji:'📐', color:'#0FA968', soft:'#E4F9EF',
-    desc:'각 → 다각형 → 원 → 입체 → 닮음',
-    levels:[
-      { title:'삼각형의 세 각', stage:'중1 3단원',
-        concept:'어떤 삼각형이든 세 각의 합은 180°예요.',
-        example:'50° + 60° + 70° = 180°', gen: genTriangle },
-      { title:'평행선과 각', stage:'중1 3단원',
-        concept:'두 직선이 평행하면 엇각과 동위각의 크기가 같아요.',
-        example:'엇각이 55°이면 다른 엇각도 55°', gen: genParallel },
-      { title:'다각형의 내각의 합', stage:'중1 3단원',
-        concept:'n각형은 삼각형 (n−2)개로 나뉘어요. 내각의 합 = (n−2) × 180°',
-        example:'사각형 360°, 오각형 540°', gen: genPolygon },
-      { title:'원과 부채꼴', stage:'중1 3단원',
-        concept:'원의 둘레 = 지름 × 3.14, 넓이 = 3.14 × 반지름 × 반지름',
-        example:'지름 10cm 원의 둘레 = 31.4cm', gen: genCircle },
-      { title:'입체도형의 겉넓이·부피', stage:'중1 4단원',
-        concept:'직육면체 부피 = 가로 × 세로 × 높이. 겉넓이는 여섯 면을 모두 더해요.',
-        example:'2 × 3 × 4 = 24cm³', gen: genSolid },
-      { title:'닮음과 피타고라스', stage:'중2·중3 맛보기',
-        concept:'닮음비 a : b → 넓이비 a² : b². 직각삼각형은 a² + b² = c²',
-        example:'3² + 4² = 5²  (9 + 16 = 25)', gen: genPyth }
-    ]
-  }
+  calc:  { name:'연산', emoji:'🔢', color:'#2F6BFF', soft:'#E9EFFF' },
+  func:  { name:'함수', emoji:'📈', color:'#7B3FD8', soft:'#F1E9FF' },
+  geo:   { name:'도형', emoji:'📐', color:'#0FA968', soft:'#E2F9ED' },
+  logic: { name:'사고력', emoji:'🎲', color:'#F2711B', soft:'#FFF0E2' }
 };
-var AREA_ORDER = ['calc','logic','geo'];
+var UNITS = [
+  /* ---------- 중1 ---------- */
+  { g:1, area:'calc', no:1, title:'소인수분해', stage:'중1 Ⅰ. 소인수분해',
+    concept:'자연수를 소수들만의 곱으로 나타내요. 60 = 2² × 3 × 5',
+    example:'60 = 2² × 3 × 5,  12와 18의 최대공약수는 6',
+    gen:[genPrime, genGcdLcm], art:function(){ return factorTreeSVG(60,2,30,2,15); } },
+  { g:1, area:'calc', no:2, title:'정수와 유리수', stage:'중1 Ⅱ. 정수와 유리수',
+    concept:'음수는 0보다 작은 수. 더하면 수직선에서 오른쪽, 빼면 왼쪽으로 움직여요.',
+    example:'(−3) + 5 = 2,  2 − 7 = −5,  (−2) × (−3) = 6',
+    gen:[genInteger, genRational], art:function(){ return numberLineSVG(-6,6,2,'#2F6BFF'); } },
+  { g:1, area:'calc', no:3, title:'문자와 식, 일차방정식', stage:'중1 Ⅲ. 문자와 식',
+    concept:'같은 문자끼리 모아 계산하고, 등식의 성질로 x만 남겨요.',
+    example:'3x + 2x = 5x,  2x + 3 = 11 → x = 4',
+    gen:[genLike, genLinear], art:function(){ return tilesSVG(4,3,{label:'4x + 3 − 2x + 5 = 2x + 8'}); } },
+  { g:1, area:'func', no:4, title:'좌표평면과 그래프', stage:'중1 Ⅳ. 좌표평면과 그래프',
+    concept:'점은 (x, y)로 나타내고, x가 커질 때 y도 커지면 정비례, y = a/x 이면 반비례예요.',
+    example:'y = 2x (정비례),  y = 8/x (반비례)',
+    gen:[genCoord, genProp, genProp], art:function(){ return graphSVG(function(t){ return 2*t; },{w:250,h:250,xmin:-4,xmax:4,ymin:-4,ymax:6,color:'#7B3FD8',points:[{x:2,y:4,label:'(2, 4)'}]}); } },
+  { g:1, area:'geo', no:5, title:'기본 도형과 평행선', stage:'중1 Ⅴ. 기본 도형',
+    concept:'평행한 두 직선에서 엇각과 동위각의 크기는 같고, 같은 쪽 내각의 합은 180°예요.',
+    example:'엇각 55° → 다른 엇각도 55°',
+    gen:[genAngle], art:function(){ return parallelSVG(60,320,180); } },
+  { g:1, area:'geo', no:6, title:'다각형 · 원 · 입체도형', stage:'중1 Ⅵ. 평면도형과 입체도형',
+    concept:'n각형 내각의 합은 (n−2)×180°. 원의 둘레는 지름×3.14, 부피는 밑넓이×높이!',
+    example:'오각형 540°,  원기둥 부피 = 3.14 × r² × h',
+    gen:[genPolygon, genSector, genSolid], art:function(){ return polygonSVG(6,{diag:true}); } },
+  { g:1, area:'logic', no:7, title:'자료의 정리와 해석', stage:'중1 Ⅶ. 자료의 정리',
+    concept:'평균은 합÷개수, 중앙값은 가운데 값, 최빈값은 가장 많이 나온 값이에요.',
+    example:'1, 3, 5, 7, 9 → 평균 5, 중앙값 5',
+    gen:[genStats], art:function(){ return barSVG([3,7,5,9,4],['A','B','C','D','E']); } },
+
+  /* ---------- 중2 ---------- */
+  { g:2, area:'calc', no:8, title:'유리수와 순환소수', stage:'중2 Ⅰ. 유리수와 순환소수',
+    concept:'분수를 소수로 나타내면 끝나거나 같은 숫자가 되풀이되는 순환소수가 돼요.',
+    example:'1/3 = 0.333… ,  5/6 = 0.8333…',
+    gen:[genRepeat], art:function(){ return factorTreeSVG(3,1,2,1,1); } },
+  { g:2, area:'calc', no:9, title:'식의 계산', stage:'중2 Ⅱ. 식의 계산',
+    concept:'지수법칙: a^m × a^n = a^(m+n),  (a^m)^n = a^(mn). 분배법칙으로 다항식을 곱해요.',
+    example:'x² × x³ = x⁵,  2x(3x − 4) = 6x² − 8x',
+    gen:[genExponent, genPolyCalc], art:function(){ return areaModelSVG(3,2); } },
+  { g:2, area:'calc', no:10, title:'일차부등식과 연립방정식', stage:'중2 Ⅲ. 부등식과 방정식',
+    concept:'음수로 나누면 부등호가 뒤집혀요. 연립방정식은 두 식을 더하거나 빼서 풀어요.',
+    example:'2x + 1 < 9 → x < 4,  x+y=7, x−y=1 → x=4',
+    gen:[genInequality, genSystem], art:function(){ return numberLineSVG(-3,7,4,'#2F6BFF'); } },
+  { g:2, area:'func', no:11, title:'일차함수와 그래프', stage:'중2 Ⅳ. 일차함수',
+    concept:'y = ax + b 에서 a는 기울기, b는 y절편. 직선의 기울기는 (y의 변화량)÷(x의 변화량)!',
+    example:'y = 2x + 1 → 기울기 2, y절편 1',
+    gen:[genLinearFunc], art:function(){ return graphSVG(function(t){ return 2*t+1; },{w:250,h:250,xmin:-4,xmax:4,ymin:-4,ymax:7,color:'#2F6BFF',points:[{x:0,y:1,label:'b=1'}]}); } },
+  { g:2, area:'geo', no:12, title:'삼각형과 사각형의 성질', stage:'중2 Ⅴ. 삼각형과 사각형',
+    concept:'삼각형의 외각은 이웃하지 않은 두 내각의 합! 평행사변형의 대각선은 서로 이등분해요.',
+    example:'50° + 60° = 110° (외각),  평행사변형 이웃각의 합 180°',
+    gen:[genTriProp, genTriSlider, genQuadProp], art:function(){ return triSVG(65,45,70,280,190); } },
+  { g:2, area:'geo', no:13, title:'도형의 닮음과 피타고라스', stage:'중2 Ⅵ. 도형의 닮음',
+    concept:'닮음비 a : b → 넓이비 a² : b². 직각삼각형은 a² + b² = c²!',
+    example:'3² + 4² = 5²,  닮음비 2:1 → 넓이비 4:1',
+    gen:[genSimilar, genPyth], art:function(){ return rightTriSVG(4,3,{a:'4',b:'3',c:'5'}); } },
+  { g:2, area:'logic', no:14, title:'경우의 수와 확률', stage:'중2 Ⅶ. 확률',
+    concept:'곱의 법칙으로 경우의 수를 세고, 확률 = (사건의 경우의 수) ÷ (전체 경우의 수).',
+    example:'티셔츠 3벌 × 바지 2벌 = 6가지,  주사위 3 이하 = 3/6',
+    gen:[genCases], art:function(){ return diceSVG(3); } },
+
+  /* ---------- 중3 ---------- */
+  { g:3, area:'calc', no:15, title:'제곱근과 실수', stage:'중3 Ⅰ. 제곱근과 실수',
+    concept:'√a는 제곱해서 a가 되는 양수. 분모에 근호가 있으면 유리화해요.',
+    example:'√18 = 3√2,  2/√3 = 2√3/3',
+    gen:[genSqrt], art:function(){ return numberLineSVG(-1,4,1,'#7B3FD8'); } },
+  { g:3, area:'calc', no:16, title:'곱셈공식과 인수분해', stage:'중3 Ⅱ. 다항식의 곱셈',
+    concept:'(x+a)(x+b) = x² + (a+b)x + ab,  (x+a)² = x² + 2ax + a²',
+    example:'(x+2)(x+3) = x² + 5x + 6',
+    gen:[genFormula], art:function(){ return areaModelSVG(2,3); } },
+  { g:3, area:'calc', no:17, title:'이차방정식', stage:'중3 Ⅲ. 이차방정식',
+    concept:'인수분해해서 (x−r₁)(x−r₂) = 0 이면 해는 r₁, r₂. 안 되면 근의 공식!',
+    example:'x² − 5x + 6 = 0 → x = 2 또는 x = 3',
+    gen:[genQuadEq], art:function(){ return parabolaSVG(1,2.5,-0.25,{}); } },
+  { g:3, area:'func', no:18, title:'이차함수와 그래프', stage:'중3 Ⅳ. 이차함수',
+    concept:'y = a(x−p)² + q 의 꼭짓점은 (p, q), 축은 x = p. a>0이면 아래로 볼록!',
+    example:'y = (x−2)² + 1 → 꼭짓점 (2, 1), 축 x = 2',
+    gen:[genQuadFunc], art:function(){ return parabolaSVG(1,2,1,{}); } },
+  { g:3, area:'geo', no:19, title:'삼각비', stage:'중3 Ⅴ. 삼각비',
+    concept:'sin = 높이/빗변, cos = 밑변/빗변, tan = 높이/밑변. 특수각의 값은 외워요!',
+    example:'sin 30° = 1/2,  tan 45° = 1',
+    gen:[genTrig], art:function(){ return rightTriSVG(4,3,{a:'4 (밑변)',b:'3 (높이)',c:'5 (빗변)'}); } },
+  { g:3, area:'geo', no:20, title:'원의 성질', stage:'중3 Ⅵ. 원의 성질',
+    concept:'원주각은 중심각의 절반! 접선은 접점에서 반지름과 수직이에요.',
+    example:'중심각 100° → 원주각 50°',
+    gen:[genCircleProp], art:function(){ return circleAngleSVG(100); } },
+  { g:3, area:'logic', no:21, title:'대푯값과 산포도', stage:'중3 Ⅶ. 통계',
+    concept:'평균·중앙값·최빈값을 대푯값이라 해요. 흩어진 정도는 분산·표준편차로 나타내요.',
+    example:'2, 4, 6, 8, 10 → 평균 6, 표준편차 약 2.83',
+    gen:[genSpread], art:function(){ return barSVG([2,4,6,8,10],['2','4','6','8','10']); } }
+];
 
 /* ============================================================
-   7. 진행 상태 · 화면
+   5. 진행 · 화면
    ============================================================ */
-var P = { area:null, idx:0, round:0, misses:0, q:null, locked:false, solved:false };
+var P = { unit:0, round:0, misses:0, q:null, locked:false, filter:'all' };
 var scr = 'home';
+var GRADE_COLOR = { 1:'#2F6BFF', 2:'#7B3FD8', 3:'#E5356B' };
+
+function unitKey(i){ return 'u'+i; }
+function unitStars(i){ var r = DB.units[unitKey(i)]; return r ? (r.stars||0) : 0; }
+function unitDone(i){ var r = DB.units[unitKey(i)]; return !!(r && r.cleared); }
+function totalStars(){ var t=0; UNITS.forEach(function(_,i){ t+=unitStars(i); }); return t; }
 
 function go(name){
   scr = name;
   $('scrHome').hidden = name!=='home';
-  $('scrMap').hidden = name!=='map';
   $('scrPlay').hidden = name!=='play';
   $('scrResult').hidden = name!=='result';
   $('barTitle').textContent = name==='home' ? '중학 수학 탐험'
-    : name==='map' ? ((AREAS[P.area]||{}).name || '레벨') + ' 레벨'
-    : name==='play' ? ((AREAS[P.area]||{}).name || '도전')
-    : '결과';
-  if(name==='home'){ renderHome(); }
-  if(name==='map'){ renderMap(); }
+    : name==='play' ? (UNITS[P.unit] ? UNITS[P.unit].title : '도전') : '결과';
+  if(name==='home') renderHome();
   window.scrollTo(0,0);
-}
-
-function lvKey(area, idx){ return area + ':' + idx; }
-function lvStars(area, idx){ var r = DB.levels[lvKey(area,idx)]; return r ? (r.stars||0) : 0; }
-function lvCleared(area, idx){ var r = DB.levels[lvKey(area,idx)]; return !!(r && r.cleared); }
-function totalStars(){
-  var t = 0;
-  AREA_ORDER.forEach(function(a){
-    AREAS[a].levels.forEach(function(_, i){ t += lvStars(a,i); });
-  });
-  return t;
+  var sc = $('scrHome'); if(sc) sc.scrollTop = 0;
 }
 
 function renderHome(){
-  var box = $('areaCards');
-  box.innerHTML = '';
-  AREA_ORDER.forEach(function(aid){
-    var A = AREAS[aid];
-    var cleared = 0;
-    A.levels.forEach(function(_, i){ if(lvCleared(aid,i)) cleared++; });
-    var pct = Math.round(cleared / A.levels.length * 100);
-    var el = document.createElement('button');
-    el.className = 'areacard';
-    el.style.setProperty('--c', A.color);
-    el.style.setProperty('--c2', A.color);
-    el.style.setProperty('--soft', A.soft);
-    el.innerHTML = '<span class="ic" style="background:' + A.color + '">' + A.emoji + '</span>'
-      + '<span class="info"><span class="nm">' + A.name + ' <span class="tag" style="--c:' + A.color + ';background:' + A.color + '">' + cleared + '/' + A.levels.length + '</span></span>'
-      + '<span class="ds">' + A.desc + '</span>'
-      + '<span class="barwrap"><i style="width:' + pct + '%;--c:' + A.color + ';--c2:' + A.color + '"></i></span></span>'
-      + '<span class="go">›</span>';
-    el.addEventListener('click', function(){ ac(); sfxTap(); P.area = aid; go('map'); });
-    box.appendChild(el);
+  /* 학년 탭 */
+  Array.prototype.forEach.call(document.querySelectorAll('#gradeTabs button'), function(b){
+    b.setAttribute('aria-pressed', String(Number(b.dataset.g) === DB.grade));
   });
+  /* 영역 칩 */
+  var chips = $('areaChips');
+  chips.innerHTML = '';
+  var all = document.createElement('button');
+  all.className='chip'; all.setAttribute('aria-pressed', String(P.filter==='all'));
+  all.innerHTML = '전체 단원';
+  all.addEventListener('click', function(){ P.filter='all'; renderHome(); });
+  chips.appendChild(all);
+  Object.keys(AREAS).forEach(function(k){
+    var A = AREAS[k];
+    var b = document.createElement('button');
+    b.className='chip'; b.setAttribute('aria-pressed', String(P.filter===k));
+    b.innerHTML = '<span class="dot" style="background:'+A.color+'"></span>'+A.emoji+' '+A.name;
+    b.addEventListener('click', function(){ P.filter = k; renderHome(); });
+    chips.appendChild(b);
+  });
+
+  /* 단원 목록 (교과서 순서) */
+  var list = $('unitList');
+  list.innerHTML = '';
+  var gradeUnits = UNITS.map(function(u,i){ return {u:u,i:i}; }).filter(function(o){ return o.u.g === DB.grade; });
+  var head = document.createElement('div');
+  head.className = 'unithead';
+  var gname = '중' + DB.grade;
+  head.innerHTML = '<span class="t">' + gname + ' 교과서 단원 순서</span><span class="s">' + gradeUnits.length + '개 단원 · 별 ' +
+    gradeUnits.reduce(function(s,o){ return s+unitStars(o.i); },0) + '/' + gradeUnits.length*3 + '</span>';
+  list.appendChild(head);
+  if(!gradeUnits.length) list.innerHTML += '<div class="empty">이 학년 단원이 없어요.</div>';
+
+  var firstOpen = null;
+  gradeUnits.forEach(function(o){
+    var u = o.u, i = o.i;
+    if(P.filter !== 'all' && u.area !== P.filter) return;
+    var A = AREAS[u.area];
+    var done = unitDone(i), stars = unitStars(i);
+    var el = document.createElement('button');
+    el.className = 'unit' + (done?' done':'') + (!done && firstOpen===null?' now':'');
+    el.style.setProperty('--ac', A.color);
+    el.style.setProperty('--gc', GRADE_COLOR[u.g]);
+    el.innerHTML = '<span class="no" style="background:'+A.color+'">' + u.no + '</span>'
+      + '<span class="body"><span class="h">' + esc(u.title) + '</span>'
+      + '<span class="m"><span class="tag" style="background:'+A.color+'">' + A.emoji + ' ' + A.name + '</span>'
+      + '<span class="gb" style="background:'+GRADE_COLOR[u.g]+'">중'+u.g+'</span></span></span>'
+      + '<span class="st">' + (done ? '★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars) : '시작') + '</span>';
+    if(!done && firstOpen===null) firstOpen = i;
+    el.addEventListener('click', function(){ ac(); sfxTap(); startUnit(i); });
+    list.appendChild(el);
+  });
+
   $('starTotal').textContent = totalStars();
 
   var wl = $('wrongList');
@@ -846,134 +1459,77 @@ function renderHome(){
     wl.innerHTML = '<div class="empty">틀린 문제가 모이면 여기에서 다시 도전할 수 있어요.</div>';
   }else{
     DB.wrong.slice(0,6).forEach(function(w){
-      var A = AREAS[w.area]; if(!A) return;
-      var lv = A.levels[w.idx]; if(!lv) return;
+      var u = UNITS[w.i]; if(!u) return;
       var b = document.createElement('button');
-      b.className = 'wrongitem';
-      b.innerHTML = '<span class="w1">' + A.name + '</span><span class="w2">' + esc(lv.title) + '</span>';
-      b.addEventListener('click', function(){ P.area = w.area; startLevel(w.area, w.idx); });
+      b.className='wrongitem';
+      b.innerHTML = '<span class="w1">중'+u.g+'</span><span class="w2">'+esc(u.title)+'</span>';
+      b.addEventListener('click', function(){ startUnit(w.i); });
       wl.appendChild(b);
     });
   }
 }
 
-function renderMap(){
-  var A = AREAS[P.area];
-  $('mapTitle').innerHTML = A.emoji + ' ' + A.name;
-  $('mapSub').textContent = A.desc + ' · 별 ' + (function(){ var s=0; A.levels.forEach(function(_,i){ s+=lvStars(P.area,i); }); return s; })() + '/' + (A.levels.length*3);
-  var list = $('levelList');
-  list.innerHTML = '';
-  A.levels.forEach(function(lv, i){
-    var cleared = lvCleared(P.area, i);
-    var locked = i > 0 && !lvCleared(P.area, i-1);
-    var stars = lvStars(P.area, i);
-    var el = document.createElement('button');
-    el.className = 'lv' + (locked ? ' lock' : '') + (cleared ? ' done' : '') + (!locked && !cleared ? ' now' : '');
-    el.style.setProperty('--c', A.color);
-    el.style.setProperty('--soft', A.soft);
-    el.innerHTML = '<span class="num">' + (locked ? '🔒' : (i+1)) + '</span>'
-      + '<span class="body"><span class="h">' + esc(lv.title) + '</span>'
-      + '<span class="m">' + esc(lv.stage) + '</span></span>'
-      + '<span class="st">' + (cleared ? '★★★'.slice(0,stars) + '☆☆☆'.slice(0, 3-stars) : (locked ? '' : '시작')) + '</span>';
-    el.addEventListener('click', function(){
-      ac();
-      if(locked){ tone(240,0,.12,'sine',.1); return; }
-      sfxTap(); startLevel(P.area, i);
-    });
-    list.appendChild(el);
-  });
-}
-
 /* ============================================================
-   8. 플레이
+   6. 플레이
    ============================================================ */
-function startLevel(area, idx){
-  P.area = area; P.idx = idx; P.round = 0; P.misses = 0; P.locked = false;
-  var lv = AREAS[area].levels[idx];
-  $('playTitle').textContent = lv.title;
-  $('conceptText').textContent = lv.concept;
-  $('exampleText').textContent = '예) ' + lv.example;
-  document.querySelector('.concept').style.borderLeftColor = AREAS[area].color;
-  document.querySelector('.app').style.setProperty('--c', AREAS[area].color);
-  $('dots').style.setProperty('--c', AREAS[area].color);
+function startUnit(i){
+  P.unit = i; P.round = 0; P.misses = 0; P.locked = false;
+  var u = UNITS[i], A = AREAS[u.area];
+  $('playTitle').textContent = u.title;
+  $('conceptTag').textContent = '개념 · 중' + u.g + ' ' + A.name;
+  $('conceptTag').style.color = A.color;
+  $('conceptText').textContent = u.concept;
+  $('conceptArt').innerHTML = u.art ? u.art() : '';
+  $('exampleText').textContent = '예) ' + u.example;
+  $('conceptBox').style.borderLeftColor = A.color;
+  $('dots').style.setProperty('--c', A.color);
+  document.querySelector('.app').style.setProperty('--ac', A.color);
   go('play');
   nextRound();
 }
-
 function paintDots(){
   var d = $('dots').children;
-  for(var i=0;i<3;i++){
-    d[i].className = i < P.round ? (i < P.round-1 ? 'ok' : 'on') : '';
-  }
+  for(var i=0;i<3;i++) d[i].className = i < P.round ? (i < P.round-1 ? 'ok':'on') : '';
 }
-
 function nextRound(){
-  P.round++;
-  P.locked = false;
-  if(P.round > 3){ finishLevel(); return; }
-  P.q = AREAS[P.area].levels[P.idx].gen();
+  P.round++; P.locked = false;
+  if(P.round > 3){ finishUnit(); return; }
+  var u = UNITS[P.unit];
+  var bank = u.gen;
+  P.q = bank[Math.floor(Math.random()*bank.length)]();
+  if(P.q._ansLabel) P.q.answer = P.q.options.indexOf(P.q._ansLabel);
   paintDots();
-  $('fb').textContent = '';
-  $('fb').className = 'fb';
+  $('fb').textContent = ''; $('fb').className = 'fb';
   renderQuestion();
 }
-
 function renderQuestion(){
-  var q = P.q;
-  var stage = $('qStage'), zone = $('answerZone');
-  stage.innerHTML = '';
-  zone.innerHTML = '';
-
+  var q = P.q, stage = $('qStage'), zone = $('answerZone');
+  stage.innerHTML = ''; zone.innerHTML = '';
   if(q.type === 'choice'){
-    stage.innerHTML = (q.art ? '<div class="shapeart">' + q.art + '</div>' : '')
-      + '<div class="prompt">' + q.prompt + '</div>';
+    stage.innerHTML = '<div class="prompt">' + q.prompt + '</div>'
+      + (q.art ? '<div class="shapeart">' + q.art + '</div>' : '');
     var wrap = document.createElement('div');
     wrap.className = 'opts';
     q.options.forEach(function(opt, i){
       var b = document.createElement('button');
-      b.className = 'opt';
-      b.type = 'button';
-      b.innerHTML = q.svgOptions ? opt : '<span>' + opt + '</span>';
+      b.className = 'opt'; b.type = 'button';
+      b.innerHTML = '<span>' + opt + '</span>';
       b.addEventListener('click', function(){ chooseOpt(i, b); });
       wrap.appendChild(b);
     });
     zone.appendChild(wrap);
   }
-
-  if(q.type === 'drag'){
-    stage.innerHTML = '<div class="expr">' + q.prompt + '<span class="blank" id="blank">?</span></div>';
-    var bw = document.createElement('div');
-    bw.className = 'blocks';
-    q.blocks.forEach(function(label){
-      var b = document.createElement('button');
-      b.className = 'blk';
-      b.type = 'button';
-      b.textContent = label;
-      bw.appendChild(b);
-      bindBlockDrag(b);
-      b.addEventListener('click', function(){ tryPlace(this.textContent.trim(), this); });
-    });
-    zone.appendChild(bw);
-    var hint = document.createElement('div');
-    hint.style.cssText = 'text-align:center;font-size:12px;font-weight:800;color:#8B90AC;margin-top:2px';
-    hint.textContent = '블록을 빈칸으로 끌어다 놓거나, 그냥 눌러도 돼요';
-    zone.appendChild(hint);
-  }
-
   if(q.type === 'tri'){
-    stage.innerHTML = '<div class="triwrap">'
-      + '<svg id="triSvg" viewBox="0 0 280 180" width="100%" height="170" aria-hidden="true"></svg>'
+    stage.innerHTML = '<div class="triwrap"><svg id="triSvg" viewBox="0 0 280 190" width="100%" height="180" aria-hidden="true"></svg>'
       + '<div class="trisum" id="triSum"></div></div>'
       + '<div class="sliderrow"><span class="lab">세 번째 각</span><input id="triRange" type="range" min="10" max="170" step="1" value="90"><span class="val" id="triVal">90°</span></div>';
     var R = $('triRange');
     R.addEventListener('input', function(){ triUpdate(Number(R.value)); });
     triUpdate(90);
-    $('fb').textContent = '빈틈없이 닫히게 각도를 맞춰 보세요';
+    $('fb').textContent = '세 각의 합이 180°가 되게 맞춰 보세요';
     $('fb').className = 'fb';
   }
 }
-
-/* --- 선택형 --- */
 function chooseOpt(i, btn){
   if(P.locked) return;
   var q = P.q;
@@ -986,150 +1542,41 @@ function chooseOpt(i, btn){
     sfxGood(); confetti(8);
     setTimeout(nextRound, 1250);
   }else{
-    wrong(q);
-    btn.classList.add('wrong');
+    wrong(q); btn.classList.add('wrong');
   }
 }
-
-/* --- 블록 끌어다 놓기 --- */
-function bindBlockDrag(blk){
-  var moved = false, ghost = null, startX = 0, startY = 0, id = null, dragging = false;
-
-  blk.addEventListener('pointerdown', function(e){
-    if(P.locked) return;
-    e.preventDefault();
-    dragging = true; moved = false;
-    startX = e.clientX; startY = e.clientY; id = e.pointerId;
-    try{ blk.setPointerCapture(id); }catch(_){}
-    ac();
-  });
-  blk.addEventListener('pointermove', function(e){
-    if(!dragging) return;
-    if(!moved && (Math.abs(e.clientX-startX) > 8 || Math.abs(e.clientY-startY) > 8)) moved = true;
-    if(moved){
-      if(!ghost){
-        ghost = blk.cloneNode(true);
-        ghost.classList.add('ghost');
-        ghost.style.width = blk.offsetWidth + 'px';
-        ghost.style.height = blk.offsetHeight + 'px';
-        document.body.appendChild(ghost);
-        blk.classList.add('used');
-      }
-      ghost.style.left = e.clientX + 'px';
-      ghost.style.top = e.clientY + 'px';
-      var blank = $('blank');
-      if(blank){
-        var r = blank.getBoundingClientRect();
-        var over = e.clientX > r.left-26 && e.clientX < r.right+26 && e.clientY > r.top-26 && e.clientY < r.bottom+26;
-        blank.classList.toggle('hot', over);
-      }
-    }
-  });
-  blk.addEventListener('pointerup', function(e){
-    if(!dragging) return;
-    dragging = false;
-    var blank = $('blank');
-    if(blank) blank.classList.remove('hot');
-    if(ghost){ ghost.parentNode.removeChild(ghost); ghost = null; }
-    blk.classList.remove('used');
-    var hit = false;
-    if(blank){
-      var r = blank.getBoundingClientRect();
-      hit = e.clientX > r.left-26 && e.clientX < r.right+26 && e.clientY > r.top-26 && e.clientY < r.bottom+26;
-    }
-    if(hit || !moved) tryPlace(blk.textContent.trim(), blk);
-  });
-  blk.addEventListener('pointercancel', function(){
-    dragging = false;
-    if(ghost){ ghost.parentNode.removeChild(ghost); ghost = null; }
-    blk.classList.remove('used');
-  });
-}
-
-function tryPlace(label, btn){
-  if(P.locked) return;
-  var now = Date.now();
-  if(now - (P.lastTry || 0) < 220) return;   /* pointerup + click 중복 방지 */
-  P.lastTry = now;
-  var q = P.q, blank = $('blank');
-  if(!blank) return;
-  blank.textContent = label;
-  blank.classList.add('filled');
-  if(label === q.answer){
-    P.locked = true;
-    blank.classList.add('ok');
-    $('fb').className = 'fb';
-    $('fb').innerHTML = '<span class="em">✅</span>' + q.explain;
-    sfxGood(); confetti(8);
-    for(var i=0;i<q.blocks.length;i++){
-      var el = document.querySelectorAll('.blk')[i];
-      if(el && el.textContent.trim() !== label) el.classList.add('off');
-    }
-    setTimeout(nextRound, 1300);
-  }else{
-    blank.classList.add('bad');
-    blank.classList.remove('filled');
-    setTimeout(function(){ blank.classList.remove('bad'); blank.textContent = '?'; }, 520);
-    wrong(q);
-    if(btn){ btn.classList.add('wrong'); setTimeout(function(){ btn.classList.remove('wrong'); }, 450); }
-  }
-}
-
-/* --- 삼각형 각도 퍼즐 --- */
 function triUpdate(c){
-  var q = P.q;
-  if(!q || q.type !== 'tri') return;
-  var a = q.a, b = q.b, sum = a + b + c;
-  var svg = $('triSvg');
-  if(!svg) return;
-  var RAD = Math.PI/180;
-  /* 꼭짓점 A 에서 B 로 걸어가며 삼각형이 닫히는지 그린다 (사인법칙으로 변의 길이 비율) */
-  var AB = 200;
-  var sinC = Math.sin(c*RAD);
-  if(Math.abs(sinC) < 0.06) sinC = sinC < 0 ? -0.06 : 0.06;
-  var BC = AB * Math.sin(a*RAD) / sinC;
-  var CA = AB * Math.sin(b*RAD) / sinC;
-  var pts = [{x:0,y:0}];
-  var h = 0;
-  var cur = {x:0,y:0};
-  function step(len, hd){ cur = { x: cur.x + Math.cos(hd)*len, y: cur.y + Math.sin(hd)*len }; pts.push({x:cur.x, y:cur.y}); }
-  step(AB, 0);
-  var hB = 0 - (180 - b)*RAD;
-  step(BC, hB);
-  var hC = hB - (180 - c)*RAD;
-  step(CA, hC);
-
-  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
-  pts.forEach(function(p){ minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y); });
-  var pad = 34;
-  var sc = Math.min((280-pad*2)/Math.max(1,(maxX-minX)), (170-pad*2)/Math.max(1,(maxY-minY)));
-  var ox = pad - minX*sc + ((280-pad*2) - (maxX-minX)*sc)/2;
-  var oy = pad - minY*sc + ((170-pad*2) - (maxY-minY)*sc)/2;
-  function T(p){ return { x: p.x*sc+ox, y: p.y*sc+oy }; }
-  var P0=T(pts[0]), P1=T(pts[1]), P2=T(pts[2]), P3=T(pts[3]);
-  var closed = Math.abs(sum-180) < 0.6;
-
-  var s = '';
-  s += '<polyline points="' + [P0,P1,P2].map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ') + '" fill="' + (closed ? 'rgba(15,169,104,.14)' : 'rgba(47,107,255,.10)') + '" stroke="' + (closed ? '#0FA968' : '#2F6BFF') + '" stroke-width="3" stroke-linejoin="round"/>';
-  s += '<line x1="' + P3.x.toFixed(1) + '" y1="' + P3.y.toFixed(1) + '" x2="' + P0.x.toFixed(1) + '" y2="' + P0.y.toFixed(1) + '" stroke="' + (closed ? '#0FA968' : '#E2601A') + '" stroke-width="3" stroke-dasharray="' + (closed ? '0' : '7 5') + '"/>';
-  if(!closed) s += '<text x="' + ((P3.x+P0.x)/2+6).toFixed(1) + '" y="' + ((P3.y+P0.y)/2-6).toFixed(1) + '" font-size="13" font-weight="900" fill="#E2601A">틈!</text>';
-  /* 각 표시 */
-  function label(p, txt, col, dx, dy){
-    return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4" fill="'+col+'"/>'
-      + '<text x="'+(p.x+dx).toFixed(1)+'" y="'+(p.y+dy).toFixed(1)+'" font-size="13" font-weight="900" fill="'+col+'">'+txt+'</text>';
+  var q = P.q; if(!q || q.type!=='tri') return;
+  var A=q.a, B=q.b, sum=A+B+c;
+  var svg = $('triSvg'); if(!svg) return;
+  var pts = triPoints(A,B,c,100);
+  var T = fit([pts.A,pts.B,pts.C1,pts.C2],280,180,30);
+  var a=T(pts.A), b=T(pts.B), c1=T(pts.C1), c2=T(pts.C2);
+  var closed = Math.abs(sum-180) < 0.5;
+  var ang = function(p,q2){ return Math.atan2(q2.y-p.y, q2.x-p.x); };
+  var s='';
+  s += '<polygon points="'+[a,b,c1].map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ')+'" fill="'+(closed?'rgba(15,169,104,.15)':'rgba(47,107,255,.09)')+'"/>';
+  s += line(a.x,a.y,b.x,b.y,'#12305A',3);
+  s += line(a.x,a.y,c1.x,c1.y,'#2F6BFF',3);
+  s += line(b.x,b.y,c2.x,c2.y,'#7B3FD8',3);
+  if(!closed) s += line(c1.x,c1.y,c2.x,c2.y,'#E23B3B',2.6,'7 5');
+  s += arcMark(a.x,a.y,24,ang(a,b),ang(a,c1),'#2F6BFF',A+'°');
+  s += arcMark(b.x,b.y,24,ang(b,c2),ang(b,a),'#7B3FD8',B+'°');
+  s += arcMark(c1.x,c1.y,22,ang(c1,a),ang(c1, closed?b:c2),closed?'#0B7A4B':'#E23B3B', closed ? (c+'°') : '');
+  if(closed && Math.abs(c-90)<0.5){
+    var u1={x:(a.x-c1.x)/(Math.hypot(a.x-c1.x,a.y-c1.y)||1), y:(a.y-c1.y)/(Math.hypot(a.x-c1.x,a.y-c1.y)||1)};
+    var u2={x:(b.x-c1.x)/(Math.hypot(b.x-c1.x,b.y-c1.y)||1), y:(b.y-c1.y)/(Math.hypot(b.x-c1.x,b.y-c1.y)||1)};
+    s += rightAngle(c1.x,c1.y,u1.x,u1.y,u2.x,u2.y,13,'#0B7A4B');
   }
-  s += label(P0, a+'°', '#2F6BFF', -30, 18);
-  s += label(P1, b+'°', '#2F6BFF', 8, 18);
-  s += label(P2, c+'°', '#E2601A', -10, -12);
+  if(!closed){
+    var mx=(c1.x+c2.x)/2, my=(c1.y+c2.y)/2;
+    var off = Math.hypot(c1.x-c2.x, c1.y-c2.y) < 40 ? 26 : 6;
+    s += txt(mx+off, my-8, '틈!', '#E23B3B', 13);
+  }
   svg.innerHTML = s;
-
   var sumEl = $('triSum');
-  if(sumEl){
-    sumEl.innerHTML = a + '° + ' + b + '° + <b class="' + (closed?'on':'off') + '">' + c + '°</b> = <b class="' + (closed?'on':'off') + '">' + sum + '°</b>'
-      + (closed ? '  🎉' : (sum < 180 ? '  (조금 더!)' : '  (조금 빼요)'));
-  }
-  var valEl = $('triVal'); if(valEl) valEl.textContent = c + '°';
-
+  if(sumEl) sumEl.innerHTML = A+'° + '+B+'° + <b class="'+(closed?'on':'off')+'">'+c+'°</b> = <b class="'+(closed?'on':'off')+'">'+sum+'°</b>' + (closed?'  🎉':(sum<180?'  (조금 더!)':'  (조금 빼요)'));
+  var valEl = $('triVal'); if(valEl) valEl.textContent = c+'°';
   if(closed && !P.locked){
     P.locked = true;
     $('fb').className = 'fb';
@@ -1138,134 +1585,213 @@ function triUpdate(c){
     setTimeout(nextRound, 1500);
   }
 }
-
-/* --- 틀렸을 때 --- */
 function wrong(q){
-  P.misses++;
-  sfxBad();
+  P.misses++; sfxBad();
   $('fb').className = 'fb bad';
   $('fb').innerHTML = '<span class="em">💡</span>' + q.explain;
-  var key = P.area + ':' + P.idx;
-  var exists = DB.wrong.some(function(w){ return w.area===P.area && w.idx===P.idx; });
-  if(!exists){
-    DB.wrong.unshift({ area:P.area, idx:P.idx, ts:Date.now() });
-    DB.wrong = DB.wrong.slice(0,12);
-    save();
-  }
+  var exists = DB.wrong.some(function(w){ return w.i===P.unit; });
+  if(!exists){ DB.wrong.unshift({ i:P.unit, ts:Date.now() }); DB.wrong = DB.wrong.slice(0,12); save(); }
   P.locked = true;
   var btn = document.createElement('button');
-  btn.className = 'nextbtn';
-  btn.textContent = '다음 문제 →';
+  btn.className = 'nextbtn'; btn.textContent = '다음 문제 →';
   btn.addEventListener('click', function(){ ac(); nextRound(); });
-  var zone = $('answerZone');
-  var old = zone.querySelector('.nextbtn');
+  var old = $('answerZone').querySelector('.nextbtn');
   if(old) old.parentNode.removeChild(old);
-  zone.appendChild(btn);
+  $('answerZone').appendChild(btn);
 }
-
-/* --- 결과 --- */
-function finishLevel(){
-  var stars = P.misses === 0 ? 3 : (P.misses === 1 ? 2 : 1);
-  var key = lvKey(P.area, P.idx);
-  var prev = DB.levels[key] || { stars:0, cleared:false };
-  DB.levels[key] = { stars: Math.max(prev.stars||0, stars), cleared:true };
-  var oldTotal = DB.stars;
-  DB.stars = totalStars();
-  save();
+function finishUnit(){
+  var stars = P.misses===0?3:(P.misses===1?2:1);
+  var key = unitKey(P.unit);
+  var prev = DB.units[key] || { stars:0, cleared:false };
+  DB.units[key] = { stars: Math.max(prev.stars||0, stars), cleared:true };
+  DB.stars = totalStars(); save();
   go('result');
-  $('rStars').innerHTML = '★★★'.split('').map(function(s,i){ return '<span class="' + (i<stars?'on':'off') + '">★</span>'; }).join('');
-  $('rStars').style.color = '#FFC93C';
-  Array.prototype.forEach.call($('rStars').children, function(el, i){ if(i>=stars) el.style.color = '#DEE2F1'; });
-  var lv = AREAS[P.area].levels[P.idx];
-  $('rTitle').textContent = stars===3 ? '완벽해요! ★★★' : '레벨 클리어!';
-  $('rDesc').innerHTML = esc(lv.title) + ' · ' + esc(lv.stage) + '<br>'
-    + (stars===3 ? '한 번에 다 맞혔어요. 중학교 과정을 정말 잘해요!' : '틀린 문제는 "다시 도전"에 모아 두었어요.');
+  var u = UNITS[P.unit];
+  $('rStars').innerHTML = '★★★'.split('').map(function(s,i){ return '<span style="color:'+(i<stars?'#FFC93C':'#DEE2F1')+'">★</span>'; }).join('');
+  $('rTitle').textContent = stars===3?'완벽해요! ★★★':'단원 클리어!';
+  $('rDesc').innerHTML = '중'+u.g+' · ' + esc(u.title) + '<br>' + (stars===3?'한 번에 다 맞혔어요. 정말 잘해요!':'틀린 문제는 "다시 도전"에 모아 두었어요.');
   sfxGood(); confetti(18);
-
   $('starTotal').textContent = DB.stars;
-  var hasNext = P.idx + 1 < AREAS[P.area].levels.length;
-  $('rNext').hidden = !hasNext;
-  $('rNext').textContent = '다음 레벨 도전 →';
-  $('rNext').onclick = function(){ ac(); if(hasNext) startLevel(P.area, P.idx+1); };
-  $('rMap').onclick = function(){ ac(); go('map'); };
+  var next = P.unit+1;
+  $('rNext').hidden = !(next < UNITS.length);
+  $('rNext').textContent = next<UNITS.length ? ('다음 단원: ' + UNITS[next].title + ' →') : '다음 단원';
+  $('rNext').onclick = function(){ ac(); if(next<UNITS.length){ if(UNITS[next].g !== DB.grade){ DB.grade = UNITS[next].g; save(); } startUnit(next); } };
   $('rHome').onclick = function(){ ac(); go('home'); };
 }
-
-/* ============================================================
-   9. 반짝이
-   ============================================================ */
 function confetti(n){
-  var box = $('conf');
-  if(!box) return;
+  var box = $('conf'); if(!box) return;
   var em = ['⭐','✨','🌟','🎉','💫'];
   for(var i=0;i<(n||12);i++){
     var s = document.createElement('i');
     s.textContent = em[Math.floor(Math.random()*em.length)];
-    s.style.left = (4 + Math.random()*92) + '%';
-    s.style.top = (-8 - Math.random()*40) + 'px';
-    s.style.animationDelay = (Math.random()*0.3) + 's';
-    s.style.fontSize = (14 + Math.random()*14) + 'px';
+    s.style.left = (4+Math.random()*92)+'%';
+    s.style.top = (-8-Math.random()*40)+'px';
+    s.style.animationDelay = (Math.random()*0.3)+'s';
+    s.style.fontSize = (14+Math.random()*14)+'px';
     box.appendChild(s);
     (function(node){ setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, 2100); })(s);
   }
 }
 
 /* ============================================================
-   10. 시작
+   7. 30제 인쇄물
+   ============================================================ */
+var PRINT_PARTS = {
+  1: { title:'중1 연산 · 30제', sub:'소인수분해 · 정수와 유리수 · 문자와 식 · 일차방정식', badge:'중1', color:'#2F6BFF',
+       units:[0,1,2] },
+  2: { title:'중2 연산 · 30제', sub:'순환소수 · 식의 계산 · 일차부등식 · 연립방정식', badge:'중2', color:'#7B3FD8',
+       units:[7,8,9] },
+  3: { title:'중3 연산 · 30제', sub:'제곱근 · 곱셈공식과 인수분해 · 이차방정식', badge:'중3', color:'#E5356B',
+       units:[14,15,16] },
+  4: { title:'도형 · 30제', sub:'평행선 · 다각형 · 원 · 입체도형 · 닮음 · 피타고라스 · 삼각비 · 원의 성질', badge:'도형', color:'#0FA968',
+       units:[4,5,11,12,18,19] },
+  5: { title:'함수 · 확률통계 · 30제', sub:'좌표평면 · 정비례·반비례 · 일차함수 · 이차함수 · 경우의 수 · 통계', badge:'함수', color:'#F2711B',
+       units:[3,10,13,17,20,6] }
+};
+function printItemsFor(partIndex, n){
+  var P2 = PRINT_PARTS[partIndex];
+  var pool = [];
+  P2.units.forEach(function(ui){
+    var u = UNITS[ui];
+    if(!u) return;
+    u.gen.forEach(function(g){ pool.push(g); });
+  });
+  var out = [], seen = {}, guard = 0;
+  while(out.length < n && guard++ < 3000){
+    var g = pool[Math.floor(Math.random()*pool.length)];
+    var q = g();
+    if(q.type === 'tri') continue;   /* 슬라이더 문제는 인쇄에서 제외 */
+    if(q._ansLabel) q.answer = q.options.indexOf(q._ansLabel);
+    var key = String(q.prompt||q.brief);
+    if(seen[key]) continue;
+    seen[key] = 1;
+    out.push(q);
+  }
+  return out;
+}
+function buildPrint(part){
+  var P2 = PRINT_PARTS[part];
+  var items = printItemsFor(part, 30);
+  var pages = [];
+  var perPage = 10;
+  var pagesCount = 3;
+  for(var p=0;p<pagesCount;p++){
+    var slice = items.slice(p*perPage, p*perPage+perPage);
+    pages.push(printPageHTML({
+      title: P2.title, sub: P2.sub, badge: P2.badge, badgeColor: P2.color,
+      items: slice, startNo: p*perPage+1, pageNo: p+1, total: pagesCount+1, foot: P2.sub
+    }));
+  }
+  var keyRows = items.map(function(q,i){
+    var ansTxt = (q.type === 'choice') ? ('①②③④'[q.answer] + '  ' + stripTags(q.options[q.answer])) : (q.answer||'');
+    return '<div class="pitem"><span class="no">'+(i+1)+'</span><b>'+ansTxt+'</b></div>';
+  }).join('');
+  pages.push('<section class="ppage pkey"><div class="phead"><div><div class="pttl">정답과 풀이</div><div class="psub">'+P2.title+'</div></div><div class="pbadge" style="background:#0B7A4B">정답</div></div>'
+    + '<div class="pmeta"><span style="border-bottom:0">스스로 채점해 보세요 · 틀린 문제는 다시 풀기</span></div>'
+    + '<div class="pgrid" style="column-count:3">'+keyRows+'</div>'
+    + '<div class="pfoot"><span>중학 수학 탐험 🧮 · 정답지</span><span>30제</span></div></section>');
+  $('pWrap').innerHTML = pages.join('');
+  scalePages();
+  Array.prototype.forEach.call(document.querySelectorAll('.pbar [data-part]'), function(b){
+    b.classList.toggle('on', Number(b.dataset.part) === part);
+  });
+  return items.length;
+}
+function stripTags(s){ return String(s).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(); }
+function printPageHTML(o){
+  var cells = o.items.map(function(q, i){
+    var body = '<div class="q"><span class="no">'+(o.startNo+i)+'</span>' + q.prompt;
+    if(q.type === 'choice'){
+      body += '<div class="opts">' + q.options.map(function(op,j){ return '①②③④'[j] + ' ' + op; }).join('&nbsp;&nbsp; ') + '</div>';
+    }else{
+      body += ' <span class="ansline"></span>';
+    }
+    body += '</div>';
+    if(q.art) body += '<div class="artwrap">' + q.art + '</div>';
+    return '<div class="pitem">' + body + '</div>';
+  }).join('');
+  return '<section class="ppage">'
+    + '<div class="phead"><div><div class="pttl">'+o.title+'</div><div class="psub">'+o.sub+'</div></div><div class="pbadge" style="background:'+o.badgeColor+'">'+o.badge+'</div></div>'
+    + '<div class="pmeta"><span>이름</span><span>날짜</span><span>점수</span></div>'
+    + '<div class="pgrid">'+cells+'</div>'
+    + '<div class="pfoot"><span>중학 수학 탐험 🧮</span><span>'+o.pageNo+' / '+o.total+' 쪽</span></div>'
+    + '</section>';
+}
+function scalePages(){
+  var sheet = $('printSheet');
+  if(!sheet || sheet.classList.contains('pdfmode')) return;
+  var avail = sheet.clientWidth - 16;
+  var pw = 210*96/25.4;
+  var sc = Math.min(1, avail/pw);
+  Array.prototype.forEach.call(sheet.querySelectorAll('.ppage'), function(pg){
+    pg.style.transform = 'scale('+sc+')';
+    pg.style.marginBottom = (-(1-sc)*pg.offsetHeight)+'px';
+  });
+}
+function openPrint(part){
+  $('printSheet').classList.add('on');
+  buildPrint(part||1);
+  document.body.style.overflow = 'hidden';
+}
+function closePrint(){ $('printSheet').classList.remove('on'); document.body.style.overflow=''; }
+
+/* ============================================================
+   8. 시작
    ============================================================ */
 $('backBtn').addEventListener('click', function(){
   ac();
   if(scr === 'home'){ location.href = './apps.html'; return; }
-  if(scr === 'map'){ go('home'); return; }
-  if(scr === 'play'){ go('map'); return; }
+  if(scr === 'play'){ go('home'); return; }
   go('home');
 });
+Array.prototype.forEach.call(document.querySelectorAll('#gradeTabs button'), function(b){
+  b.addEventListener('click', function(){ ac(); sfxTap(); DB.grade = Number(b.dataset.g); save(); P.filter='all'; renderHome(); });
+});
+$('printBtn').addEventListener('click', function(){ ac(); openPrint(1); });
+$('closePrint').addEventListener('click', function(){ closePrint(); });
+$('doPrint').addEventListener('click', function(){ window.print(); });
+Array.prototype.forEach.call(document.querySelectorAll('.pbar [data-part]'), function(b){
+  b.addEventListener('click', function(){ buildPrint(Number(b.dataset.part)); });
+});
+window.addEventListener('resize', function(){ scalePages(); });
 
 go('home');
 
 if('serviceWorker' in navigator){
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function(){});
-  });
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(){}); });
 }
+try{
+  var qs = new URLSearchParams(location.search);
+  if(qs.get('print') === '1'){
+    $('printSheet').classList.add('pdfmode','on'); document.body.classList.add('pdfbody');
+    buildPrint(Number(qs.get('part')) || 1);
+    scalePages();
+  }
+}catch(e){}
 
-/* 테스트용 훅 */
+/* 테스트 훅 */
 window.__mm = {
   state: function(){
-    var lv = P.q ? { type:P.q.type, answer:P.q.answer, blocks:P.q.blocks, options:P.q.options,
-      target:(P.q.type==='tri'?P.q.target:null), a:(P.q.a||null), b:(P.q.b||null), brief:P.q.brief } : null;
-    return { screen: scr, area:P.area, idx:P.idx, round:P.round, misses:P.misses, q: lv,
-      stars: DB.stars, levels: DB.levels, wrong: DB.wrong.length, errs: window.__errs.slice(0,6) };
+    var q = P.q ? { type:P.q.type, answer:P.q.answer, options:P.q.options, target:P.q.target||null, a:P.q.a, b:P.q.b, brief:P.q.brief } : null;
+    return { screen:scr, unit:P.unit, round:P.round, misses:P.misses, q:q, stars:DB.stars, units:DB.units, wrong:DB.wrong.length, errs:window.__errs.slice(0,6) };
   },
-  area: function(a){ P.area = a; go('map'); },
-  start: function(a, i){ startLevel(a, i); },
-  answer: function(i){ var o = document.querySelectorAll('.opt'); if(o[i]) o[i].click(); },
-  block: function(label){ var b = document.querySelectorAll('.blk'); for(var i=0;i<b.length;i++){ if(b[i].textContent.trim()===label){ b[i].click(); }} },
-  clickBlock: function(i){ var b = document.querySelectorAll('.blk'); if(b[i]) b[i].click(); },
-  tri: function(v){ var r = document.getElementById('triRange'); if(r){ r.value = v; r.dispatchEvent(new Event('input', {bubbles:true})); } },
-  next: function(){ var b = document.querySelector('.nextbtn'); if(b) b.click(); },
+  unit: function(i){ startUnit(i); },
+  answer: function(i){ var o=document.querySelectorAll('.opt'); if(o[i]) o[i].click(); },
+  tri: function(v){ var r=document.getElementById('triRange'); if(r){ r.value=v; r.dispatchEvent(new Event('input',{bubbles:true})); } },
+  next: function(){ var b=document.querySelector('.nextbtn'); if(b) b.click(); },
   home: function(){ go('home'); },
-  map: function(){ go('map'); },
+  buildPrint: function(p){ return buildPrint(p); },
   probe: function(n){
-    var bad = [];
-    AREA_ORDER.forEach(function(a){
-      AREAS[a].levels.forEach(function(lv, i){
-        for(var k=0;k<(n||12);k++){
-          var q = lv.gen();
-          if(!q || !q.type){ bad.push(a+':'+i+' no type'); break; }
-          if(q.type === 'choice'){
-            if(!q.options || !q.options.length) bad.push(a+':'+i+' no options');
-            else {
-              if(q.answer < 0 || q.answer >= q.options.length) bad.push(a+':'+i+' bad answer idx ' + q.answer + ' / ' + q.options.length);
-              if(!q.svgOptions && new Set(q.options.map(String)).size !== q.options.length) bad.push(a+':'+i+' dup options ' + JSON.stringify(q.options));
-            }
-          }
-          if(q.type === 'drag'){
-            if(!q.blocks || q.blocks.indexOf(q.answer) < 0) bad.push(a+':'+i+' answer not in blocks ' + q.answer + ' / ' + JSON.stringify(q.blocks));
-            if(new Set(q.blocks).size !== q.blocks.length) bad.push(a+':'+i+' dup blocks');
-          }
-          if(q.type === 'tri'){
-            if(!(q.target >= 10 && q.target <= 170)) bad.push(a+':'+i+' bad target ' + q.target);
+    var bad=[];
+    UNITS.forEach(function(u, ui){
+      u.gen.forEach(function(g){
+        for(var k=0;k<(n||10);k++){
+          var q=g();
+          if(!q || !q.type) { bad.push(ui+': no type'); break; }
+          if(q.type==='choice'){
+            if(!q.options || !q.options.length) bad.push(ui+': no options');
+            else if(q.answer<0 || q.answer>=q.options.length) bad.push(ui+': bad answer '+q.answer+'/'+q.options.length);
+            else if(new Set(q.options.map(function(x){return stripTags(x);})).size !== q.options.length) bad.push(ui+': dup options '+JSON.stringify(q.options));
           }
         }
       });
