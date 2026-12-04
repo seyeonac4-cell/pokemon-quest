@@ -110,7 +110,11 @@
 
   WC.setKid = function (id) {
     WC.kid = kidKey(id);
-    try { WC._local[WC.kid] = WC.get(); writeLocal(); } catch (e) {}
+    /* 서버 값도 기기 값도 아직 모르면 50 을 기기에 적어 두지 않아요
+       (첫 화면에서 '코인이 50으로 사라진' 것처럼 보이던 원인) */
+    if (num(WC._vals[WC.kid]) != null || num(WC._local[WC.kid]) != null) {
+      try { WC._local[WC.kid] = WC.get(); writeLocal(); } catch (e) {}
+    }
     emit();
     return WC.get();
   };

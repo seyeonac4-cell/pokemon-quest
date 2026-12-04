@@ -484,6 +484,8 @@ body.see-on #netBtn,body.swing-on #netBtn,body.co-on #netBtn{opacity:0;pointer-e
 .who-grid button .mini{display:block;width:58px;height:76px;margin:-2px 0 0}
 .pick button b{font-size:17px;font-weight:400}
 .pick button small{font-size:11px;color:#6d87a0}
+.pick button .pc{display:inline-block;font-style:normal;margin-top:3px;padding:1px 8px;border-radius:999px;
+  background:#fff6d6;border:1.5px solid #ffd04a;color:#8a6a1a;font-size:11px;font-weight:700;line-height:1.35}
 .pick button.sel{border-color:#ffb400;box-shadow:0 0 0 4px rgba(255,200,60,.35),0 10px 24px rgba(20,60,90,.16);transform:translateY(-3px)}
 .pick button:active{transform:scale(.97)}
 #startBtn{
@@ -945,7 +947,7 @@ body.churro-hi #churroBar{bottom:calc(252px + var(--safe-b))}
         <span id="profEmoji">🦊</span><span id="profName">윤진</span><span class="caret">▾</span>
       </button>
       <div class="pill coin" id="coinPill" title="가족 공용 코인 — 그로우·드레스에서도 같이 써요">
-        <span aria-hidden="true">🪙</span><b id="coinNum">50</b>
+        <span aria-hidden="true">🪙</span><b id="coinNum">···</b>
       </div>
     </div>
     <div class="hud-right">
@@ -1606,7 +1608,7 @@ body.churro-hi #churroBar{bottom:calc(252px + var(--safe-b))}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
-<script src="./world-coins.js?v=2"></script>
+<script src="./world-coins.js?v=3"></script>
 <!-- 🔒 1인 1기기 좌석 — 한 캐릭터로 두 기기가 동시에 들어오지 못하게 (world-seat.js 공용) -->
 <script src="./world-seat.js?v=1"></script>
 <script src="./pwa-install.js?v=1" defer></script>
@@ -3656,13 +3658,49 @@ function addCoins(n, silent) {
 }
 function updateCoinUI(bump) {
   var el = $('#coinNum'); if (!el) return;
-  el.textContent = SAVE ? SAVE.coins : START_COINS;
-  var sc = $('#shopCoins'); if (sc) sc.textContent = SAVE ? SAVE.coins : START_COINS;
+  var v = coinText(coinWho());
+  if (el.textContent !== v) el.textContent = v;
+  var sc = $('#shopCoins'); if (sc) sc.textContent = SAVE ? SAVE.coins : coinText(coinWho());
+  paintPickCoins();
   if (bump) {
     var p = $('#coinPill');
     p.classList.remove('bump');
     void p.offsetWidth;
     p.classList.add('bump');
+  }
+}
+/* 🪙 첫 화면(프로필 고르기)에서도 고른 프로필의 진짜 서버 코인을 보여 줘요.
+   서버 값을 아직 못 받았을 때는 50 을 지어내지 않고 '···' 로 기다립니다. */
+var COIN_WAIT = '···';
+function coinWho() {
+  if (G.running && SAVE && ME) return ME.id;
+  return G.pickWho || (ME && ME.id) || 'yunjin';
+}
+function coinKnown(id) {
+  var k = (WorldCoins.kidKey ? WorldCoins.kidKey(id) : id);
+  if (WorldCoins._vals && typeof WorldCoins._vals[k] === 'number') return true;
+  /* 서버 값을 한 번 받으면 네 지갑 모두 서버 값으로 채워져요 → 그 뒤에는 기기 캐시도 믿어요 */
+  return !!WorldCoins.ready;
+}
+function coinText(id) {
+  if (coinKnown(id)) return String(WorldCoins.get(id));
+  var k = (WorldCoins.kidKey ? WorldCoins.kidKey(id) : id);
+  if (SAVE && ME && k === ME.id) return String(SAVE.coins);   // 내 저장값은 있어요
+  return COIN_WAIT;
+}
+function paintPickCoins() {
+  var bs = $$('.pick button');
+  for (var i = 0; i < bs.length; i++) {
+    var who = bs[i].getAttribute('data-who');
+    if (!who) continue;
+    var tag = bs[i].querySelector('.pc');
+    if (!tag) {
+      tag = document.createElement('em');
+      tag.className = 'pc';
+      bs[i].appendChild(tag);
+    }
+    var t = '🪙 ' + coinText(who);
+    if (tag.textContent !== t) tag.textContent = t;
   }
 }
 
@@ -14550,7 +14588,8 @@ function setProfile(who, silent) {
   SAVE = loadSave(ME.id);
   /* 공용 지갑도 이 아이로 — 코인의 진실은 서버(worldCoins) 값이에요 */
   WorldCoins.setKid(ME.id);
-  SAVE.coins = WorldCoins.get(ME.id);
+  /* 서버 값을 아직 못 받았으면 기기에 남은 저장값을 그대로 지켜요 (임시 50 으로 덮어쓰지 않기) */
+  if (coinKnown(ME.id)) SAVE.coins = WorldCoins.get(ME.id);
   if (!SAVE.house) SAVE.house = (WHO[ME.id] && WHO[ME.id].house) || '#ffd0e6';
   if (!SAVE.ride) SAVE.ride = 'walk';
   G.ride = SAVE.ride || 'walk';
@@ -15233,6 +15272,7 @@ function init() {
       $$('.pick button').forEach(function (x) { x.classList.toggle('sel', x === b); });
       G.pickWho = b.getAttribute('data-who');
       $('#startBtn').disabled = false;
+      updateCoinUI();          // 🪙 고른 프로필의 실제 코인을 위쪽에 바로 보여 줘요
       AU.unlock(); AU.click();
     });
   });
@@ -15272,10 +15312,12 @@ function init() {
   WorldCoins.init({
     kid: ME.id,
     test: WorldCoins.testFromUrl(),
-    localHint: SAVE ? SAVE.coins : START_COINS,
+    localHint: SAVE ? SAVE.coins : undefined,   /* 첫 화면에서 50 을 지어내지 않게(서버 값을 기다려요) */
     onValue: function (v) {
-      if (!SAVE || !ME) return;
-      if (SAVE.coins === v) return;
+      /* 🪙 첫 화면(프로필 고르기)에서도 바로 실제 코인으로 바꿔 줘요 */
+      if (!SAVE || !ME) { updateCoinUI(); return; }
+      if (!coinKnown(ME.id)) { updateCoinUI(); return; }   // 서버 값을 받기 전엔 저장값을 덮어쓰지 않아요
+      if (SAVE.coins === v) { updateCoinUI(); return; }
       SAVE.coins = v;
       persist();
       updateCoinUI(true);
@@ -15284,7 +15326,8 @@ function init() {
     },
     onDenied: function () { toast('🪙 코인이 모자라요!'); }
   });
-  if (SAVE) { SAVE.coins = WorldCoins.get(); updateCoinUI(); }
+  if (SAVE) SAVE.coins = WorldCoins.get();
+  updateCoinUI();          // 🪙 첫 화면 코인 표시(서버 값을 받으면 바로 실제 값으로)
 
   FB.init();
   requestAnimationFrame(loop);
@@ -15530,6 +15573,16 @@ try {
       topUp: function (n) { var cur = WorldCoins.get(); if (cur < n) WorldCoins.earn(n - cur); return WorldCoins.get(); },
       openModal: function (id) { var el = document.getElementById(id); if (el) el.classList.add('open'); },
       closedModals: function () { return ['champOverlay', 'towerOverlay', 'jellyOverlay', 'finishOverlay'].filter(function (id) { var el = document.getElementById(id); return !el || !el.classList.contains('open'); }); },
+      coinUI: function () {
+        var el = document.querySelector('#coinNum');
+        var tag = document.querySelector('.pick button[data-who="hyungwon"] .pc');
+        return {
+          hud: el ? el.textContent : null,
+          pickHyungwon: tag ? tag.textContent : null,
+          who: coinWho(), ready: WorldCoins.ready,
+          vals: WorldCoins._vals, save: SAVE ? SAVE.coins : null
+        };
+      },
       errs: function () { return window.__errs || []; }
     };
   }
