@@ -57,6 +57,22 @@ a{color:inherit;text-decoration:none}
   background:linear-gradient(180deg,#FFDFAE 0%,#FFE3BD 19%,#FFE3BD 100%);
 }
 
+/* ---------- 🔄 화면 돌리기 (태블릿 자동 회전이 꺼져 있어도 통째로 돌린다) ---------- */
+#shell{position:fixed; top:0; left:0; width:100%; height:100%; transform-origin:0 0}
+html.pr90  #shell{width:100vh; height:100vw; transform:rotate(90deg) translateY(-100vw)}
+html.pr180 #shell{transform:rotate(180deg) translate(-100%,-100%)}
+html.pr270 #shell{width:100vh; height:100vw; transform:rotate(-90deg) translateX(-100vh)}
+
+.toast{
+  position:fixed; left:50%; top:calc(var(--st) + 62px); z-index:60;
+  transform:translate(-50%,-8px); opacity:0; pointer-events:none;
+  padding:9px 16px 10px; border-radius:999px; white-space:nowrap; max-width:92vw;
+  background:rgba(58,38,26,.92); color:#fff; font-size:13px; font-weight:900; letter-spacing:-.01em;
+  box-shadow:0 8px 22px rgba(60,30,10,.28); transition:opacity .16s, transform .16s;
+}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+html.mode-p2 .toast{background:rgba(16,36,72,.94)}
+
 /* ---------- 상단 HUD ---------- */
 .hud{flex:0 0 auto; padding:calc(8px + var(--st)) 12px 0; position:relative; z-index:3; pointer-events:none}
 .hud button,.hud a,.hud .nxcard,.hud .autotog{pointer-events:auto}
@@ -198,13 +214,14 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
 
 /* ---------- 모달 ---------- */
 .modal{
-  position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
-  padding:22px; background:rgba(74,50,38,.42); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  position:fixed; inset:0; z-index:50; display:none; align-items:flex-start; justify-content:center;
+  padding:22px; overflow-y:auto;
+  background:rgba(74,50,38,.42); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
 }
 .modal.show{display:flex; animation:fadein .18s ease}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .sheet{
-  width:100%; max-width:360px; border-radius:26px; padding:22px 20px 18px; text-align:center;
+  width:100%; max-width:360px; margin:auto; border-radius:26px; padding:22px 20px 18px; text-align:center;
   background:linear-gradient(180deg,#FFFDF8,#FFF4E4); border:1px solid #fff;
   box-shadow:0 24px 60px rgba(90,50,20,.32);
   animation:sheetin .26s cubic-bezier(.2,1.3,.5,1);
@@ -232,7 +249,7 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
 .rules div{display:flex; gap:8px; align-items:flex-start; font-size:12.5px; font-weight:700; color:#7A5A44; margin:5px 0}
 .rules b{color:#E2601A}
 .menu-list{display:flex; flex-direction:column; gap:8px; margin-top:14px}
-.menu-list .btn{height:46px; font-size:14.5px}
+.menu-list .btn{height:46px; font-size:14.5px; flex:0 0 auto}
 
 /* ---------- ⚔️ 2인 대결 ---------- */
 html.battle .app{max-width:none}
@@ -260,6 +277,33 @@ html.battle .battlebar{display:flex}
 .bbtn:active{transform:translateY(2px); box-shadow:0 0 0 rgba(191,133,86,.35)}
 .bbtn[aria-pressed="true"]{background:linear-gradient(180deg,#FFE7CE,#FFD2A8)}
 .bbtn[aria-pressed="false"]{filter:grayscale(.75) opacity(.6)}
+/* 마주 앉기 버튼 — 지금 배치가 글자로 보이게 넓게 */
+.bbtn.wide{
+  width:auto; min-width:64px; padding:0 8px; font-size:11.5px; font-weight:900; letter-spacing:-.02em;
+  background:linear-gradient(180deg,#FFF3E2,#FFE2C2); color:#9A5B22;
+  box-shadow:0 2px 0 #E7BE93, 0 4px 10px rgba(214,146,86,.16);
+}
+@media (max-width:400px){
+  .battlebar{gap:4px; padding:2px 7px 0}
+  .bchip{padding:0 8px; font-size:11px}
+  .bchip b{font-size:16px}
+  .bbtn{width:30px; height:30px; border-radius:11px; font-size:14px}
+  .bbtn.wide{min-width:56px; padding:0 5px; font-size:10.5px}
+}
+/* 시작 화면 — 마주 앉기 방향 */
+.facerow{display:flex; gap:6px; margin-top:10px}
+.facerow button{
+  flex:1 1 0; height:38px; border-radius:12px; font-size:12px; font-weight:900; letter-spacing:-.02em;
+  background:rgba(255,255,255,.92); color:#8A6C58; border:2px solid transparent;
+  box-shadow:0 3px 0 #E8D6C6;
+}
+.facerow button[aria-pressed="true"]{background:linear-gradient(180deg,#FFB765,#FF8A3D); color:#fff; box-shadow:0 3px 0 #D9631A}
+html.mode-p2 .facerow button[aria-pressed="true"]{background:linear-gradient(180deg,#6FA8FF,#2F7BE0); box-shadow:0 3px 0 #1F5AA8}
+.rotbtn{
+  display:block; width:100%; margin-top:8px; height:36px; border-radius:12px;
+  font-size:12px; font-weight:900; color:#8A6C58; background:rgba(255,255,255,.86);
+  box-shadow:0 2px 0 #E8D6C6;
+}
 html.mode-p2 .bbtn{box-shadow:0 2px 0 rgba(80,120,190,.3), 0 4px 10px rgba(60,100,180,.14)}
 #startPlay{margin-top:8px}
 html.battle #startBestRow{display:none}
@@ -275,6 +319,7 @@ html.battle .modepick button[aria-pressed="true"]{background:linear-gradient(180
 </style>
 </head>
 <body>
+<div id="shell">
 <div class="app">
   <canvas id="cv"></canvas>
   <header class="hud">
@@ -285,7 +330,8 @@ html.battle .modepick button[aria-pressed="true"]{background:linear-gradient(180
     <div class="battlebar" id="battleBar">
       <div class="bchip p1"><span>1P</span><b id="b1s">0</b></div>
       <div class="bbtns">
-        <button class="bbtn" id="btnFlip" type="button" aria-pressed="false" aria-label="2P 마주보기">🔄</button>
+        <button class="bbtn wide" id="btnFace" type="button" aria-label="마주 앉기 방향 바꾸기"><span id="btnFaceTx">↕ 위·아래</span></button>
+        <button class="bbtn" id="btnRot" type="button" aria-label="화면 90도 돌리기">⟳</button>
         <button class="bbtn" id="btnAtk" type="button" aria-pressed="true" aria-label="방해 공격 켜기·끄기">⚡</button>
         <button class="bbtn" id="btnBRestart" type="button" aria-label="다시 대결">↻</button>
         <button class="bbtn" id="btnBMenu" type="button" aria-label="메뉴">☰</button>
@@ -338,6 +384,12 @@ html.battle .modepick button[aria-pressed="true"]{background:linear-gradient(180
       <button type="button" data-play="solo" aria-pressed="true">👤 혼자하기</button>
       <button type="button" data-play="battle" aria-pressed="false">👥 2인 대결</button>
     </div>
+    <div class="facerow" id="startFace" role="group" aria-label="마주 앉기 방향" hidden>
+      <button type="button" data-face="tb" aria-pressed="true">↕ 위·아래</button>
+      <button type="button" data-face="lr" aria-pressed="false">↔ 좌·우</button>
+      <button type="button" data-face="same" aria-pressed="false">⇉ 나란히</button>
+    </div>
+    <button class="rotbtn" id="btnRotStart" type="button" hidden>🔄 화면이 옆으로 보이면 — 화면 돌리기</button>
     <div class="rules" id="startRules">
       <div><span>👆</span><span>화면을 <b>끌어서 조준</b>하고 손을 떼면 과일이 떨어져요</span></div>
       <div><span>🫐</span><span>블루베리 → 딸기 → … → <b>수박</b> 11단계</span></div>
@@ -409,11 +461,17 @@ html.battle .modepick button[aria-pressed="true"]{background:linear-gradient(180
       <button class="btn ghost" id="btnPlaySwap" type="button">👥 2인 대결로 바꾸기</button>
       <button class="btn ghost" id="btnRestart2" type="button">🔄 처음부터 다시</button>
       <button class="btn ghost" id="btnSound2" type="button">🔊 소리 켜기/끄기</button>
+      <button class="btn ghost" id="btnRotL" type="button">↺ 화면 왼쪽으로 90° 돌리기</button>
+      <button class="btn ghost" id="btnRotR" type="button">↻ 화면 오른쪽으로 90° 돌리기</button>
+      <button class="btn ghost" id="btnFaceAuto" type="button">👥 마주 앉기 — 화면에 맞춤(자동)</button>
       <button class="btn ghost" id="btnHome" type="button">🏠 시작 화면</button>
       <a class="btn ghost" href="./apps.html">📱 앱 모음으로</a>
     </div>
   </div>
 </div>
+
+<div class="toast" id="faceToast" aria-live="polite"></div>
+</div><!-- /#shell -->
 
 <script src="./assets/suika/matter.min.js"></script>
 <script>
@@ -480,12 +538,15 @@ BOX.right  = BOX.x + BOX.w;   // 470
 
 var canvas = $('cv'), ctx = canvas.getContext('2d');
 var stage  = $('stage');
+var appEl  = document.querySelector('.app');
 var VIEW   = { dpr:1, cw:1, ch:1 };
 
 /* ---------- 게임 상태 (보드 단위) ---------- */
 var BATTLE = false;        // 2인 대결 모드
 var BATTLE_ENDED = false;  // 이번 대결 승부가 났는가
-var FLIP = false;          // 세로 화면에서 2P 판을 180° 돌려 마주보기
+var FLIP = false;          // (예전 이름) 마주보기 — 이제 FACE가 담당. window API 호환용으로만 남겨 둔다
+var FACE = '';             // 마주 앉기 배치: '' 자동 / 'tb' 위·아래(180°) / 'lr' 좌·우(±90°) / 'same' 나란히(둘 다 0°)
+var ROT = 0;               // 화면 돌리기 각도(시계방향 0·90·180·270) — 자동 회전이 꺼졌을 때 대비
 var ATK_ON = true;         // 방해 공격
 var VS = { p1:0, p2:0 };   // 대결 전적
 var boards = [];           // [혼자] 1개 / [대결] [1P, 2P]
@@ -1485,7 +1546,7 @@ function renderBoard(bd, now){
   ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
   ctx.save();
   ctx.translate(v.cx, v.cy);
-  if(v.rot) ctx.rotate(Math.PI);
+  if(v.rot) ctx.rotate(v.rot);
   if(boards.length > 1) drawPanelCard(bd, v);
   ctx.scale(v.scale, v.scale);
   ctx.translate(-W/2, -H/2);
@@ -1507,19 +1568,18 @@ function drawDivider(){
   if(boards.length < 2) return;
   var a = boards[0].view, b = boards[1].view;
   if(!a.w || !b.w) return;
+  var f = layoutFace();
   ctx.save();
   ctx.setLineDash([10, 8]);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = (MODE === 'power2') ? 'rgba(90,130,200,.30)' : 'rgba(190,130,80,.30)';
   var mx, my;
-  if(isLandscape()){
-    mx = (a.cx + a.w/2 + b.cx - b.w/2) / 2;
-    ctx.beginPath(); ctx.moveTo(mx, 16); ctx.lineTo(mx, VIEW.ch - 16); ctx.stroke();
-    my = VIEW.ch / 2;
+  if(f === 'lr' || f === 'same'){
+    mx = a.cx + a.w/2; my = VIEW.ch / 2;
+    ctx.beginPath(); ctx.moveTo(mx, 14); ctx.lineTo(mx, VIEW.ch - 14); ctx.stroke();
   } else {
-    my = (b.cy + b.h/2 + a.cy - a.h/2) / 2;
-    ctx.beginPath(); ctx.moveTo(18, my); ctx.lineTo(VIEW.cw - 18, my); ctx.stroke();
-    mx = VIEW.cw / 2;
+    my = a.cy - a.h/2; mx = VIEW.cw / 2;
+    ctx.beginPath(); ctx.moveTo(14, my); ctx.lineTo(VIEW.cw - 14, my); ctx.stroke();
   }
   ctx.setLineDash([]);
   ctx.globalAlpha = .92;
@@ -1549,27 +1609,68 @@ function render(now){
 /* ============================================================
    8. 게임 흐름
    ============================================================ */
-function isLandscape(){ return window.innerWidth >= window.innerHeight; }
+/* ---------- 화면 방향 · 마주 앉기 ---------- */
+/* ROT(화면 돌리기)을 반영한 논리 화면 크기 — 90°/270°면 가로·세로가 바뀐다 */
+function appSize(){
+  var w = window.innerWidth || 1, h = window.innerHeight || 1;
+  return (ROT === 90 || ROT === 270) ? { w:h, h:w } : { w:w, h:h };
+}
+function appLandscape(){ var a = appSize(); return a.w >= a.h; }
+function isLandscape(){ return appLandscape(); }
+function layoutFace(){
+  if(FACE === 'tb' || FACE === 'lr' || FACE === 'same') return FACE;
+  return appLandscape() ? 'lr' : 'tb';   // 자동: 가로는 좌·우, 세로는 위·아래
+}
+function faceLabel(f){
+  return f === 'lr' ? '↔ 좌·우' : (f === 'same' ? '⇉ 나란히' : '↕ 위·아래');
+}
+function faceLong(f){
+  return f === 'lr' ? '좌·우로 마주 앉기' : (f === 'same' ? '같은 쪽에 나란히 앉기' : '위·아래로 마주 앉기');
+}
+/* 화면(client) 좌표 → 앱 안쪽 좌표 (화면을 90/180/270° 돌렸을 때도 맞도록) */
+function toAppPoint(cx, cy){
+  if(!ROT) return { x:cx, y:cy };
+  var w = window.innerWidth || 1, h = window.innerHeight || 1;
+  var ox = 0, oy = 0, a = 0;
+  if(ROT === 90){ ox = w; oy = 0; a = -Math.PI/2; }
+  else if(ROT === 180){ ox = w; oy = h; a = Math.PI; }
+  else { ox = 0; oy = h; a = Math.PI/2; }
+  var dx = cx - ox, dy = cy - oy, c = Math.cos(a), s = Math.sin(a);
+  return { x: dx*c - dy*s, y: dx*s + dy*c };
+}
+/* 앱 안쪽 좌표 → 화면(client) 좌표 */
+function toClient(lx, ly){
+  if(!ROT) return { x:lx, y:ly };
+  var w = window.innerWidth || 1, h = window.innerHeight || 1;
+  var ox = 0, oy = 0, a = 0;
+  if(ROT === 90){ ox = w; oy = 0; a = Math.PI/2; }
+  else if(ROT === 180){ ox = w; oy = h; a = Math.PI; }
+  else { ox = 0; oy = h; a = -Math.PI/2; }
+  var c = Math.cos(a), s = Math.sin(a);
+  return { x: ox + lx*c - ly*s, y: oy + lx*s + ly*c };
+}
 
 function setBoardView(bd, x, y, w, h, rot){
   var v = bd.view;
-  var s = Math.min((w - 12) / W, (h - 12) / H);
+  var quarter = ((Math.round((rot || 0) / (Math.PI/2)) % 2) + 2) % 2;   // 90°·270°면 홀수
+  var fw = quarter ? H : W, fh = quarter ? W : H;                       // 돌린 뒤 차지하는 자리
+  var s = Math.min((w - 14) / fw, (h - 14) / fh);
   if(!isFinite(s) || s <= 0) s = 1;
   v.scale = s; v.rot = rot || 0; v.w = w; v.h = h;
   v.cx = x + w/2; v.cy = y + h/2;
-  v.cw = Math.min(w - 4, W*s + 26);   // 판 카드는 놀이판에 꼭 맞게
-  v.ch = Math.min(h - 4, H*s + 18);
+  v.cw = Math.min(w - 4, fw*s + 26);   // 판 카드는 놀이판에 꼭 맞게
+  v.ch = Math.min(h - 4, fh*s + 18);
 }
 
 function resize(){
-  var appRect = canvas.getBoundingClientRect();
-  var st = stage.getBoundingClientRect();
-  var cw = Math.max(1, Math.round(appRect.width));
-  var ch = Math.max(1, Math.round(appRect.height));
-  var sw = Math.max(1, st.width);
-  var sh = Math.max(1, st.height);
-  var stTop = st.top - appRect.top;
-  var stLeft = st.left - appRect.left;
+  /* 변형(회전)된 화면에서도 맞도록 getBoundingClientRect 대신 레이아웃 크기를 쓴다 */
+  var cw = Math.max(1, Math.round(canvas.clientWidth) || appSize().w);
+  var ch = Math.max(1, Math.round(canvas.clientHeight) || appSize().h);
+  var appW = Math.max(1, Math.round(appEl.clientWidth) || cw);
+  var sw = Math.max(1, Math.round(stage.offsetWidth));
+  var sh = Math.max(1, Math.round(stage.offsetHeight));
+  var stLeft = Math.round((cw - appW) / 2);     // .app은 가운데 정렬
+  var stTop  = Math.max(0, Math.round(stage.offsetTop || 0));
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   canvas.width  = Math.round(cw*dpr);
   canvas.height = Math.round(ch*dpr);
@@ -1585,20 +1686,28 @@ function resize(){
       v.cx = stLeft + sw/2;
       v.cy = stTop + sh - H*s/2;   // 무대 아래에 붙이고, 남는 높이는 과일이 떨어지는 하늘로
     }
-  } else if(isLandscape()){
-    // 가로 — 좌(1P) · 우(2P)
-    var pw = sw/2;
-    setBoardView(boards[0], stLeft, stTop, pw, sh, 0);
-    setBoardView(boards[1], stLeft + pw, stTop, pw, sh, 0);
   } else {
-    // 세로 — 위(2P) · 아래(1P), 마주보기면 2P 판을 180° 회전
-    var ph = sh/2;
-    setBoardView(boards[1], stLeft, stTop, sw, ph, FLIP ? Math.PI : 0);
-    setBoardView(boards[0], stLeft, stTop + ph, sw, ph, 0);
+    var f = layoutFace();
+    if(f === 'same'){
+      // 같은 쪽에 나란히 — 둘 다 똑바로(0°), 좌(1P)·우(2P)
+      var pw = sw/2;
+      setBoardView(boards[0], stLeft, stTop, pw, sh, 0);
+      setBoardView(boards[1], stLeft + pw, stTop, pw, sh, 0);
+    } else if(f === 'lr'){
+      // 양옆 마주보기 — 왼쪽(1P)은 +90°(아래가 왼쪽), 오른쪽(2P)은 −90°(아래가 오른쪽)
+      var pw2 = sw/2;
+      setBoardView(boards[0], stLeft, stTop, pw2, sh,  Math.PI/2);
+      setBoardView(boards[1], stLeft + pw2, stTop, pw2, sh, -Math.PI/2);
+    } else {
+      // 위·아래 마주보기 — 위(2P)는 180° 돌려 위에 앉은 사람이 똑바로 본다
+      var ph = sh/2;
+      setBoardView(boards[1], stLeft, stTop, sw, ph, Math.PI);
+      setBoardView(boards[0], stLeft, stTop + ph, sw, ph, 0);
+    }
   }
   ctx.imageSmoothingEnabled = true;
   if(ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
-  syncFlipBtn();
+  syncFaceBtn();
 }
 
 function updateHud(){
@@ -1827,8 +1936,8 @@ function updateGame(bd, dt){
 var ptrs = {};   // pointerId -> 그 손가락이 잡은 보드
 
 function boardAt(clientX, clientY){
-  var r = canvas.getBoundingClientRect();
-  var x = clientX - r.left, y = clientY - r.top;
+  var p = toAppPoint(clientX, clientY);
+  var x = p.x, y = p.y;
   for(var i=0;i<boards.length;i++){
     var v = boards[i].view;
     if(!v || !v.w) continue;
@@ -1837,10 +1946,15 @@ function boardAt(clientX, clientY){
   return null;
 }
 function localWorld(bd, clientX, clientY){
-  var r = canvas.getBoundingClientRect();
-  var dx = (clientX - r.left) - bd.view.cx;
-  var dy = (clientY - r.top) - bd.view.cy;
-  if(bd.view.rot){ dx = -dx; dy = -dy; }   // 180° 돌아간 2P 판
+  var p = toAppPoint(clientX, clientY);
+  var dx = p.x - bd.view.cx;
+  var dy = p.y - bd.view.cy;
+  var r = bd.view.rot || 0;
+  if(r){                         // 판을 돌려 그렸으니 터치도 같은 각도로 되돌린다
+    var c = Math.cos(-r), s = Math.sin(-r);
+    var rx = dx*c - dy*s, ry = dx*s + dy*c;
+    dx = rx; dy = ry;
+  }
   return { x: dx / bd.view.scale + W/2, y: dy / bd.view.scale + H/2 };
 }
 function hitShake(bd, p){
@@ -1909,11 +2023,66 @@ function loadVs(){
 function saveVs(){
   try{ localStorage.setItem(VS_KEY, JSON.stringify({ p1:VS.p1, p2:VS.p2 })); }catch(e){}
 }
+var FACE_KEY = 'suika.face.v1';      // 마주 앉기 배치
+var ROT_KEY  = 'suika.rot.v1';       // 화면 돌리기 각도
+function loadFaceRot(){
+  try{ FACE = localStorage.getItem(FACE_KEY) || ''; }catch(e){ FACE = ''; }
+  if(FACE !== 'tb' && FACE !== 'lr' && FACE !== 'same') FACE = '';
+  try{ ROT = Math.round(Number(localStorage.getItem(ROT_KEY)) || 0); }catch(e){ ROT = 0; }
+  ROT = ((Math.round(ROT/90)*90) % 360 + 360) % 360;
+  applyRot();
+}
+function applyRot(){
+  var h = document.documentElement;
+  h.classList.toggle('pr90',  ROT === 90);
+  h.classList.toggle('pr180', ROT === 180);
+  h.classList.toggle('pr270', ROT === 270);
+}
+var toastT = 0;
+function toast(msg){
+  var el = $('faceToast'); if(!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ el.classList.remove('show'); }, 2100);
+}
+function setRot(v, silent){
+  ROT = ((Math.round((v || 0)/90)*90) % 360 + 360) % 360;
+  try{ localStorage.setItem(ROT_KEY, String(ROT)); }catch(e){}
+  applyRot();
+  resize();
+  if(!silent) toast(ROT === 0 ? '🔄 화면을 원래대로 돌렸어요' : '🔄 화면 ' + ROT + '° — 이대로 똑바로 보이면 그냥 쓰세요');
+  return ROT;
+}
+function setFace(f, silent){
+  FACE = (f === 'tb' || f === 'lr' || f === 'same') ? f : '';
+  try{ localStorage.setItem(FACE_KEY, FACE); }catch(e){}
+  syncFaceBtn();
+  resize();
+  if(!silent) toast('👥 ' + faceLong(layoutFace()));
+  return layoutFace();
+}
+function syncFaceBtn(){
+  var b = $('btnFace');
+  if(b){
+    b.hidden = !BATTLE;
+    var t = $('btnFaceTx');
+    if(t) t.textContent = faceLabel(layoutFace());
+  }
+  var row = $('startFace');
+  if(row){
+    row.hidden = !BATTLE;
+    var f = layoutFace();
+    for(var i=0;i<row.children.length;i++){
+      row.children[i].setAttribute('aria-pressed', row.children[i].getAttribute('data-face') === f ? 'true' : 'false');
+    }
+  }
+  var rs = $('btnRotStart');
+  if(rs){ rs.hidden = !BATTLE; rs.textContent = ROT === 0 ? '🔄 화면이 옆으로 보이면 — 화면 돌리기' : '🔄 화면 ' + ROT + '° 돌려 둠 — 누를 때마다 90°씩'; }
+}
+
 function syncFlipBtn(){
-  var b = $('btnFlip');
-  if(!b) return;
-  b.hidden = !BATTLE || isLandscape();
-  b.setAttribute('aria-pressed', FLIP ? 'true' : 'false');
+  syncFaceBtn();
 }
 function loadMute(){
   try{ Sfx.muted = localStorage.getItem(MUTE_KEY) === '1'; }catch(e){}
@@ -1970,17 +2139,39 @@ $('btnHome').addEventListener('click', function(){
   applyModeChrome();
   $('mStart').classList.add('show');
 });
-$('btnFlip').addEventListener('click', function(){
-  FLIP = !FLIP;
-  $('btnFlip').setAttribute('aria-pressed', FLIP ? 'true' : 'false');
-  resize();
-  Sfx.tone(FLIP ? 520 : 700, .1, 'sine', .1, FLIP ? 700 : 520);
+$('btnFace').addEventListener('click', function(){
+  var order = ['tb', 'lr', 'same'];
+  var cur = layoutFace();
+  var nx = order[(order.indexOf(cur) + 1) % order.length];
+  Sfx.resume();
+  setFace(nx);
+  Sfx.tone(nx === 'lr' ? 700 : (nx === 'same' ? 620 : 520), .1, 'sine', .1, 900);
+});
+$('btnRot').addEventListener('click', function(){
+  Sfx.resume();
+  setRot((ROT + 90) % 360);
+  Sfx.tone(560, .09, 'sine', .09, 760);
+});
+$('btnRotStart').addEventListener('click', function(){
+  Sfx.resume();
+  setRot((ROT + 90) % 360);
+});
+$('startFace').addEventListener('click', function(e){
+  var t = e.target;
+  for(var i=0;i<this.children.length;i++){ if(this.children[i].contains(t)){ t = this.children[i]; break; } }
+  var v = t && t.getAttribute && t.getAttribute('data-face');
+  if(!v) return;
+  Sfx.resume();
+  setFace(v);
 });
 $('btnAtk').addEventListener('click', function(){
   ATK_ON = !ATK_ON;
   $('btnAtk').setAttribute('aria-pressed', ATK_ON ? 'true' : 'false');
   Sfx.tone(ATK_ON ? 720 : 380, .1, 'square', .08, ATK_ON ? 900 : 240);
 });
+$('btnRotL').addEventListener('click', function(){ setRot((ROT + 270) % 360); });
+$('btnRotR').addEventListener('click', function(){ setRot((ROT + 90) % 360); });
+$('btnFaceAuto').addEventListener('click', function(){ $('mMenu').classList.remove('show'); setFace(''); });
 $('btnAuto').addEventListener('click', function(){
   Sfx.resume();
   S.auto = !S.auto;
@@ -2088,7 +2279,7 @@ function applyModeChrome(){
   var p1e = $('stVsP1'), p2e = $('stVsP2');
   if(p1e) p1e.textContent = VS.p1;
   if(p2e) p2e.textContent = VS.p2;
-  syncFlipBtn();
+  syncFaceBtn();
   syncScores();
 }
 
@@ -2247,6 +2438,7 @@ function boot(){
   BATTLE = (bm === null) ? (sb === '1') : bm;
   try{ localStorage.setItem(MODE_KEY, MODE); }catch(e){}
   loadMute();
+  loadFaceRot();
   loadVs();
   buildBg();
   makeEvoBar();
@@ -2290,13 +2482,28 @@ window.__suika = {
   },
   boardState: function(i){ return boards[i] ? boards[i].state : null; },
   boardCount: function(i){ return boards[i] ? boards[i].bodies.length : 0; },
+  boardBodies: function(i){
+    var bd = boards[i]; if(!bd) return [];
+    var out = [];
+    for(var k=0;k<bd.bodies.length;k++){
+      var b = bd.bodies[k];
+      out.push({ id:b.id, x:+b.position.x.toFixed(1), y:+b.position.y.toFixed(1), tier:(b.game && b.game.tier) || 0 });
+    }
+    return out;
+  },
   panelPoint: function(i, wx, wy){
     var bd = boards[i]; if(!bd) return null;
     var v = bd.view, dx = (wx - W/2)*v.scale, dy = (wy - H/2)*v.scale;
-    if(v.rot){ dx = -dx; dy = -dy; }
-    var r = canvas.getBoundingClientRect();
-    return { x: v.cx + dx + r.left, y: v.cy + dy + r.top };
+    var r = v.rot || 0;
+    if(r){ var c = Math.cos(r), s = Math.sin(r); var rx = dx*c - dy*s, ry = dx*s + dy*c; dx = rx; dy = ry; }
+    return toClient(v.cx + dx, v.cy + dy);
   },
+  face: function(v){ return (v === undefined) ? layoutFace() : setFace(v); },
+  setFace: function(v){ return setFace(v, true); },
+  faceAuto: function(){ return setFace('', true); },
+  rot: function(v){ return (v === undefined) ? ROT : setRot(v, true); },
+  setRot: function(v){ return setRot(v, true); },
+  layout: function(){ return { face:layoutFace(), rot:ROT, landscape:appLandscape(), cw:VIEW.cw, ch:VIEW.ch }; },
   setBattle: function(on){
     BATTLE = !!on;
     try{ localStorage.setItem(PLAY_KEY, BATTLE ? '1' : '0'); }catch(e){}
@@ -2304,9 +2511,9 @@ window.__suika = {
     return BATTLE;
   },
   flip: function(on){
-    FLIP = (on === undefined) ? !FLIP : !!on;
-    $('btnFlip').setAttribute('aria-pressed', FLIP ? 'true' : 'false');
-    resize(); return FLIP;
+    var cur = (layoutFace() === 'tb');
+    var nx = (on === undefined) ? !cur : !!on;
+    return setFace(nx ? 'tb' : 'lr', true);
   },
   dropB: function(i, x){ var bd = boards[i]; if(!bd) return null; focus(bd); drop(bd, x); return bd.state.current; },
   spawnB: function(i, tier, x, y){ var bd = boards[i]; if(!bd) return null; focus(bd); return createFruit(tier, x, y, {pop:false}).id; },
