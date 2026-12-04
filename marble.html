@@ -106,6 +106,25 @@ h1 em{font-style:normal;color:#D97706}
 .selchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;min-height:0}
 .selchips .sc{font-size:12px;font-weight:900;padding:5px 9px;border-radius:999px;background:#fff;box-shadow:0 0 0 1.5px var(--line) inset}
 
+/* ---------------- 모드 탭 (한 기기 / 온라인) ---------------- */
+.modetabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 2px;background:rgba(255,255,255,.6);padding:5px;border-radius:16px;box-shadow:0 0 0 1.5px #EFE3CE inset}
+.mtab{padding:10px 5px;border-radius:12px;font-size:12.5px;font-weight:900;color:var(--ink2);line-height:1.25}
+.mtab.on{background:#fff;color:#B45309;box-shadow:0 3px 10px rgba(120,90,30,.14),0 0 0 1.5px #F5B301 inset}
+.onbox{margin-top:4px}
+.onname,.oncode{width:100%;margin-top:9px;padding:13px 14px;border-radius:14px;border:0;background:#fff;
+  box-shadow:0 0 0 1.5px var(--line) inset;font:inherit;font-weight:800;font-size:15px;color:var(--ink);text-align:center}
+.onname:focus,.oncode:focus{outline:none;box-shadow:0 0 0 2.5px #F5B301 inset}
+.oncode{letter-spacing:.32em;font-size:21px;font-weight:900;padding-left:calc(14px + .32em)}
+.onjoin{display:grid;grid-template-columns:1fr auto;gap:7px;margin-top:8px;align-items:end}
+.onjoin .ghost{margin-top:0;white-space:nowrap;padding:13px 15px}
+.lobby-code{margin:16px 0 4px;font-size:13.5px;font-weight:900;color:var(--ink2)}
+.lobby-code b{display:inline-block;margin-left:7px;padding:3px 13px;border-radius:12px;background:#FFF3DF;color:#B45309;font-size:27px;letter-spacing:.16em;vertical-align:middle}
+.lobby-players{display:flex;flex-direction:column;gap:7px;margin:13px 0}
+.lobby-p{display:flex;align-items:center;gap:9px;padding:10px 13px;border-radius:14px;background:#fff;box-shadow:0 0 0 1.5px var(--line) inset;font-weight:900;font-size:15px}
+.lobby-p .dot{margin-left:auto;width:9px;height:9px;border-radius:50%;background:#2ECC71;box-shadow:0 0 0 3px rgba(46,204,113,.18)}
+.lobby-p .me{font-size:11px;color:#B45309;background:#FFF3DF;padding:2px 7px;border-radius:999px}
+.onbadge{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:900;color:#12603F;background:#DFF7EC;padding:6px 8px;border-radius:10px;white-space:nowrap}
+
 /* ---------------- 게임 화면 ---------------- */
 #game{padding:calc(8px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
 .topbar{display:flex;align-items:center;gap:7px;padding:2px 2px 7px}
@@ -330,12 +349,41 @@ h1 em{font-style:normal;color:#D97706}
     <h1>채씨네 <em>부루마블</em></h1>
     <p class="sub">세계여행 보드게임 · 2~4명 함께 🗺️</p>
 
-    <div class="pickhead">누가 함께 놀까요?</div>
-    <div class="chars" id="charPick"></div>
-    <div class="selchips" id="selChips"></div>
-    <p class="hint" id="pickHint">2명 이상 골라 주세요 (AI 봇도 함께 놀 수 있어요)</p>
+    <div class="modetabs" id="modeTabs">
+      <button class="mtab on" type="button" data-mode="local">📱 한 기기로 같이하기</button>
+      <button class="mtab" type="button" data-mode="online">🌐 각자 기기로 온라인 대결</button>
+    </div>
 
-    <button class="big-go" id="startBtn" disabled>🎮 게임 시작!</button>
+    <div id="localPane">
+      <div class="pickhead">누가 함께 놀까요?</div>
+      <div class="chars" id="charPick"></div>
+      <div class="selchips" id="selChips"></div>
+      <p class="hint" id="pickHint">2명 이상 골라 주세요 (AI 봇도 함께 놀 수 있어요)</p>
+
+      <button class="big-go" id="startBtn" disabled>🎮 게임 시작!</button>
+    </div>
+
+    <div id="onlinePane" class="onbox" hidden>
+      <div class="pickhead">내 캐릭터를 골라 주세요</div>
+      <div class="chars" id="onCharPick"></div>
+      <input class="onname" id="onName" maxlength="6" placeholder="내 이름 (예: 윤진)" autocomplete="off">
+      <button class="big-go" id="onCreate" type="button">🏠 새 방 만들기</button>
+      <div class="onjoin">
+        <input class="oncode" id="onCode" maxlength="4" inputmode="numeric" placeholder="코드" autocomplete="off">
+        <button class="ghost" id="onJoin" type="button">🔑 들어가기</button>
+      </div>
+      <button class="ghost" id="onFamily" type="button">🚪 채씨네 가족방 (7660)</button>
+      <p class="hint" id="onMsg">각자 자기 기기에서 접속해요 · 인터넷만 있으면 OK</p>
+    </div>
+
+    <div id="lobby" class="onbox" hidden>
+      <div class="lobby-code">🌐 방 코드<b id="lobbyCode">----</b></div>
+      <div class="lobby-players" id="lobbyPlayers"></div>
+      <button class="big-go" id="lobbyStart" type="button" disabled>🎮 게임 시작!</button>
+      <button class="ghost" id="lobbyLeave" type="button">나가기</button>
+      <p class="hint" id="lobbyMsg"></p>
+    </div>
+
     <div class="records" id="records"></div>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
       <button class="ghost" id="rulesBtn" type="button">📜 게임 규칙</button>
@@ -349,6 +397,7 @@ h1 em{font-style:normal;color:#D97706}
   <div class="topbar">
     <button class="tb" id="menuBtn" aria-label="메뉴">☰</button>
     <div class="turnchip"><span class="em" id="turnEm">🦊</span><span id="turnName">윤진</span><span class="mn" id="turnMoney">150만</span></div>
+    <div class="onbadge" id="roomChip" hidden>🌐 ----</div>
     <div class="roundchip" id="roundChip">1바퀴</div>
     <button class="tb" id="soundBtn" aria-label="소리">🔊</button>
   </div>
@@ -725,8 +774,10 @@ function updateHUD(){
       : '<span class="none">아직 가진 땅이 없어요 — 도시를 사 보세요! 🏠</span>';
   }
   var r = $('rollBtn');
-  r.disabled = (G.phase !== 'roll' || G.busy || G.over || (p && p.ai));
-  r.textContent = p && p.jail ? '🎲 더블 노려 탈출!' : '🎲 주사위 굴리기';
+  if(!ON.on){
+    r.disabled = (G.phase !== 'roll' || G.busy || G.over || (p && p.ai));
+    r.textContent = p && p.jail ? '🎲 더블 노려 탈출!' : '🎲 주사위 굴리기';
+  }
 }
 function updateAll(){ updateHUD(); paintTiles(); }
 function say(msg){
@@ -1347,6 +1398,16 @@ function showRules(){
   $('ovCard').appendChild(acts);
 }
 function showMenu(){
+  if(ON.on){
+    openModal('<div class="big">🌐</div><h2>온라인 대결 중</h2><p>방 코드 ' + ON.code + ' · ' +
+      ((ON.state && ON.state.players) ? ON.state.players.length : 0) + '명 · ' + G.round + '바퀴째</p>');
+    var oacts = document.createElement('div'); oacts.className = 'acts';
+    oacts.appendChild(modalBtn('▶ 계속 놀기', 'primary', closeModal));
+    oacts.appendChild(modalBtn('📜 규칙 보기', 'ghost2', function(){ closeModal(); showRules(); }));
+    oacts.appendChild(modalBtn('🚪 방 나가기', 'ghost2', function(){ closeModal(); leaveOnline(); }));
+    $('ovCard').appendChild(oacts);
+    return;
+  }
   if(G.over) return;
   openModal('<div class="big">☰</div><h2>잠깐 쉬어갈까요?</h2><p>' + G.round + '바퀴째 진행 중이에요.</p>');
   var acts = document.createElement('div'); acts.className = 'acts';
@@ -1359,6 +1420,13 @@ function showMenu(){
 
 /* 타일 탭: 우주여행 선택 / 정보 보기 */
 function tileTap(i){
+  if(ON.on && ON.pick){
+    if(TILES[i] && TILES[i].t === 'city'){
+      onlinePickStop();
+      sendAction({ t: 'universe', tile: i });
+    }
+    return;
+  }
   if(G.pickMode){ chooseUniverseTile(i); return; }
   var t = TILES[i];
   if(t.t === 'city'){
@@ -1374,7 +1442,11 @@ function tileTap(i){
    ============================================================ */
 $('startBtn').addEventListener('click', function(){ ac(); startGame(); });
 $('rulesBtn').addEventListener('click', function(){ ac(); showRules(); });
-$('rollBtn').addEventListener('click', function(){ ac(); rollDice(); });
+$('rollBtn').addEventListener('click', function(){
+  ac();
+  if(ON.on){ sendAction({ t: 'roll', by: ON.seat }); return; }
+  rollDice();
+});
 $('menuBtn').addEventListener('click', showMenu);
 $('pickCancel').addEventListener('click', function(){
   var f = G.pickCancel; G.pickCancel = null;
@@ -1410,6 +1482,897 @@ function showProps(){
 }
 $('ov').addEventListener('click', function(e){ if(e.target === $('ov') && G.over){ /* 결과창은 닫지 않음 */ } });
 
+/* ============================================================
+   16. 🌐 각자 기기로 온라인 대결 (Firebase Realtime Database)
+   · 방장(host)이 규칙·주사위·돈을 계산해 state에 올리고,
+     들어온 사람(guest)은 자기 차례 입력만 보낸다.
+   · 인터넷이 없거나 Firebase가 안 열리면 이 모듈만 조용히 쉬고,
+     한 기기 2인용(위쪽 코드)은 예전 그대로 100% 동작한다.
+   ============================================================ */
+var FB_BASE = 'https://pokemon-quest-lim-default-rtdb.asia-southeast1.firebasedatabase.app';
+var FB_ROOT = 'family-lim-7660/onlineRooms/marble';
+var FAMILY_CODE = '7660';
+
+var ON = {
+  on: false, role: '', code: '', cid: '', seat: -1, char: 'mom', name: '',
+  db: null, state: null, started: false, members: [], pick: false,
+  promptKey: '', promptOpen: false, animSeq: 0, hb: null, leaving: false,
+  overShown: false, lastSeq: 0
+};
+
+function onNewCid(){
+  return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function fbReady(){
+  if(ON.db) return true;
+  if(!window.firebase || !firebase.initializeApp) return false;
+  try{
+    var cfg = {
+      apiKey: 'AIzaSyCy_TrcTcwRusSeQH4x3yrGv1bwzi7wBhI',
+      authDomain: 'pokemon-quest-lim.firebaseapp.com',
+      databaseURL: FB_BASE,
+      projectId: 'pokemon-quest-lim',
+      storageBucket: 'pokemon-quest-lim.firebasestorage.app',
+      messagingSenderId: '186869020161',
+      appId: '1:186869020161:web:e3edcca0d1d2675d89f200'
+    };
+    var app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(cfg);
+    ON.db = firebase.database(app);
+  }catch(e){ ON.db = null; }
+  return !!ON.db;
+}
+function roomRef(p){ return ON.db.ref(FB_ROOT + '/' + ON.code + (p ? '/' + p : '')); }
+function roomRefCode(code, p){ return ON.db.ref(FB_ROOT + '/' + code + (p ? '/' + p : '')); }
+
+/* ============================================================
+   16-1. 규칙 엔진 (방장만 돌린다 · state를 그대로 주고받는다)
+   ============================================================ */
+var MAX_ROUND_ON = 40;
+
+function makePlayer(m, i){
+  var c = CHARS[m.char] || CHARS.mom;
+  return { idx: i, cid: m.cid, key: m.char, name: m.name || c.name, emoji: c.emoji, color: c.color,
+    money: START_MONEY, pos: 0, jail: 0, alive: true, items: { escape: 0, discount: 0, freeToll: 0 } };
+}
+function makeState(members){
+  return { v: 1, seq: 1, phase: 'lobby', turn: 0, round: 1, dice: [1, 1], doubles: 0,
+    over: false, winner: -1, how: 'rich',
+    players: (members || []).map(makePlayer),
+    tiles: TILES.map(function(){ return { o: -1, l: 0 }; }),
+    log: [], prompt: null, last: null, msg: '' };
+}
+function oLog(S, msg){
+  S.log.unshift(msg);
+  if(S.log.length > 14) S.log.length = 14;
+  S.msg = msg;
+}
+function sToll(S, i){
+  var t = S.tiles[i];
+  if(!t || t.o < 0) return 0;
+  var mult = [1, 2, 4, 7][clamp(t.l || 0, 0, 3)];
+  return Math.max(1, Math.round(TILES[i].p * 0.15 * mult));
+}
+function sNet(S, p){
+  var n = p.money;
+  S.tiles.forEach(function(t, i){ if(t.o === p.idx) n += TILES[i].p + (t.l || 0) * Math.round(TILES[i].p * 0.5); });
+  return n;
+}
+function oMove(S, p, steps){
+  for(var n = 0; n < steps; n++){
+    p.pos = (p.pos + 1) % TILES.length;
+    if(S.last && S.last.by === p.idx && S.last.path) S.last.path.push(p.pos);
+    if(p.pos === 0){
+      p.money += SALARY;
+      oLog(S, '💰 ' + p.name + ' 출발점 통과! 월급 +' + SALARY + '만원');
+    }
+  }
+}
+function oNext(S){
+  var guard = 0;
+  do{
+    S.turn = (S.turn + 1) % S.players.length;
+    if(S.turn === 0){
+      S.round++;
+      if(S.round > MAX_ROUND_ON) return oEndRiches(S);
+    }
+    guard++;
+  }while(!S.players[S.turn].alive && guard < 12);
+  S.phase = 'roll';
+  return S;
+}
+function oEndTurn(S, again){
+  if(S.over) return S;
+  S.prompt = null; S.pendingAgain = false; S.phase = 'roll';
+  if(again && S.players[S.turn] && S.players[S.turn].alive) return S;
+  return oNext(S);
+}
+function oEndGame(S, winner, how){
+  S.over = true; S.phase = 'over'; S.winner = (winner == null ? -1 : winner); S.how = how || 'rich';
+  S.prompt = null; S.pendingAgain = false;
+  oLog(S, '🏆 ' + (winner >= 0 && S.players[winner] ? S.players[winner].name : '') + ' 우승!');
+  return S;
+}
+function oEndRiches(S){
+  var best = -1, bv = -1e9;
+  S.players.forEach(function(p){ if(p.alive){ var v = sNet(S, p); if(v > bv){ bv = v; best = p.idx; } } });
+  return oEndGame(S, best, 'rich');
+}
+function oBankrupt(S, p, creditor){
+  if(!p.alive) return;
+  p.alive = false; p.money = 0;
+  S.tiles.forEach(function(t){ if(t.o === p.idx){ t.o = -1; t.l = 0; } });
+  oLog(S, '💥 ' + p.name + ' 파산! 땅은 다시 시장에 나와요.');
+  var alive = S.players.filter(function(q){ return q.alive; });
+  if(alive.length <= 1) oEndGame(S, alive[0] ? alive[0].idx : -1, 'last');
+}
+function oKeyEffect(S, p, ki){
+  var got = 0, paid = 0;
+  switch(ki){
+    case 0: p.money += 20; return '+20만원';
+    case 1:
+      S.players.forEach(function(q){ if(q !== p && q.alive && q.money >= 10){ q.money -= 10; got += 10; } });
+      p.money += got; return '+' + got + '만원';
+    case 3: p.items.escape++; return '탈출권 +1';
+    case 4: p.money -= 20; return '-20만원';
+    case 5: p.money -= 10; return '-10만원';
+    case 6: p.money += 30; return '+30만원';
+    case 7: p.items.discount++; return '할인권 +1';
+    case 10: p.items.freeToll++; return '면제권 +1';
+    case 11:
+      S.players.forEach(function(q){ if(q !== p && q.alive && q.money >= 5){ q.money -= 5; got += 5; } });
+      p.money += got; return '+' + got + '만원';
+    case 12: p.money += 30; return '+30만원';
+    case 13:
+      S.players.forEach(function(q){ if(q !== p && q.alive){ q.money += 5; paid += 5; } });
+      p.money -= paid; return '-' + paid + '만원';
+  }
+  return '';
+}
+function oKey(S, p, again){
+  var ki = ri(0, KEYS.length - 1), k = KEYS[ki];
+  S.prompt = { k: 'key', by: p.idx, card: ki, res: '', travel: false };
+  S.pendingAgain = !!again; S.phase = 'prompt';
+  if(k.special === 'travel'){ S.prompt.travel = true; S.prompt.res = '도시를 골라 순간이동!'; return S; }
+  if(k.special === 'back3'){ p.pos = (p.pos - 3 + TILES.length) % TILES.length; S.prompt.res = '3칸 뒤로'; return S; }
+  if(k.special === 'jail'){ p.jail = 3; S.prompt.res = '무인도 이동'; return S; }
+  S.prompt.res = oKeyEffect(S, p, ki);
+  oLog(S, '🔑 ' + p.name + ' 황금열쇠 · ' + k.title + ' → ' + S.prompt.res);
+  return S;
+}
+function oCity(S, p, i, again){
+  var t = TILES[i], ts = S.tiles[i];
+  if(ts.o < 0){
+    if(p.money < t.p){ oLog(S, '💸 ' + t.n + '은(는) ' + t.p + '만원! 돈이 모자라 그냥 지나가요.'); return oEndTurn(S, again); }
+    S.prompt = { k: 'buy', by: p.idx, tile: i };
+    S.pendingAgain = !!again; S.phase = 'prompt';
+    return S;
+  }
+  if(ts.o === p.idx){
+    if((ts.l || 0) >= 3){ oLog(S, '🏨 ' + t.n + '은(는) 내 호텔! 여기서 쉬어갈게요.'); return oEndTurn(S, again); }
+    S.prompt = { k: 'build', by: p.idx, tile: i };
+    S.pendingAgain = !!again; S.phase = 'prompt';
+    return S;
+  }
+  var owner = S.players[ts.o];
+  if(p.items.freeToll > 0){
+    p.items.freeToll--;
+    oLog(S, '🍀 ' + p.name + ' 통행료 면제권 사용! ' + t.n + ' 통행료를 내지 않아요.');
+    return oEndTurn(S, again);
+  }
+  var toll = sToll(S, i);
+  p.money -= toll; owner.money += toll;
+  oLog(S, '💸 ' + p.name + ' → ' + owner.name + ' 통행료 ' + toll + '만원 (' + t.n + ')');
+  if(p.money < 0) oBankrupt(S, p, owner);
+  if(S.over) return S;
+  return oEndTurn(S, again);
+}
+function oLand(S, p, again){
+  var i = p.pos, t = TILES[i];
+  if(t.t === 'start'){ p.money += SALARY; oLog(S, '🚩 출발점! 월급 +' + SALARY + '만원 💰'); return oEndTurn(S, again); }
+  if(t.t === 'key') return oKey(S, p, again);
+  if(t.t === 'island'){ p.jail = 3; oLog(S, '🏝️ ' + p.name + ' 무인도에 갇혔어요! 3턴 동안 쉬어요.'); return oEndTurn(S, again); }
+  if(t.t === 'space'){
+    oLog(S, '🚀 우주여행! 원하는 도시로 순간이동!');
+    S.prompt = { k: 'universe', by: p.idx };
+    S.pendingAgain = !!again; S.phase = 'prompt';
+    return S;
+  }
+  if(t.t === 'event'){ p.money += (t.bonus || 0); oLog(S, '🎉 ' + t.n + '! +' + (t.bonus || 0) + '만원'); return oEndTurn(S, again); }
+  if(t.t === 'city') return oCity(S, p, i, again);
+  return oEndTurn(S, again);
+}
+function oRoll(S, p, a, b){
+  var dbl = (a === b), sum = a + b;
+  S.last.dbl = dbl; S.last.sum = sum;
+  if(p.jail > 0){
+    if(dbl){
+      p.jail = 0;
+      oLog(S, '🎉 더블! ' + p.name + ' 무인도 탈출!');
+      oMove(S, p, sum);
+      return oLand(S, p, false);
+    }
+    p.jail--;
+    if(p.items.escape > 0){
+      S.prompt = { k: 'escape', by: p.idx }; S.pendingAgain = false; S.phase = 'prompt';
+      return S;
+    }
+    oLog(S, '🏝️ ' + p.name + ' 아직 무인도… (' + p.jail + '턴 남음)');
+    return oEndTurn(S, false);
+  }
+  if(dbl) S.doubles = (S.doubles || 0) + 1; else S.doubles = 0;
+  if(S.doubles >= 3){
+    oLog(S, '😵 더블 3번! ' + p.name + '은(는) 무인도로 끌려가요!');
+    p.jail = 3;
+    return oEndTurn(S, false);
+  }
+  oLog(S, '🎲 ' + a + ' + ' + b + ' = ' + sum + (dbl ? ' · 더블! 한 번 더!' : ''));
+  oMove(S, p, sum);
+  return oLand(S, p, dbl);
+}
+
+/* 방장이 손님 입력을 처리한다. 받아들일 수 없는 입력은 무시. */
+function engineAct(S, a){
+  if(!S || !a || S.over || S.phase === 'lobby') return S;
+  if(a.t === 'roll'){
+    if(S.phase !== 'roll' || a.by !== S.turn) return S;
+    var pl = S.players[a.by];
+    if(!pl || !pl.alive) return S;
+    S.seq++;
+    var d = (a.d && a.d.length === 2) ? a.d : [ri(1, 6), ri(1, 6)];
+    S.dice = [d[0] | 0, d[1] | 0];
+    S.last = { k: 'roll', by: a.by, d: S.dice.slice(), from: pl.pos, path: [], at: S.seq };
+    return oRoll(S, pl, S.dice[0], S.dice[1]);
+  }
+  var pr = S.prompt;
+  if(!pr || pr.by !== a.by) return S;
+  var p = S.players[pr.by];
+  var again = !!S.pendingAgain;
+  S.seq++;
+  S.prompt = null; S.pendingAgain = false;
+
+  if(pr.k === 'buy'){
+    if(a.t === 'buy'){
+      var ts = S.tiles[pr.tile], t = TILES[pr.tile];
+      if(ts.o < 0 && p.money >= t.p){
+        ts.o = p.idx; ts.l = 0; p.money -= t.p;
+        oLog(S, '🏠 ' + p.name + '이(가) ' + t.n + '을 샀어요! (-' + t.p + '만원)');
+      }
+    }else{
+      oLog(S, '👣 ' + p.name + ' ' + TILES[pr.tile].n + '을 그냥 지나가요.');
+    }
+    return oEndTurn(S, again);
+  }
+  if(pr.k === 'build'){
+    var tb = S.tiles[pr.tile], t2 = TILES[pr.tile], cost = Math.round(t2.p * 0.5);
+    if(a.t === 'build' && tb.o === p.idx && (tb.l || 0) < 3){
+      if(p.items.discount > 0) p.items.discount--;
+      else if(p.money >= cost) p.money -= cost;
+      tb.l = (tb.l || 0) + 1;
+      oLog(S, '🎉 ' + p.name + '이(가) ' + t2.n + '에 ' + levelName(tb.l) + '을 지었어요! 통행료 ' + sToll(S, pr.tile) + '만원');
+    }else{
+      oLog(S, '👣 ' + p.name + ' ' + t2.n + '에 그냥 머물러요.');
+    }
+    return oEndTurn(S, again);
+  }
+  if(pr.k === 'key'){
+    if(pr.travel){
+      S.prompt = { k: 'universe', by: pr.by };
+      S.pendingAgain = again; S.phase = 'prompt';
+      return S;
+    }
+    if(p.money < 0) oBankrupt(S, p, null);
+    if(S.over) return S;
+    return oEndTurn(S, again);
+  }
+  if(pr.k === 'universe'){
+    var ti = a.tile;
+    if(typeof ti !== 'number' || !TILES[ti] || TILES[ti].t !== 'city'){
+      S.prompt = pr; S.pendingAgain = again; S.phase = 'prompt';
+      return S;
+    }
+    p.pos = ti;
+    S.last = { k: 'jump', by: p.idx, to: ti, path: [], at: S.seq };
+    oLog(S, '🚀 ' + p.name + ' 우주여행 → ' + TILES[ti].n);
+    return oLand(S, p, again);
+  }
+  if(pr.k === 'escape'){
+    if(a.t === 'escape'){
+      p.items.escape--; p.jail = 0;
+      oLog(S, '🔑 ' + p.name + ' 탈출권으로 무인도를 떠나요!');
+      S.last = { k: 'jump', by: p.idx, to: p.pos, path: [], at: S.seq };
+      oMove(S, p, ri(1, 6) + ri(1, 6));
+      return oLand(S, p, false);
+    }
+    return oEndTurn(S, false);
+  }
+  return S;
+}
+
+/* ============================================================
+   16-2. 방 만들기 · 들어가기
+   ============================================================ */
+function onMsg(msg){ var el = $('onMsg'); if(el) el.textContent = msg; }
+
+function startOnlineCreate(){
+  ON.char = ON.char || 'mom';
+  ON.name = (($('onName') && $('onName').value) || '').trim() || CHARS[ON.char].name;
+  if(!ON.cid) ON.cid = onNewCid();
+  if(!fbReady()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  onMsg('방을 만드는 중…');
+  var attempt = function(n){
+    var code = String(ri(1000, 9999));
+    roomRefCode(code, 'meta').once('value').then(function(snap){
+      var m = snap.val();
+      var live = m && !m.closed && (Date.now() - (m.ts || 0) < 40 * 60 * 1000);
+      if(live){ if(n < 8) attempt(n + 1); else onMsg('방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요'); return; }
+      hostCreate(code);
+    }).catch(function(){ onMsg('인터넷 연결을 확인해 주세요'); });
+  };
+  attempt(0);
+}
+
+function hostCreate(code){
+  ON.on = true; ON.role = 'host'; ON.code = code; ON.seat = 0;
+  var base = roomRefCode(code);
+  base.remove().then(function(){
+    ON.members = [{ cid: ON.cid, name: ON.name, char: ON.char }];
+    ON.state = makeState(ON.members);
+    ON.lastSeq = 0; ON.overShown = false; ON.started = false;
+    base.child('meta').set({ v: 1, game: 'marble', hostCid: ON.cid, ts: Date.now(), closed: false });
+    base.child('presence/' + ON.cid).set(Date.now());
+    base.child('state').set(ON.state);
+
+    base.child('joiners').on('child_added', function(snap){
+      var j = snap.val();
+      if(!j || !j.cid) return;
+      if(ON.members.some(function(m){ return m.cid === j.cid; })) return;
+      if(ON.started){ base.child('reject/' + snap.key).set('이미 게임이 시작됐어요. 새 방을 만들어 주세요.'); return; }
+      if(ON.members.length >= 4){ base.child('reject/' + snap.key).set('4명까지만 함께 놀 수 있어요.'); return; }
+      ON.members.push({ cid: j.cid, name: j.name || '친구', char: j.char || 'yunjin' });
+      statePlayers();
+      renderLobby();
+      toast('👋 ' + (j.name || '친구') + ' 들어왔어요!');
+    });
+    base.child('joiners').on('child_removed', function(snap){
+      var j = snap.val();
+      if(!j || !j.cid) return;
+      ON.members = ON.members.filter(function(m){ return m.cid !== j.cid; });
+      if(!ON.started){ stateLobbyPlayers(); renderLobby(); }
+    });
+    base.child('inbox').on('child_added', function(snap){
+      var a = snap.val();
+      snap.ref.remove();
+      if(!a || !ON.state) return;
+      engineAct(ON.state, a);
+      publish();
+      onState(ON.state);
+    });
+    startHeartbeat();
+    showLobby();
+    toast('🌐 방 ' + code + ' 를 만들었어요');
+  }).catch(function(){ onMsg('인터넷 연결을 확인해 주세요'); });
+}
+
+function stateLobbyPlayers(){
+  ON.state.players = ON.members.map(makePlayer);
+  ON.state.seq++;
+  publish();
+  onState(ON.state);
+}
+var statePlayers = stateLobbyPlayers;
+
+function joinFail(msg){
+  onMsg(msg);
+  ON.on = false; ON.role = ''; ON.code = '';
+  $('lobby').hidden = true; $('onlinePane').hidden = false;
+}
+
+function startOnlineJoin(code){
+  ON.char = ON.char || 'mom';
+  ON.name = (($('onName') && $('onName').value) || '').trim() || CHARS[ON.char].name;
+  if(!ON.cid) ON.cid = onNewCid();
+  if(!code || !/^\d{4}$/.test(code)){ onMsg('방 코드 4자리를 넣어 주세요'); return; }
+  if(!fbReady()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  onMsg('방을 찾는 중…');
+  var base = roomRefCode(code);
+  base.child('meta').once('value').then(function(snap){
+    var m = snap.val();
+    if(!m || m.closed || !m.hostCid){ joinFail('그 방을 찾을 수 없어요. 코드를 다시 확인해 주세요'); return; }
+    base.child('state').once('value').then(function(ss){
+      var S = ss.val();
+      if(S && S.phase && S.phase !== 'lobby'){ joinFail('이미 게임이 시작됐어요. 새 방을 만들어 주세요'); return; }
+      if(S && S.players && S.players.length >= 4){ joinFail('이 방은 4명이 다 찼어요'); return; }
+      ON.on = true; ON.role = 'guest'; ON.code = code; ON.seat = -1;
+      ON.lastSeq = 0; ON.overShown = false; ON.started = false;
+      base.child('joiners/' + ON.cid).set({ cid: ON.cid, name: ON.name, char: ON.char, ts: Date.now() });
+      base.child('presence/' + ON.cid).set(Date.now());
+      base.child('state').on('value', function(s2){ var st = s2.val(); if(st) onState(st); });
+      base.child('reject/' + ON.cid).on('value', function(s3){ var v = s3.val(); if(v){ s3.ref.remove(); joinFail(v); } });
+      base.child('meta').on('value', function(s4){
+        var mm = s4.val();
+        if(mm && mm.closed && !ON.leaving && ON.on){ toast('방장이 방을 닫았어요'); leaveOnline(true); }
+      });
+      startHeartbeat();
+      showLobby();
+    }).catch(function(){ joinFail('인터넷 연결을 확인해 주세요'); });
+  }).catch(function(){ onMsg('인터넷 연결을 확인해 주세요'); });
+}
+
+function startFamilyRoom(){
+  ON.char = ON.char || 'mom';
+  ON.name = (($('onName') && $('onName').value) || '').trim() || CHARS[ON.char].name;
+  if(!ON.cid) ON.cid = onNewCid();
+  if(!fbReady()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  var base = roomRefCode(FAMILY_CODE);
+  base.child('meta').once('value').then(function(snap){
+    var m = snap.val();
+    if(m && !m.closed){
+      base.child('state').once('value').then(function(ss){
+        var S = ss.val();
+        if(S && S.phase && S.phase !== 'lobby'){ startOnlineCreate(); return; }
+        startOnlineJoin(FAMILY_CODE);
+      });
+      return;
+    }
+    ON.on = true; ON.role = 'host'; ON.code = FAMILY_CODE; ON.seat = 0;
+    hostCreate(FAMILY_CODE);
+  }).catch(function(){ onMsg('인터넷 연결을 확인해 주세요'); });
+}
+
+/* ============================================================
+   16-3. 방 상태 받기 · 화면에 반영
+   ============================================================ */
+function findSeat(S){
+  (S.players || []).forEach(function(p, i){ if(p.cid === ON.cid) ON.seat = i; });
+  return ON.seat;
+}
+
+function onState(S){
+  var prev = ON.state;
+  ON.state = S;
+  if(S.phase === 'lobby'){
+    ON.members = (S.players || []).map(function(p){ return { cid: p.cid, name: p.name, char: p.key }; });
+    findSeat(S);
+    renderLobby();
+    if($('lobby').hidden && !ON.started) showLobby();
+    return;
+  }
+  if(ON.seat < 0) findSeat(S);
+  if(ON.seat < 0) return;
+  if(!ON.started) enterGame();
+  var changed = (prev === null) || (S.seq !== prev.seq) || (S.phase !== prev.phase);
+  applyState(S);
+  onlineHud();
+  var moving = changed ? animPlay(S, prev) : false;
+  if(!moving) onlinePrompt(S);
+  onlineOver(S);
+  ON.lastSeq = S.seq;
+}
+
+function applyState(S){
+  (S.tiles || []).forEach(function(t, i){
+    if(!TILES[i]) return;
+    TILES[i].owner = (t.o == null || t.o < 0) ? null : t.o;
+    TILES[i].level = t.l || 0;
+  });
+  G.players = (S.players || []).map(function(p, i){
+    return { idx: i, key: p.key, name: p.name, emoji: p.emoji, color: p.color, ai: false,
+      money: p.money, pos: p.pos, jail: p.jail, alive: p.alive !== false,
+      items: p.items || { escape: 0, discount: 0, freeToll: 0 } };
+  });
+  G.turn = S.turn || 0;
+  G.round = S.round || 1;
+  G.over = !!S.over;
+  G.phase = S.over ? 'over' : (S.phase === 'prompt' ? 'prompt' : 'roll');
+  G.busy = false;
+  G.players.forEach(function(p){ p.ai = false; });
+  G.dice = S.dice || [1, 1];
+  updateAll();
+  renderLog(S);
+  if(!S.last || S.last.k !== 'roll'){
+    setDiceFace($('d1'), G.dice[0]); setDiceFace($('d2'), G.dice[1]);
+  }
+}
+
+function renderLog(S){
+  var box = $('tripLog');
+  if(box){
+    box.innerHTML = '';
+    (S.log || []).forEach(function(m, i){
+      var d = document.createElement('div');
+      d.className = 'tl' + (i === 0 ? ' new' : '');
+      d.textContent = m;
+      box.appendChild(d);
+    });
+  }
+  var top = (S.log && S.log[0]) || '';
+  if(top){
+    $('logline').textContent = top;
+    var pr = S.prompt;
+    if(pr && pr.by !== ON.seat && S.players[pr.by]){
+      $('cmsg').textContent = S.players[pr.by].emoji + ' ' + S.players[pr.by].name + '이(가) 고르는 중…';
+    }else{
+      $('cmsg').textContent = top;
+    }
+  }
+}
+
+function onlineHud(){
+  var S = ON.state;
+  if(!S || !S.players || !S.players.length) return;
+  var r = $('rollBtn');
+  var myTurn = (S.phase === 'roll' && S.turn === ON.seat && !S.over);
+  r.disabled = !myTurn;
+  var turnP = S.players[S.turn];
+  r.textContent = (turnP && turnP.jail) ? '🎲 더블 노려 탈출!' : '🎲 주사위 굴리기';
+  $('turnEm').textContent = turnP.emoji;
+  $('turnName').textContent = turnP.name + (turnP.idx === ON.seat ? ' (나)' : '') + (turnP.jail ? ' 🏝️' : '');
+  $('turnMoney').textContent = turnP.money + '만';
+  $('roundChip').textContent = S.round + '바퀴';
+  var chip = $('roomChip');
+  if(chip){ chip.hidden = false; chip.textContent = '🌐 ' + ON.code; }
+
+  var mine = [];
+  (S.tiles || []).forEach(function(t, i){ if(t.o === ON.seat) mine.push(i); });
+  var mp = $('myProps');
+  if(mp){
+    mp.innerHTML = mine.length
+      ? '<span style="font-size:11px;color:#8C829C;font-weight:900">🏠 내 땅</span>' + mine.map(function(i){
+          var t = TILES[i], ts = S.tiles[i];
+          return '<span class="mp">' + t.e + ' ' + esc(t.n) + ' <b>' + (ts.l ? ['', '🏠', '🏢', '🏨'][ts.l] : '') + '</b></span>';
+        }).join('')
+      : '<span class="none">아직 가진 땅이 없어요 — 도시를 사 보세요! 🏠</span>';
+  }
+}
+
+/* 주사위·말 이동은 화면에서만 따라가는 연출 (데이터는 이미 방장 계산값) */
+function animPlay(S, prev){
+  var la = S.last;
+  if(!la || la.k !== 'roll' || !S.players[la.by]) return false;
+  if(prev && prev.last && prev.last.at === la.at && prev.seq === S.seq) return false;
+  var my = ++ON.animSeq;
+  var tick = G.fast ? 30 : 95;
+  animateDice(la.d[0], la.d[1], function(){
+    if(my !== ON.animSeq) return;
+    var p = G.players[la.by];
+    var path = la.path || [];
+    var to = S.players[la.by].pos;
+    if(!p){ onlinePrompt(ON.state); return; }
+    if(!path.length){ p.pos = to; updateTokens(); onlinePrompt(ON.state); return; }
+    var i = 0;
+    p.pos = la.from; updateTokens();
+    (function step(){
+      if(my !== ON.animSeq) return;
+      if(i >= path.length){ p.pos = to; updateTokens(); onlinePrompt(ON.state); return; }
+      p.pos = path[i++]; updateTokens(); sfx('tick');
+      setTimeout(step, G.fast ? 25 : 112);
+    })();
+  });
+  return true;
+}
+
+/* ============================================================
+   16-4. 내 차례 입력 창
+   ============================================================ */
+function sendAction(a){
+  if(!ON.on || !ON.state) return;
+  a.by = (a.by == null) ? ON.seat : a.by;
+  if(ON.role === 'host'){
+    engineAct(ON.state, a);
+    publish();
+    onState(ON.state);
+  }else{
+    try{ roomRef('inbox').push({ cid: ON.cid, by: a.by, t: a.t, tile: a.tile, d: a.d, ts: Date.now() }); }catch(e){}
+  }
+}
+function publish(){
+  if(ON.role !== 'host' || !ON.state) return;
+  try{ roomRef('state').set(ON.state); }catch(e){}
+}
+
+function onlinePickCities(txt){
+  ON.pick = true;
+  document.querySelectorAll('.tile').forEach(function(el){
+    var i = Number(el.dataset.i);
+    if(TILES[i] && TILES[i].t === 'city') el.classList.add('pick');
+  });
+  $('pickTxt').textContent = txt;
+  $('pickCancel').hidden = true;
+  $('pickBar').hidden = false;
+}
+function onlinePickStop(){
+  ON.pick = false;
+  $('pickCancel').hidden = false;
+  $('pickBar').hidden = true;
+  document.querySelectorAll('.tile.pick').forEach(function(el){ el.classList.remove('pick'); });
+}
+
+function onlinePrompt(S){
+  var pr = S.prompt;
+  if(!pr){
+    if(ON.promptOpen){ closeModal(); ON.promptOpen = false; ON.promptKey = ''; }
+    if(ON.pick) onlinePickStop();
+    return;
+  }
+  if(pr.by !== ON.seat){
+    if(ON.promptOpen){ closeModal(); ON.promptOpen = false; ON.promptKey = ''; }
+    if(ON.pick) onlinePickStop();
+    var who = S.players[pr.by];
+    if(who) $('cmsg').textContent = who.emoji + ' ' + who.name + '이(가) 고르는 중…';
+    return;
+  }
+  var key = pr.k + '|' + (pr.tile == null ? '' : pr.tile) + '|' + (pr.card == null ? '' : pr.card) + '|' + S.seq;
+  if(ON.promptKey === key && (ON.promptOpen || ON.pick)) return;
+  ON.promptKey = key;
+  var p = S.players[pr.by];
+  var send = function(a){
+    ON.promptOpen = false; ON.promptKey = '';
+    closeModal(); onlinePickStop();
+    sendAction(a);
+  };
+
+  if(pr.k === 'buy'){
+    var t = TILES[pr.tile], nextToll = Math.max(1, Math.round(t.p * 0.15));
+    openModal(
+      '<div class="big">' + t.e + '</div>' +
+      '<span class="badge">' + GROUPS[t.g].name + '</span>' +
+      '<h2>' + esc(t.n) + '</h2>' +
+      '<p>아직 주인이 없는 도시예요. 지금 사면 내 땅이 돼요!</p>' +
+      '<div class="rows">' +
+        '<div class="rw"><span>땅 가격</span><b>' + t.p + '만원</b></div>' +
+        '<div class="rw"><span>내 돈</span><b>' + p.money + '만원</b></div>' +
+        '<div class="rw"><span>별장 지으면 통행료</span><b>' + (nextToll * 2) + '만원</b></div>' +
+      '</div>'
+    );
+    var a1 = document.createElement('div'); a1.className = 'acts';
+    a1.appendChild(modalBtn('🏠 ' + t.p + '만원에 사기', 'buy', function(){ send({ t: 'buy' }); }));
+    a1.appendChild(modalBtn('그냥 지나가기', 'ghost2', function(){ send({ t: 'skip' }); }));
+    $('ovCard').appendChild(a1);
+    ON.promptOpen = true; sfx('key');
+  }else if(pr.k === 'build'){
+    var tb = S.tiles[pr.tile], t2 = TILES[pr.tile], cost = Math.round(t2.p * 0.5);
+    var nextLv = (tb.l || 0) + 1;
+    var free = p.items.discount > 0;
+    var canPay = free || p.money >= cost;
+    openModal(
+      '<div class="big">' + (['', '🏠', '🏢', '🏨'][nextLv] || '🏠') + '</div>' +
+      '<h2>' + esc(t2.n) + '에 지을까요?</h2>' +
+      '<p>지금 ' + levelName(tb.l) + ' · 통행료 ' + sToll(S, pr.tile) + '만원</p>' +
+      '<div class="rows">' +
+        '<div class="rw"><span>' + (nextLv === 1 ? '별장' : (nextLv === 2 ? '빌딩' : '호텔')) + ' 건설비</span><b>' + (free ? '무료 🎟️' : cost + '만원') + '</b></div>' +
+        '<div class="rw"><span>내 돈</span><b>' + p.money + '만원</b></div>' +
+      '</div>'
+    );
+    var a2 = document.createElement('div'); a2.className = 'acts';
+    var b1 = modalBtn((free ? '🎟️ 무료로 짓기' : '🔨 ' + cost + '만원에 짓기'), 'gold', function(){ send({ t: 'build' }); });
+    if(!canPay) b1.disabled = true;
+    a2.appendChild(b1);
+    a2.appendChild(modalBtn('다음에 짓기', 'ghost2', function(){ send({ t: 'pass' }); }));
+    $('ovCard').appendChild(a2);
+    ON.promptOpen = true; sfx('key');
+  }else if(pr.k === 'key'){
+    var k = KEYS[pr.card] || KEYS[0];
+    openModal(
+      '<div class="badge">🔑 황금열쇠</div>' +
+      '<div class="keycard"><div style="font-size:40px">' + k.e + '</div>' +
+      '<div class="kt">' + esc(k.title) + '</div><div class="kd">' + esc(k.desc) + '</div></div>' +
+      (pr.res ? '<p style="margin-top:10px;font-weight:900;color:#B45309">' + esc(p.name) + ' → ' + esc(pr.res) + '</p>' : '')
+    );
+    var a3 = document.createElement('div'); a3.className = 'acts';
+    a3.appendChild(modalBtn('확인!', 'gold', function(){ send({ t: 'keyAck' }); }));
+    $('ovCard').appendChild(a3);
+    ON.promptOpen = true; sfx('key');
+  }else if(pr.k === 'universe'){
+    openModal(
+      '<div class="big">🚀</div><h2>우주여행</h2>' +
+      '<p>아래에서 이동할 <b>도시</b>를 눌러 주세요!</p>' +
+      '<p style="font-size:12.5px;color:#8C829C;font-weight:700">보드의 도시 칸이 반짝여요</p>'
+    );
+    var a4 = document.createElement('div'); a4.className = 'acts';
+    a4.appendChild(modalBtn('닫고 도시 고르기', 'primary', function(){ closeModal(); ON.promptOpen = false; }));
+    $('ovCard').appendChild(a4);
+    ON.promptOpen = true;
+    onlinePickCities('🚀 이동할 도시를 눌러 주세요!');
+    sfx('key');
+  }else if(pr.k === 'escape'){
+    openModal('<div class="big">🏝️</div><h2>무인도 탈출권이 있어요!</h2><p>지금 쓰면 바로 탈출해서 주사위를 굴릴 수 있어요.</p>');
+    var a5 = document.createElement('div'); a5.className = 'acts';
+    a5.appendChild(modalBtn('🔑 탈출권 쓰기', 'gold', function(){ send({ t: 'escape' }); }));
+    a5.appendChild(modalBtn('그냥 기다리기', 'ghost2', function(){ send({ t: 'pass' }); }));
+    $('ovCard').appendChild(a5);
+    ON.promptOpen = true;
+  }
+}
+
+function onlineOver(S){
+  if(!S.over || ON.overShown) return;
+  ON.overShown = true;
+  closeModal(); onlinePickStop();
+  var rank = S.players.slice().sort(function(a, b){ return sNet(S, b) - sNet(S, a); });
+  var rows = rank.map(function(p, i){
+    return '<div class="r"><span>' + ['🥇', '🥈', '🥉', '4️⃣'][i] + '</span><span>' + p.emoji + ' ' + esc(p.name) + '</span><span class="n">' + sNet(S, p) + '만원</span></div>';
+  }).join('');
+  var w = S.players[S.winner];
+  openModal(
+    '<div class="big">🏆</div>' +
+    '<h2>' + (w ? esc(w.emoji + ' ' + w.name + ' 우승!') : '게임 끝!') + '</h2>' +
+    '<p>' + (S.how === 'rich' ? '바퀴 수가 다 되어 가장 부자가 우승했어요!' : '마지막까지 살아남았어요!') + '</p>' +
+    '<div class="rank">' + rows + '</div>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  if(ON.role === 'host'){
+    acts.appendChild(modalBtn('🔁 다시 하기', 'primary', function(){ closeModal(); restartOnline(); }));
+  }else{
+    var wb = modalBtn('⏳ 방장이 다시 시작하길 기다리는 중', 'ghost2', function(){});
+    wb.disabled = true;
+    acts.appendChild(wb);
+  }
+  acts.appendChild(modalBtn('🚪 방 나가기', 'ghost2', function(){ closeModal(); leaveOnline(); }));
+  $('ovCard').appendChild(acts);
+  sfx('win');
+}
+
+function restartOnline(){
+  if(ON.role !== 'host' || !ON.state) return;
+  ON.state = makeState(ON.members);
+  ON.state.phase = 'roll';
+  ON.overShown = false;
+  publish();
+  onState(ON.state);
+  toast('🎲 새 게임 시작!');
+}
+
+/* ============================================================
+   16-5. 화면 전환 · 접속 유지 · 나가기
+   ============================================================ */
+function renderOnlineSetup(){
+  var box = $('onCharPick');
+  if(!box) return;
+  box.innerHTML = '';
+  ['mom', 'dad', 'yunjin', 'hyungwon'].forEach(function(k){
+    var c = CHARS[k];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chipcard' + (ON.char === k ? ' on' : '');
+    b.innerHTML = '<span class="av">' + c.emoji + '</span><span class="nm">' + c.name + '</span><span class="rl">' + c.role + '</span>';
+    b.addEventListener('click', function(){
+      ON.char = k;
+      var nm = $('onName');
+      if(nm && (!nm.value || Object.keys(CHARS).some(function(kk){ return CHARS[kk].name === nm.value; }))) nm.value = c.name;
+      renderOnlineSetup();
+    });
+    box.appendChild(b);
+  });
+  var nm2 = $('onName');
+  if(nm2 && !nm2.value) nm2.value = CHARS[ON.char].name;
+}
+
+function showLobby(){
+  $('localPane').hidden = true;
+  $('onlinePane').hidden = true;
+  $('lobby').hidden = false;
+  renderLobby();
+}
+function renderLobby(){
+  if(!$('lobbyCode')) return;
+  $('lobbyCode').textContent = ON.code || '----';
+  var box = $('lobbyPlayers');
+  box.innerHTML = '';
+  var list = (ON.members && ON.members.length) ? ON.members : [{ cid: ON.cid, name: ON.name, char: ON.char }];
+  list.forEach(function(m){
+    var c = CHARS[m.char] || CHARS.mom;
+    var d = document.createElement('div');
+    d.className = 'lobby-p';
+    d.innerHTML = '<span style="font-size:23px">' + c.emoji + '</span><span>' + esc(m.name) + '</span>' +
+      (m.cid === ON.cid ? '<span class="me">나</span>' : '') + '<span class="dot"></span>';
+    box.appendChild(d);
+  });
+  var isHost = (ON.role === 'host');
+  $('lobbyStart').hidden = !isHost;
+  $('lobbyStart').disabled = list.length < 2;
+  $('lobbyMsg').textContent = isHost
+    ? (list.length < 2
+        ? '다른 기기에서 방 코드 ' + ON.code + '를 넣고 들어오면 시작할 수 있어요'
+        : list.length + '명 준비 완료! 게임 시작을 눌러 주세요')
+    : '방장이 시작하면 게임이 열려요 · 조금만 기다려 주세요';
+}
+
+function enterGame(){
+  ON.started = true;
+  ON.overShown = false;
+  $('setup').classList.remove('show');
+  $('lobby').hidden = true;
+  $('onlinePane').hidden = true;
+  $('game').classList.add('show');
+  $('roomChip').hidden = false;
+  renderBoard();
+  updateAll();
+  onlineHud();
+}
+
+function startOnlineGame(){
+  if(ON.role !== 'host' || !ON.state) return;
+  if(!ON.members || ON.members.length < 2){ toast('2명 이상이어야 시작할 수 있어요'); return; }
+  ON.state = makeState(ON.members);
+  ON.state.phase = 'roll';
+  ON.overShown = false;
+  publish();
+  onState(ON.state);
+  toast('🎲 게임 시작!');
+}
+
+function startHeartbeat(){
+  if(ON.hb) clearInterval(ON.hb);
+  var beat = function(){
+    if(!ON.db || !ON.code) return;
+    try{
+      roomRef('presence/' + ON.cid).set(Date.now());
+      if(ON.role === 'host') roomRef('meta/ts').set(Date.now());
+    }catch(e){}
+  };
+  beat();
+  ON.hb = setInterval(beat, 4000);
+}
+
+function leaveOnline(silent){
+  ON.leaving = true;
+  try{
+    if(ON.db && ON.code){
+      if(ON.role === 'host') roomRef('meta/closed').set(true);
+      else { roomRef('joiners/' + ON.cid).remove(); roomRef('presence/' + ON.cid).remove(); }
+      ON.db.ref(FB_ROOT + '/' + ON.code).off();
+    }
+  }catch(e){}
+  if(ON.hb) clearInterval(ON.hb);
+  ON.hb = null;
+  ON.on = false; ON.started = false; ON.role = ''; ON.seat = -1; ON.code = '';
+  ON.state = null; ON.members = []; ON.overShown = false; ON.promptOpen = false; ON.promptKey = '';
+  G.players = []; G.over = false; G.phase = 'roll';
+  onlinePickStop();
+  $('lobby').hidden = true;
+  $('game').classList.remove('show');
+  $('setup').classList.add('show');
+  var chip = $('roomChip'); if(chip) chip.hidden = true;
+  closeModal();
+  ON.leaving = false;
+  setMode('online');
+  if(!silent) toast('방에서 나왔어요');
+}
+
+function setMode(m){
+  var online = (m === 'online');
+  $('localPane').hidden = online;
+  $('onlinePane').hidden = !online;
+  $('lobby').hidden = true;
+  document.querySelectorAll('.mtab').forEach(function(b){
+    b.classList.toggle('on', b.dataset.mode === m);
+  });
+  if(online){
+    renderOnlineSetup();
+    if(!fbReady()) onMsg('인터넷에 연결되면 온라인 대결을 할 수 있어요');
+  }
+}
+
+/* ---- 이벤트 연결 ---- */
+document.querySelectorAll('.mtab').forEach(function(b){
+  b.addEventListener('click', function(){ ac(); setMode(b.dataset.mode); });
+});
+$('onCreate').addEventListener('click', function(){ ac(); startOnlineCreate(); });
+$('onJoin').addEventListener('click', function(){
+  ac();
+  startOnlineJoin((($('onCode').value || '') + '').replace(/\D/g, '').slice(0, 4));
+});
+$('onFamily').addEventListener('click', function(){ ac(); startFamilyRoom(); });
+$('lobbyStart').addEventListener('click', function(){ ac(); startOnlineGame(); });
+$('lobbyLeave').addEventListener('click', function(){ leaveOnline(); });
+$('onCode').addEventListener('input', function(){
+  this.value = (this.value || '').replace(/\D/g, '').slice(0, 4);
+});
+window.addEventListener('beforeunload', function(){
+  try{ if(ON.on && ON.db && ON.role === 'host') roomRef('meta/closed').set(true); }catch(e){}
+});
+
 /* 첫 화면 */
 renderSetup();
 setDiceFace($('d1'), 1); setDiceFace($('d2'), 1);
@@ -1439,9 +2402,26 @@ window.__mt = {
   setTurn: function(i){ G.turn = i; updateAll(); },
   tile: function(i){ return { n:TILES[i].n, owner:TILES[i].owner, level:TILES[i].level, toll:tollOf(TILES[i]) }; },
   setMoney: function(idx, v){ G.players[idx].money = v; updateHUD(); },
-  clickTile: function(i){ tileTap(i); }
+  clickTile: function(i){ tileTap(i); },
+  online: {
+    on: function(){ return ON.on; },
+    info: function(){ return { on: ON.on, role: ON.role, code: ON.code, seat: ON.seat, started: ON.started, cdbs: !!ON.db }; },
+    state: function(){ return ON.state; },
+    name: function(n, c){ ON.name = n || ON.name; ON.char = c || ON.char; },
+    create: startOnlineCreate,
+    join: startOnlineJoin,
+    family: startFamilyRoom,
+    start: startOnlineGame,
+    act: sendAction,
+    leave: leaveOnline,
+    mode: setMode,
+    lobby: function(){ return { code: ON.code, members: ON.members, role: ON.role, seat: ON.seat }; }
+  }
 };
 </script>
+<!-- 🌐 온라인 대결용 Firebase (인터넷이 없으면 조용히 실패 · 오프라인 모드엔 영향 없음) -->
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin="anonymous" onerror="window.__fbFail=1"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous" onerror="window.__fbFail=1"></script>
 <script src="./pwa-install.js"></script>
 </body>
 </html>
