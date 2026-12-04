@@ -145,6 +145,7 @@ a{color:inherit;text-decoration:none}
 .evoslot canvas{width:100%; height:auto; max-width:34px; display:block; transition:filter .3s, transform .3s}
 .evoslot:not(.on) canvas{filter:grayscale(1) opacity(.27)}
 .evoslot.on canvas{filter:none; transform:scale(1.04)}
+html.mode-p2 .evoslot canvas{max-width:38px}
 .evoslot.pop canvas{animation:evopop .45s ease}
 @keyframes evopop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1.04)}}
 
@@ -360,7 +361,7 @@ var SPAWN = [[1,.36],[2,.30],[3,.18],[4,.11],[5,.05]];
    ============================================================ */
 var MODE = 'fruit';                       // 'fruit' | 'power2'
 var P2 = [ null,
-  { v:2,    r:12, c:['#DCEFFF','#63A8F5','#1B5CA8'], t:'#0C345F' },
+  { v:2,    r:12, c:['#BFE0FF','#4A8FE8','#124E8C'], t:'#0B3057' },
   { v:4,    r:17, c:['#B6F7D8','#2FBE7B','#0A6B45'], t:'#053A24' },
   { v:8,    r:22, c:['#FFF4B0','#F7BC12','#9E6E00'], t:'#422800' },
   { v:16,   r:28, c:['#FFD3AE','#FF8A2B','#B04A00'], t:'#3D1700' },
@@ -1319,6 +1320,7 @@ function drawNext(){
 function makeEvoBar(){
   var wrap = $('evoin');
   wrap.innerHTML = '';
+  var p2 = (MODE === 'power2');
   for(var t=1;t<=MAX;t++){
     var d = document.createElement('div');
     d.className = 'evoslot';
@@ -1326,8 +1328,14 @@ function makeEvoBar(){
     var cv = document.createElement('canvas');
     cv.width = 80; cv.height = 80;
     var g = cv.getContext('2d');
-    var sp = getSprite(t, tierFace(t));
-    g.drawImage(sp.img, 0, 0, 80, 80);
+    if(p2){
+      // 제곱수 모드: 구슬을 칸에 꽉 채워 숫자가 더 또렷하게
+      g.setTransform(80/88, 0, 0, 80/88, 40, 40);
+      paintPower2(g, t, 40);
+    } else {
+      var sp = getSprite(t, tierFace(t));
+      g.drawImage(sp.img, 0, 0, 80, 80);
+    }
     d.appendChild(cv);
     wrap.appendChild(d);
   }
