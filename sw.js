@@ -1,7 +1,7 @@
 /* 채씨네 가족 앱 서비스 워커 (2026-12-04 개정)
  *
  * 원칙: '오프라인에서도 놀 수 있는 게임'만 캐시한다.
- *  - install: 게임 정적 파일(수박·핀볼·붕어빵 + pwa-install.js)을 CACHE_NAME에 프리캐시하고 skipWaiting
+ *  - install: 게임 정적 파일(수박·핀볼·붕어빵·수확 학습 밭·중학 수학 + pwa-install.js)을 CACHE_NAME에 프리캐시하고 skipWaiting
  *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
  *  - fetch: 아래 GAME_PATHS에 들어 있는 경로일 때만 respondWith.
  *           네트워크 우선(Network-First) → 성공하면 캐시 갱신, 실패하면 캐시 폴백.
@@ -14,7 +14,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v2';
+const CACHE_NAME = 'pickle-offline-games-v3';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -37,7 +37,19 @@ const GAME_FILES = [
   './assets/bungeoppang/bungeoppang-icon-180.png',
   './assets/bungeoppang/bungeoppang-icon-192.png',
   './assets/bungeoppang/bungeoppang-icon-512.png',
-  './assets/bungeoppang/bungeoppang-icon-512-maskable.png'
+  './assets/bungeoppang/bungeoppang-icon-512-maskable.png',
+  './harvest-learning.html',
+  './manifest-harvest-learning.json',
+  './assets/harvest-learning/harvest-learning-icon-180.png',
+  './assets/harvest-learning/harvest-learning-icon-192.png',
+  './assets/harvest-learning/harvest-learning-icon-512.png',
+  './assets/harvest-learning/harvest-learning-icon-512-maskable.png',
+  './math-middle.html',
+  './manifest-math-middle.json',
+  './assets/math-middle/math-middle-icon-180.png',
+  './assets/math-middle/math-middle-icon-192.png',
+  './assets/math-middle/math-middle-icon-512.png',
+  './assets/math-middle/math-middle-icon-512-maskable.png'
 ];
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
