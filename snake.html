@@ -523,7 +523,7 @@ function applyFace(){
   }
 }
 
-/* 마주보기 상태 변경 — 게임 중이면 판 크기는 그대로 두고 자리 배치만 바꿈 */
+/* 마주보기 상태 변경 — 게임 중이면 판 칸 수는 그대로 두고 자리 배치만 바꿈 */
 function setFace(mode, silent){
   FACE.mode = mode;
   LS.set('snake.face', mode);
@@ -531,6 +531,8 @@ function setFace(mode, silent){
   if(G.running && !G.over) fitCell();
   else layout();
   draw(16);
+  // 시작 화면이 떠 있으면 자리 배치 선택 표시도 같이 맞춤춤
+  if(!ov.hidden && ov.querySelector('[data-act^="face-"]')){ showStart(); }
   if(!silent){
     toast(!faceOn() ? '🧍 나란히 (각자 자기 패드)' : (faceOrient() === 'lr' ? '🔄 좌우 마주보기' : '🔄 상하 마주보기'));
   }
@@ -1420,9 +1422,9 @@ function bindOverlay(){
       else if(act === 'mode-duo'){ setMode('duo', false); showStart(); }
       else if(act === 'wall-wrap'){ G.wrap = true; LS.set('snake.wrap', true); setMode(G.mode, false); showStart(); }
       else if(act === 'wall-hard'){ G.wrap = false; LS.set('snake.wrap', false); setMode(G.mode, false); showStart(); }
-      else if(act === 'face-lr'){ setFace('lr', true); showStart(); }
-      else if(act === 'face-tb'){ setFace('tb', true); showStart(); }
-      else if(act === 'face-off'){ setFace('off', true); showStart(); }
+      else if(act === 'face-lr'){ setFace('lr', true); }
+      else if(act === 'face-tb'){ setFace('tb', true); }
+      else if(act === 'face-off'){ setFace('off', true); }
       else if(act === 'resume'){ resume(); }
       else if(act === 'again'){ startRound(); }
       else if(act === 'home'){ showStart(); }
@@ -1601,7 +1603,11 @@ window.addEventListener('resize', function(){
   if(faceOn()){
     var o = faceOrient();
     var cur = appEl.classList.contains('face-lr') ? 'lr' : 'tb';
-    if(o !== cur){ applyFace(); if(!G.running || G.over) layout(); else fitCell(); }
+    if(o !== cur){
+      applyFace();
+      if(G.running && !G.over) fitCell();
+      else { layout(); if(!ov.hidden && ov.querySelector('[data-act^="face-"]')) showStart(); }
+    }
   }
   if(G.running && !G.over){ fitCell(); return; } // 플레이 중에는 판 크기(칸 수)를 흔들지 않고 화면에만 맞춤
   layout();
