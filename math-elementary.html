@@ -344,8 +344,11 @@ a{color:inherit;text-decoration:none}
 .modal[hidden]{display:none}
 .mcard{
   width:100%; max-width:360px; max-height:88vh; overflow:auto; background:#fff; border-radius:26px; padding:15px 15px 13px;
-  box-shadow:0 24px 60px rgba(10,40,70,.42); animation:cardIn .28s cubic-bezier(.2,1.3,.4,1);
+  box-shadow:0 24px 60px rgba(10,40,70,.42); animation:cardIn .28s cubic-bezier(.2,1.3,.4,1); position:relative;
 }
+.mconf{position:absolute; inset:0; overflow:hidden; pointer-events:none; border-radius:26px; z-index:2}
+.mconf i{position:absolute; font-size:20px; animation:mfall 1.25s ease-out forwards}
+@keyframes mfall{0%{transform:translateY(-30px) rotate(0) scale(.6); opacity:0}20%{opacity:1}100%{transform:translateY(320px) rotate(260deg) scale(1); opacity:0}}
 .mhead{display:flex; align-items:center; gap:8px; margin-bottom:10px}
 .mhead h2{margin:0; flex:1 1 auto; font-size:19px; font-weight:900; letter-spacing:-.03em; color:#0E2A45}
 .mhead .cnt{font-size:13px; font-weight:900; color:#B26A00; background:#FFF4D2; border-radius:999px; padding:2px 9px; vertical-align:2px}
@@ -588,6 +591,7 @@ body.pdfbody .app{display:none!important}
 <div class="modal" id="chestModal" hidden>
   <div class="mcard">
     <div class="mhead"><h2>🎁 보물상자</h2><button class="mclose" id="chestClose" aria-label="닫기">✕</button></div>
+    <div class="mconf" id="chestConf" aria-hidden="true"></div>
     <div id="chestStage">
       <p class="chint" id="chestHint">반짝이는 상자를 콕 눌러 열어 봐!</p>
       <div class="chestwrap"><div id="chestSvg" role="button" tabindex="0" aria-label="보물상자 열기"></div></div>
@@ -1074,6 +1078,20 @@ function openChestModal(){
   ac(); sfxTap();
 }
 function closeChestModal(){ $('chestModal').hidden = true; }
+function chestConfetti(){
+  var box = $('chestConf'); if(!box) return;
+  var em = ['⭐','✨','💖','🎉','💫','🌈'];
+  for(var i=0;i<16;i++){
+    var s = document.createElement('i');
+    s.textContent = em[Math.floor(Math.random()*em.length)];
+    s.style.left = (4 + Math.random()*92) + '%';
+    s.style.top = (-6 - Math.random()*20) + 'px';
+    s.style.animationDelay = (Math.random()*0.25) + 's';
+    s.style.fontSize = (14 + Math.random()*12) + 'px';
+    box.appendChild(s);
+    (function(node){ setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, 1800); })(s);
+  }
+}
 function drawSticker(){
   var unowned = STICKERS.filter(function(s){ return !DB.stickers[s.id]; });
   var pool = unowned.length ? unowned : STICKERS;
@@ -1091,6 +1109,7 @@ function openChestNow(){
   DB.chests--; save(); updateChestUI();
   $('chestSvg').className = 'open';
   $('chestHint').textContent = '짜잔~! 🎉';
+  chestConfetti();
   sfxChest();
   setTimeout(function(){
     var r = drawSticker();
