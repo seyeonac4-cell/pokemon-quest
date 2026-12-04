@@ -215,6 +215,77 @@ a{color:inherit;text-decoration:none}
   .title{font-size:15px}
   .pcard .pscore{font-size:19px}
 }
+
+/* ============================================================
+   🔄 2인 대결 마주보기 (좌우 · 상하)
+   · 태블릿을 가운데 두고 두 사람이 마주 앉는 배치
+   · 각자 패드·점수판이 자기 시선 쪽으로 회전 (방향 입력도 자기 시선 기준)
+   ============================================================ */
+.pcard{position:relative}
+.ptime{display:none}
+.app.face{max-width:none}
+.app.face .hud, .app.face .pads{display:contents}
+.app.face .chips{display:none}
+.app.face .pcen{display:none}
+.app.face .ptime{display:block; position:absolute; right:6px; bottom:4px; font-size:12.5px; font-weight:900; color:#D9631A; letter-spacing:-.4px}
+.app.face .ptime.hurry{color:#E23A2E}
+.app.face .top{padding:calc(5px + var(--st)) 10px 3px}
+.app.face .title{font-size:14px}
+.app.face .back{height:30px; font-size:12px}
+
+/* 가로 · 두 사람이 좌우로 마주 앉기 */
+.app.face-lr{
+  display:grid;
+  grid-template-columns:192px minmax(0,1fr) 192px;
+  grid-template-rows:auto 172px minmax(0,1fr);
+  grid-template-areas:"top top top" "c1 stage c2" "p1 stage p2";
+}
+.app.face-lr .top{grid-area:top}
+.app.face-lr .stage{grid-area:stage; padding:0 2px 4px}
+.app.face-lr #card1{grid-area:c1; width:162px; height:56px; justify-self:center; align-self:center; transform:rotate(90deg)}
+.app.face-lr #card2{grid-area:c2; width:162px; height:56px; justify-self:center; align-self:center; transform:rotate(-90deg)}
+.app.face-lr #padWrap1{grid-area:p1; justify-self:center; align-self:center; transform:rotate(90deg)}
+.app.face-lr #padWrap2{grid-area:p2; justify-self:center; align-self:center; transform:rotate(-90deg)}
+.app.face-lr .pad, .app.face-lr .pad.small{grid-template-columns:repeat(3,56px); grid-template-rows:repeat(3,46px); gap:6px}
+.app.face-lr .pad button{font-size:19px; border-radius:16px}
+
+/* 세로 · 두 사람이 위아래로 마주 앉기 */
+.app.face-tb{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:"top" "c2" "p2" "stage" "p1" "c1";
+  padding-bottom:calc(4px + var(--sb));
+}
+.app.face-tb .top{grid-area:top}
+.app.face-tb .stage{grid-area:stage; padding:0 6px}
+.app.face-tb #card2{grid-area:c2; width:min(440px,92%); height:54px; justify-self:center; transform:rotate(180deg)}
+.app.face-tb #card1{grid-area:c1; width:min(440px,92%); height:54px; justify-self:center}
+.app.face-tb #padWrap2{grid-area:p2; justify-self:center; transform:rotate(180deg)}
+.app.face-tb #padWrap1{grid-area:p1; justify-self:center}
+.app.face-tb .pad, .app.face-tb .pad.small{grid-template-columns:repeat(3,60px); grid-template-rows:repeat(3,48px); gap:6px}
+.app.face-tb .pad button{font-size:20px; border-radius:16px}
+
+@media (max-width:820px){
+  .app.face-lr{grid-template-columns:152px minmax(0,1fr) 152px; grid-template-rows:auto 150px minmax(0,1fr)}
+  .app.face-lr #card1,.app.face-lr #card2{width:140px; height:50px}
+  .app.face-lr .pad, .app.face-lr .pad.small{grid-template-columns:repeat(3,46px); grid-template-rows:repeat(3,38px); gap:5px}
+  .app.face-lr .pad button{font-size:17px}
+}
+@media (max-height:780px){
+  .app.face-tb #card1,.app.face-tb #card2{height:48px}
+  .app.face-tb .pad, .app.face-tb .pad.small{grid-template-columns:repeat(3,54px); grid-template-rows:repeat(3,42px); gap:5px}
+  .app.face-tb .pcard .pscore{font-size:18px}
+}
+
+/* 마주보기 전환 알림 */
+.toast{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  padding:8px 16px; border-radius:999px; background:rgba(74,50,38,.82); color:#fff;
+  font-size:14px; font-weight:900; z-index:8; pointer-events:none;
+  opacity:0; transition:opacity .18s ease;
+}
+.toast.show{opacity:1}
 </style>
 </head>
 <body>
@@ -223,6 +294,7 @@ a{color:inherit;text-decoration:none}
     <a class="back" href="./apps.html">‹ 앱 모음</a>
     <div class="title">지렁이 대결 <span>🐍</span></div>
     <div class="tools">
+      <button class="tool" id="btnFace" type="button" aria-label="마주보기 전환" hidden>🔄</button>
       <button class="tool" id="btnSound" type="button" aria-label="소리 켜기/끄기">🔊</button>
       <button class="tool" id="btnPause" type="button" aria-label="일시정지">⏸</button>
     </div>
@@ -233,6 +305,7 @@ a{color:inherit;text-decoration:none}
       <span class="pname" id="name1">🐍 혼자 지렁이</span>
       <b class="pscore" id="score1">0</b>
       <span class="plen" id="len1">길이 3</span>
+      <span class="ptime" id="time1">1:30</span>
     </div>
     <div class="pcen">
       <span class="best">최고 <b id="bestVal">0</b></span>
@@ -242,12 +315,14 @@ a{color:inherit;text-decoration:none}
       <span class="pname" id="name2">🐛 핑크 지렁이</span>
       <b class="pscore" id="score2">0</b>
       <span class="plen" id="len2">길이 3</span>
+      <span class="ptime" id="time2">1:30</span>
     </div>
   </div>
 
   <div class="chips">
     <button class="chip on" id="chipSolo" type="button">👤 혼자</button>
     <button class="chip" id="chipDuo" type="button">👥 둘이 대결</button>
+    <button class="chip" id="chipFace" type="button" hidden>🔄 마주보기</button>
     <span class="grow"></span>
     <button class="chip on" id="chipWall" type="button">🌀 벽 통과</button>
   </div>
@@ -255,6 +330,7 @@ a{color:inherit;text-decoration:none}
   <div class="stage" id="stage">
     <canvas id="cv" width="360" height="480" aria-label="지렁이 게임 판"></canvas>
     <div class="ov" id="ov"></div>
+    <div class="toast" id="toast"></div>
   </div>
 
   <div class="pads" id="pads">
@@ -293,6 +369,7 @@ var cv = $('#cv');
 var ctx = cv.getContext('2d');
 var stage = $('#stage');
 var ov = $('#ov');
+var appEl = document.querySelector('.app');
 
 var LS = {
   get: function(k, d){ try{ var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -390,6 +467,77 @@ var G = {
   lastEat: 0,
   leader: -1
 };
+
+/* ==========================================================
+   2-1. 2인 마주보기 배치
+   · FACE.mode : 'auto' | 'lr'(좌우) | 'tb'(상하) | 'off'(나란히)
+   · 각 플레이어의 패드·점수판은 자기 시선 방향으로 회전하고,
+     그 패드의 ▲▼◀▶ 입력도 자기 시선 기준으로 보드 방향을 계산한다.
+   ========================================================== */
+var FACE = { mode: LS.get('snake.face', 'auto') };
+
+function faceOn(){ return G.mode === 'duo' && FACE.mode !== 'off'; }
+function faceOrient(){
+  if(FACE.mode === 'lr' || FACE.mode === 'tb') return FACE.mode;
+  return (window.innerWidth >= window.innerHeight) ? 'lr' : 'tb';
+}
+/* 시선 기준 방향 → 보드 방향 (회전 각도별) */
+var ROTDIR = {
+  0:   { up:'up',    down:'down',  left:'left',  right:'right' },
+  90:  { up:'right', down:'left',  left:'up',    right:'down'  },
+  180: { up:'down',  down:'up',    left:'right', right:'left'  },
+  270: { up:'left',  down:'right', left:'down',  right:'up'    }
+};
+function rotFor(p){
+  if(!faceOn()) return 0;
+  if(faceOrient() === 'lr') return p === 0 ? 90 : 270;   // 왼쪽 1P 90°, 오른쪽 2P -90°
+  return p === 0 ? 0 : 180;                              // 아래 1P 0°, 위 2P 180°
+}
+
+var toastT = null;
+function toast(msg){
+  var el = $('#toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ el.classList.remove('show'); }, 1300);
+}
+
+function applyFace(){
+  var on = faceOn();
+  var o = on ? faceOrient() : null;
+  var duo = G.mode === 'duo';
+  appEl.classList.toggle('face', on);
+  appEl.classList.toggle('face-lr', on && o === 'lr');
+  appEl.classList.toggle('face-tb', on && o === 'tb');
+  $('#btnFace').hidden = !duo;
+  $('#chipFace').hidden = !duo;
+  if(duo){
+    $('#chipFace').textContent = !on ? '🔄 마주보기' : (o === 'lr' ? '🔄 좌우 마주보기' : '🔄 상하 마주보기');
+    $('#chipFace').classList.toggle('on', on);
+    $('#chipFace').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('#btnFace').textContent = !on ? '🔄' : (o === 'lr' ? '↔️' : '↕️');
+    $('#btnFace').classList.toggle('off', !on);
+    $('#btnFace').setAttribute('aria-label', on ? '마주보기 방향 바꾸기' : '마주보기 켜기');
+  }
+}
+
+/* 마주보기 상태 변경 — 게임 중이면 판 크기는 그대로 두고 자리 배치만 바꿈 */
+function setFace(mode, silent){
+  FACE.mode = mode;
+  LS.set('snake.face', mode);
+  applyFace();
+  if(!G.running || G.over) layout();
+  draw(16);
+  if(!silent){
+    toast(!faceOn() ? '🧍 나란히 (각자 자기 패드)' : (faceOrient() === 'lr' ? '🔄 좌우 마주보기' : '🔄 상하 마주보기'));
+  }
+}
+function cycleFace(){
+  var cur = faceOn() ? faceOrient() : 'off';
+  setFace(cur === 'off' ? 'lr' : (cur === 'lr' ? 'tb' : 'off'));
+}
 
 /* 칸 크기/판 크기 계산 */
 function layout(){
@@ -532,6 +680,9 @@ function turn(sn, d){
 }
 
 function pushDir(sn, name){
+  if(!sn || !name) return;
+  var r = rotFor(sn.id);
+  if(r) name = (ROTDIR[r] && ROTDIR[r][name]) || name;   // 자기 시선 기준 → 보드 방향
   var d = name === 'up' ? {x:0,y:-1} : name === 'down' ? {x:0,y:1} : name === 'left' ? {x:-1,y:0} : {x:1,y:0};
   turn(sn, d);
 }
@@ -1142,6 +1293,8 @@ function setMode(mode, restart){
   $('#padLabel1').textContent = mode === 'duo' ? '🐍 초록이' : '🐍 방향';
   $('#pad1').classList.toggle('small', mode === 'duo');
   $('#pads').classList.toggle('solo', mode !== 'duo');
+  $('#chipWall').hidden = mode === 'duo';
+  applyFace();
   // 2인은 벽 통과 고정
   if(mode === 'duo'){
     $('#chipWall').classList.add('dis');
@@ -1161,6 +1314,7 @@ function showStart(){
   setupSnakes(); spawnFood(); G.bonus = null;
   updateHud();
   var isDuo = G.mode === 'duo';
+  var fm = faceOn() ? faceOrient() : 'off';
   ov.hidden = false;
   ov.innerHTML =
     '<div class="panel">' +
@@ -1170,12 +1324,22 @@ function showStart(){
         '<button class="modeBtn solo ' + (isDuo ? '' : 'sel') + '" data-act="mode-solo"><b>👤 혼자 하기</b><small>벽에 부딪히면 끝!</small></button>' +
         '<button class="modeBtn duo ' + (isDuo ? 'sel' : '') + '" data-act="mode-duo"><b>👥 2인 대결</b><small>90초 동안 많이 먹기</small></button>' +
       '</div>' +
-      '<div class="wallRow">' +
-        '<button class="wallBtn ' + (G.wrap ? 'sel' : '') + '" data-act="wall-wrap">🌀 벽 통과 (쉬움)</button>' +
-        '<button class="wallBtn ' + (!G.wrap ? 'sel' : '') + '" data-act="wall-hard">🧱 벽 충돌 (도전)</button>' +
-      '</div>' +
+      (isDuo
+        ? '<div class="wallRow">' +
+            '<button class="wallBtn ' + (fm === 'lr' ? 'sel' : '') + '" data-act="face-lr">↔️ 좌우 마주보기</button>' +
+            '<button class="wallBtn ' + (fm === 'tb' ? 'sel' : '') + '" data-act="face-tb">↕️ 상하 마주보기</button>' +
+            '<button class="wallBtn ' + (fm === 'off' ? 'sel' : '') + '" data-act="face-off">🧍 나란히</button>' +
+          '</div>'
+        : '<div class="wallRow">' +
+            '<button class="wallBtn ' + (G.wrap ? 'sel' : '') + '" data-act="wall-wrap">🌀 벽 통과 (쉬움)</button>' +
+            '<button class="wallBtn ' + (!G.wrap ? 'sel' : '') + '" data-act="wall-hard">🧱 벽 충돌 (도전)</button>' +
+          '</div>') +
       '<button class="big ' + (isDuo ? 'pink' : '') + '" data-act="start">' + (isDuo ? '👥 둘이서 시작!' : '👤 혼자 시작!') + '</button>' +
-      '<p class="tips">방향키·WASD 또는 화면 버튼으로 움직여요<br>2인은 커진 화면(가로)에서 왼쪽·오른쪽 패드로!<br>서로 몸은 부딪히지 않아요 🐍💞🐛</p>' +
+      '<p class="tips">방향키·WASD 또는 화면 버튼으로 움직여요' +
+        (isDuo
+          ? '<br>마주보기는 두 사람 패드가 각자 시선 쪽으로 돌아가요!<br>서로 몸은 부딪히지 않아요 🐍💞🐛'
+          : '<br>벽 통과/벽 충돌을 골라서 도전해 봐요 🐍') +
+      '</p>' +
     '</div>';
   bindOverlay();
 }
@@ -1242,6 +1406,9 @@ function bindOverlay(){
       else if(act === 'mode-duo'){ setMode('duo', false); showStart(); }
       else if(act === 'wall-wrap'){ G.wrap = true; LS.set('snake.wrap', true); setMode(G.mode, false); showStart(); }
       else if(act === 'wall-hard'){ G.wrap = false; LS.set('snake.wrap', false); setMode(G.mode, false); showStart(); }
+      else if(act === 'face-lr'){ setFace('lr', true); showStart(); }
+      else if(act === 'face-tb'){ setFace('tb', true); showStart(); }
+      else if(act === 'face-off'){ setFace('off', true); showStart(); }
       else if(act === 'resume'){ resume(); }
       else if(act === 'again'){ startRound(); }
       else if(act === 'home'){ showStart(); }
@@ -1322,9 +1489,14 @@ function loop(ts){
   // 2인 타이머는 매 프레임 표시
   if(G.mode === 'duo' && (G.running || G.over)){
     var tm = Math.ceil(Math.max(0, G.timeLeft) / 1000);
+    var txt = Math.floor(tm/60) + ':' + String(tm%60).padStart(2, '0');
     var el = $('#timer');
-    el.textContent = Math.floor(tm/60) + ':' + String(tm%60).padStart(2, '0');
+    el.textContent = txt;
     el.classList.toggle('hurry', tm <= 10 && tm > 0);
+    // 마주보기에서는 각자 점수판에 남은 시간을 같이 보여 줌
+    var t1 = $('#time1'), t2 = $('#time2');
+    if(t1){ t1.textContent = txt; t1.classList.toggle('hurry', tm <= 10 && tm > 0); }
+    if(t2){ t2.textContent = txt; t2.classList.toggle('hurry', tm <= 10 && tm > 0); }
   }
 }
 
@@ -1399,6 +1571,8 @@ $('#btnSound').addEventListener('click', function(){
 });
 $('#chipSolo').addEventListener('click', function(){ if(G.mode !== 'solo'){ setMode('solo', false); showStart(); } });
 $('#chipDuo').addEventListener('click', function(){ if(G.mode !== 'duo'){ setMode('duo', false); showStart(); } });
+$('#chipFace').addEventListener('click', function(){ cycleFace(); });
+$('#btnFace').addEventListener('click', function(){ Snd.unlock(); Snd.sfx.tap(); cycleFace(); });
 $('#chipWall').addEventListener('click', function(){
   if(G.mode === 'duo') return;
   G.wrap = !G.wrap; LS.set('snake.wrap', G.wrap);
@@ -1410,6 +1584,11 @@ document.addEventListener('visibilitychange', function(){
   if(document.hidden && G.running && !G.paused && !G.over) showPause();
 });
 window.addEventListener('resize', function(){
+  if(faceOn()){
+    var o = faceOrient();
+    var cur = appEl.classList.contains('face-lr') ? 'lr' : 'tb';
+    if(o !== cur){ applyFace(); if(!G.running || G.over) layout(); }
+  }
   if(G.running && !G.over) return; // 플레이 중에는 판을 흔들지 않음
   layout();
   if(!G.running) draw(16);
@@ -1447,6 +1626,12 @@ window.__snake = {
     else if(kind === 'star' || kind === 'rainbow'){ G.bonus = {x:x, y:y, kind:kind, ttl:9000, life:0}; }
   },
   head: function(p){ var s2 = G.snakes[p||0]; return s2 ? {x:s2.cells[0].x, y:s2.cells[0].y, dir:s2.dir} : null; },
+  face: function(mode){
+    if(mode){ setFace(mode, true); }
+    return { mode: FACE.mode, on: faceOn(), orient: faceOrient(), rot: [rotFor(0), rotFor(1)] };
+  },
+  rot: function(p){ return rotFor(p||0); },
+  mapDir: function(p, d){ var r = rotFor(p||0); return r ? ROTDIR[r][d] : d; },
   errs: function(){ return window.__errs.slice(); }
 };
 })();
