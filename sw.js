@@ -1,7 +1,7 @@
 /* 채씨네 가족 앱 서비스 워커 (2026-12-04 개정)
  *
  * 원칙: '오프라인에서도 놀 수 있는 게임'만 캐시한다.
- *  - install: 게임·코디 정적 파일(수박·핀볼·붕어빵·초등·중학 수학·성냥개비·패션 코디 + pwa-install.js)을 CACHE_NAME에 프리캐시하고 skipWaiting
+ *  - install: 게임·코디 정적 파일(수박·핀볼·붕어빵·초등·중학 수학·성냥개비·패션 코디·무음 셀카 + pwa-install.js)을 CACHE_NAME에 프리캐시하고 skipWaiting
  *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
  *  - fetch: 아래 GAME_PATHS에 들어 있는 경로일 때만 respondWith.
  *           네트워크 우선(Network-First) → 성공하면 캐시 갱신, 실패하면 캐시 폴백.
@@ -62,7 +62,14 @@ const GAME_FILES = [
   './assets/fashion-codi/fashion-codi-icon-180.png',
   './assets/fashion-codi/fashion-codi-icon-192.png',
   './assets/fashion-codi/fashion-codi-icon-512.png',
-  './assets/fashion-codi/fashion-codi-icon-512-maskable.png'
+  './assets/fashion-codi/fashion-codi-icon-512-maskable.png',
+  './selfie-studio.html',
+  './manifest-selfie-studio.json',
+  './assets/selfie-studio/selfie-studio-icon-180.png',
+  './assets/selfie-studio/selfie-studio-icon-192.png',
+  './assets/selfie-studio/selfie-studio-icon-512.png',
+  './assets/selfie-studio/selfie-studio-icon-512-maskable.png',
+  './assets/selfie-studio/sample-face.jpg'
 ];
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
