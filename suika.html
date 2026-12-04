@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="🍉 과일 합치기(수박게임) — 블루베리부터 수박까지 11단계 과일을 떨어뜨려 같은 과일끼리 합치는 물리 퍼즐. 🔢 제곱수(2048) 모드로 2·4·8·…·2048 숫자를 합치며 놀 수도 있어요. 통 흔들기 스킬·자동발사·최고점수 저장.">
+<meta name="description" content="🍉 과일 합치기(수박게임) — 블루베리부터 수박까지 11단계 과일을 떨어뜨려 같은 과일끼리 합치는 물리 퍼즐. 🔢 제곱수(2048) 모드로 2·4·8·…·2048 숫자를 합치며 놀 수도 있어요. ⚔️ 둘이서 2인 대결(방해 공격·마주보기·전적)까지. 통 흔들기 스킬·자동발사·최고점수 저장.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -233,6 +233,45 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
 .rules b{color:#E2601A}
 .menu-list{display:flex; flex-direction:column; gap:8px; margin-top:14px}
 .menu-list .btn{height:46px; font-size:14.5px}
+
+/* ---------- ⚔️ 2인 대결 ---------- */
+html.battle .app{max-width:none}
+html.battle .modeseg{display:none}
+html.battle .hud > .hrow{display:none}
+html.battle .evobar{display:none}
+.battlebar{display:none; align-items:center; gap:6px; padding:2px 10px 0; height:46px}
+html.battle .battlebar{display:flex}
+.bchip{
+  display:inline-flex; align-items:center; gap:5px; height:34px; padding:0 11px 0 9px; border-radius:999px;
+  color:#fff; font-size:11.5px; font-weight:900; letter-spacing:.02em; flex:0 0 auto;
+  box-shadow:0 3px 0 rgba(0,0,0,.13), 0 6px 14px rgba(0,0,0,.08);
+}
+.bchip b{display:inline-block; font-size:18px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:-.6px; transition:transform .12s}
+.bchip b.bump{transform:scale(1.22)}
+.bchip.p1{background:linear-gradient(180deg,#6FA8FF,#2F7BE0)}
+.bchip.p2{background:linear-gradient(180deg,#FF8FA8,#E23B5A); margin-left:auto}
+.bbtns{display:flex; gap:5px; align-items:center; margin:0 auto}
+.bbtn{
+  width:33px; height:33px; border-radius:12px; background:#fff; color:#7A5A44;
+  font-size:15px; display:grid; place-items:center;
+  box-shadow:0 2px 0 rgba(191,133,86,.35), 0 4px 10px rgba(214,146,86,.14);
+  transition:transform .08s, box-shadow .08s, filter .18s;
+}
+.bbtn:active{transform:translateY(2px); box-shadow:0 0 0 rgba(191,133,86,.35)}
+.bbtn[aria-pressed="true"]{background:linear-gradient(180deg,#FFE7CE,#FFD2A8)}
+.bbtn[aria-pressed="false"]{filter:grayscale(.75) opacity(.6)}
+html.mode-p2 .bbtn{box-shadow:0 2px 0 rgba(80,120,190,.3), 0 4px 10px rgba(60,100,180,.14)}
+#startPlay{margin-top:8px}
+html.battle #startBestRow{display:none}
+#startPlay button{height:42px; font-size:13px}
+html.battle .modepick button[aria-pressed="true"]{background:linear-gradient(180deg,#9B89FF,#5B45D6); box-shadow:0 3px 0 #3B2A9E}
+.vsrow{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:12px}
+.vsc{flex:0 0 auto; width:96px; padding:8px 6px 9px; border-radius:16px; color:#fff; box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.vsc span{display:block; font-size:11px; font-weight:900; opacity:.9; letter-spacing:.06em}
+.vsc b{display:block; font-size:24px; font-weight:900; letter-spacing:-1px; font-variant-numeric:tabular-nums}
+.vsc.p1{background:linear-gradient(180deg,#6FA8FF,#2F7BE0)}
+.vsc.p2{background:linear-gradient(180deg,#FF8FA8,#E23B5A)}
+.vsx{font-size:13px; font-weight:900; color:#B08A66}
 </style>
 </head>
 <body>
@@ -242,6 +281,16 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
     <div class="modeseg" id="modeSeg" role="group" aria-label="게임 모드 선택">
       <button type="button" data-mode="fruit" aria-pressed="true">🍉 과일</button>
       <button type="button" data-mode="power2" aria-pressed="false">🔢 2048</button>
+    </div>
+    <div class="battlebar" id="battleBar">
+      <div class="bchip p1"><span>1P</span><b id="b1s">0</b></div>
+      <div class="bbtns">
+        <button class="bbtn" id="btnFlip" type="button" aria-pressed="false" aria-label="2P 마주보기">🔄</button>
+        <button class="bbtn" id="btnAtk" type="button" aria-pressed="true" aria-label="방해 공격 켜기·끄기">⚡</button>
+        <button class="bbtn" id="btnBRestart" type="button" aria-label="다시 대결">↻</button>
+        <button class="bbtn" id="btnBMenu" type="button" aria-label="메뉴">☰</button>
+      </div>
+      <div class="bchip p2"><b id="b2s">0</b><span>2P</span></div>
     </div>
     <div class="hrow">
       <div class="hcol">
@@ -285,13 +334,18 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
       <button type="button" data-mode="fruit" aria-pressed="true">🍉 과일 모드</button>
       <button type="button" data-mode="power2" aria-pressed="false">🔢 2048 모드</button>
     </div>
+    <div class="modepick" id="startPlay" role="group" aria-label="인원 선택">
+      <button type="button" data-play="solo" aria-pressed="true">👤 혼자하기</button>
+      <button type="button" data-play="battle" aria-pressed="false">👥 2인 대결</button>
+    </div>
     <div class="rules" id="startRules">
       <div><span>👆</span><span>화면을 <b>끌어서 조준</b>하고 손을 떼면 과일이 떨어져요</span></div>
       <div><span>🫐</span><span>블루베리 → 딸기 → … → <b>수박</b> 11단계</span></div>
       <div><span>💥</span><span><b>통 흔들기</b> 3회 — 끼인 과일을 굴려 합쳐요</span></div>
       <div><span>⚠️</span><span>과일이 <b>위험선</b> 위로 넘치면 끝!</span></div>
     </div>
-    <div class="rowbest" style="margin-top:12px">👑 최고 점수 <b id="startBest">0</b></div>
+    <div class="rowbest" id="startBestRow" style="margin-top:12px">👑 최고 점수 <b id="startBest">0</b></div>
+    <div class="rowbest" id="startVs" style="margin-top:4px" hidden>⚔️ 전적 &nbsp;1P <b id="stVsP1">0</b> : <b id="stVsP2">0</b> 2P</div>
     <div class="mbtns"><button class="btn primary" id="btnStart" type="button">시작하기</button></div>
   </div>
 </div>
@@ -309,6 +363,25 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
     <div class="mbtns">
       <a class="btn ghost" href="./apps.html">앱 모음</a>
       <button class="btn primary" id="btnAgain" type="button">🔄 다시하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2인 대결 결과 -->
+<div class="modal" id="mBattle">
+  <div class="sheet">
+    <div style="font-size:42px;line-height:1" id="battleEmoji">🏆</div>
+    <h2 id="battleWin">1P 승리!</h2>
+    <p id="battleSub">2P 통이 먼저 넘쳤어요</p>
+    <div class="vsrow">
+      <div class="vsc p1"><span>1P</span><b id="bs1">0</b></div>
+      <div class="vsx">VS</div>
+      <div class="vsc p2"><span>2P</span><b id="bs2">0</b></div>
+    </div>
+    <div class="rowbest" style="margin-top:10px">⚔️ 전적 &nbsp;1P <b id="vsP1">0</b> : <b id="vsP2">0</b> 2P</div>
+    <div class="mbtns">
+      <a class="btn ghost" href="./apps.html">앱 모음</a>
+      <button class="btn primary" id="btnRematch" type="button">⚔️ 다시 대결</button>
     </div>
   </div>
 </div>
@@ -333,8 +406,10 @@ html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(18
     <p>잠깐 쉬어 갈까요?</p>
     <div class="menu-list">
       <button class="btn primary" id="btnResume" type="button">계속하기</button>
+      <button class="btn ghost" id="btnPlaySwap" type="button">👥 2인 대결로 바꾸기</button>
       <button class="btn ghost" id="btnRestart2" type="button">🔄 처음부터 다시</button>
       <button class="btn ghost" id="btnSound2" type="button">🔊 소리 켜기/끄기</button>
+      <button class="btn ghost" id="btnHome" type="button">🏠 시작 화면</button>
       <a class="btn ghost" href="./apps.html">📱 앱 모음으로</a>
     </div>
   </div>
@@ -405,15 +480,17 @@ BOX.right  = BOX.x + BOX.w;   // 470
 
 var canvas = $('cv'), ctx = canvas.getContext('2d');
 var stage  = $('stage');
+var VIEW   = { dpr:1, cw:1, ch:1 };
 
-var S = {
-  score:0, best:0, savedBest:0, maxTier:1, current:1, next:1,
-  aimX: W/2, aiming:false, auto:false,
-  over:false, paused:true, started:false,
-  dropCd:0, autoT:0, shakes:3, overTimer:0,
-  combo:0, comboUntil:0, newBest:false,
-  scale:1, dpr:1, evo:{}
-};
+/* ---------- 게임 상태 (보드 단위) ---------- */
+var BATTLE = false;        // 2인 대결 모드
+var BATTLE_ENDED = false;  // 이번 대결 승부가 났는가
+var FLIP = false;          // 세로 화면에서 2P 판을 180° 돌려 마주보기
+var ATK_ON = true;         // 방해 공격
+var VS = { p1:0, p2:0 };   // 대결 전적
+var boards = [];           // [혼자] 1개 / [대결] [1P, 2P]
+var CUR = null;            // 지금 다루는 보드
+var S = null;              // 지금 다루는 보드의 상태(focus가 채운다)
 
 /* ============================================================
    3. 과일 그림 (스프라이트 캐시)
@@ -791,22 +868,77 @@ function getSprite(tier, face){
    4. 물리 월드 (Matter.js)
    ============================================================ */
 var M = window.Matter;
-var engine = M.Engine.create({ enableSleeping:false });
-engine.gravity.x = 0;
-engine.gravity.y = 1.05;
-var world = engine.world;
 
 var TW = 60;   // 벽 두께
 var wallTop = BOX.y - 300;      // 입구 위까지 벽을 세워 가장자리 이탈 방지
-var walls = [
-  M.Bodies.rectangle(BOX.x - TW/2, (wallTop + BOX.bottom)/2, TW, BOX.bottom - wallTop + TW, { isStatic:true, restitution:.1, friction:.2, label:'wall' }),
-  M.Bodies.rectangle(BOX.right + TW/2, (wallTop + BOX.bottom)/2, TW, BOX.bottom - wallTop + TW, { isStatic:true, restitution:.1, friction:.2, label:'wall' }),
-  M.Bodies.rectangle(BOX.x + BOX.w/2, BOX.bottom + TW/2, BOX.w + TW*2, TW, { isStatic:true, restitution:.12, friction:.35, label:'floor' })
-];
-M.Composite.add(world, walls);
 
+/* 아래 변수는 항상 '지금 다루는 보드'를 가리킨다 — focus(보드)가 갈아 끼운다 */
+var engine = null, world = null;
 var fruitBodies = [];      // 살아있는 과일만
 var pendingMerge = [];
+
+function newState(id){
+  return {
+    id:id,
+    score:0, best:0, savedBest:0, maxTier:1, current:1, next:1,
+    aimX: W/2, aiming:false, auto:false,
+    over:false, paused:true, started:false,
+    dropCd:0, autoT:0, shakes:3, overTimer:0,
+    combo:0, comboUntil:0, newBest:false,
+    attackCd:0, attackFlash:0,
+    evo:{1:true, 2:true}
+  };
+}
+
+function createBoard(id){
+  var eng = M.Engine.create({ enableSleeping:false });
+  eng.gravity.x = 0;
+  eng.gravity.y = 1.05;
+  var wld = eng.world;
+  var bd = {
+    id: id, engine: eng, world: wld,
+    bodies: [], pending: [],
+    parts: [], pops: [], rings: [],
+    shakeT: 0, shakeDur: 0, acc: 0,
+    view: { cx:0, cy:0, w:0, h:0, scale:1, rot:0 },
+    state: newState(id),
+    foe: null
+  };
+  M.Composite.add(wld, [
+    M.Bodies.rectangle(BOX.x - TW/2, (wallTop + BOX.bottom)/2, TW, BOX.bottom - wallTop + TW, { isStatic:true, restitution:.1, friction:.2, label:'wall' }),
+    M.Bodies.rectangle(BOX.right + TW/2, (wallTop + BOX.bottom)/2, TW, BOX.bottom - wallTop + TW, { isStatic:true, restitution:.1, friction:.2, label:'wall' }),
+    M.Bodies.rectangle(BOX.x + BOX.w/2, BOX.bottom + TW/2, BOX.w + TW*2, TW, { isStatic:true, restitution:.12, friction:.35, label:'floor' })
+  ]);
+
+  /* 이 보드 안에서만 합체를 판정한다(다른 보드와 섞이지 않음) */
+  M.Events.on(eng, 'collisionStart', function(ev){
+    var pairs = ev.pairs;
+    for(var i=0;i<pairs.length;i++){
+      var a = pairs[i].bodyA, b = pairs[i].bodyB;
+      if(!a.game || !b.game) continue;
+      if(a.game.dead || b.game.dead) continue;
+      if(a.isStatic || b.isStatic) continue;
+      if(a.game.tier !== b.game.tier) continue;
+      bd.pending.push([a,b]);
+    }
+  });
+  M.Events.on(eng, 'afterUpdate', function(){
+    if(!bd.pending.length) return;
+    focus(bd);
+    var q = bd.pending; bd.pending = [];
+    for(var i=0;i<q.length;i++) mergeFruits(q[i][0], q[i][1]);
+  });
+  return bd;
+}
+
+function focus(bd){
+  if(!bd) return null;
+  CUR = bd; engine = bd.engine; world = bd.world;
+  fruitBodies = bd.bodies; pendingMerge = bd.pending;
+  parts = bd.parts; pops = bd.pops; rings = bd.rings;
+  S = bd.state;
+  return bd;
+}
 
 function pickSpawn(){
   var r = Math.random(), acc = 0;
@@ -838,22 +970,7 @@ function removeFruit(body){
 }
 
 /* ---------- 합체 ---------- */
-M.Events.on(engine, 'collisionStart', function(ev){
-  var pairs = ev.pairs;
-  for(var i=0;i<pairs.length;i++){
-    var a = pairs[i].bodyA, b = pairs[i].bodyB;
-    if(!a.game || !b.game) continue;
-    if(a.game.dead || b.game.dead) continue;
-    if(a.isStatic || b.isStatic) continue;
-    if(a.game.tier !== b.game.tier) continue;
-    pendingMerge.push([a,b]);
-  }
-});
-M.Events.on(engine, 'afterUpdate', function(){
-  if(!pendingMerge.length) return;
-  var q = pendingMerge; pendingMerge = [];
-  for(var i=0;i<q.length;i++) mergeFruits(q[i][0], q[i][1]);
-});
+/* (충돌 감정·합체 대기열은 보드마다 createBoard 안에서 처리한다) */
 
 function mergeFruits(a, b){
   if(a.game.dead || b.game.dead) return;
@@ -895,7 +1012,29 @@ function mergeFruits(a, b){
     shakeScreen(420); sfxBoom();
     if(MODE === 'power2') addPopup(x, y - 70, '🔢 2048 달성!', '#2F7BE0', 28);
   }
+  if(BATTLE) maybeAttack(CUR, nt);
 }
+
+/* ---------- ⚔️ 방해 공격: 큰 합체·콤보를 만들면 상대 통에 미니 블록 ---------- */
+function maybeAttack(bd, nt){
+  if(!bd || !bd.foe || !ATK_ON || BATTLE_ENDED) return;
+  if(nt < 5 && bd.state.combo < 2) return;      // 5단계 이상 또는 2연속 콤보
+  if(bd.state.attackCd > 0) return;
+  if(bd.state.over || bd.foe.state.over || bd.foe.state.paused) return;
+  bd.state.attackCd = 1100;
+  var foe = bd.foe;
+  focus(foe);
+  var x = rnd(BOX.x + 46, BOX.right - 46);
+  var blk = createFruit(1, x, BOX.y - 42, { vy: 2.4 });
+  blk.game.attack = true;
+  foe.state.attackFlash = 720;
+  addPopup(x, BOX.y + 40, '⚡ 공격!', '#FF3B3B', 26);
+  focus(bd);
+  addPopup(W/2, BOX.y - 132, '상대에게 ⚡', '#E2601A', 18);
+  sfxAttack();
+  vibrate(18);
+}
+
 function explode(x, y){
   var now = NOW();
   var p2 = (MODE === 'power2');
@@ -925,6 +1064,12 @@ function explode(x, y){
 }
 function addScore(n){
   S.score += n;
+  if(BATTLE){
+    syncScores();
+    var chip = $(S.id === 1 ? 'b1s' : 'b2s');
+    if(chip){ chip.classList.add('bump'); setTimeout(function(){ chip.classList.remove('bump'); }, 140); }
+    return;
+  }
   var el = $('score');
   el.textContent = S.score;
   el.classList.add('bump');
@@ -935,8 +1080,7 @@ function addScore(n){
 /* ============================================================
    5. 이펙트
    ============================================================ */
-var parts = [], pops = [], rings = [];
-var shakeT = 0, shakeDur = 0;
+var parts = [], pops = [], rings = [];   // focus(보드)가 갈아 끼운다
 
 function burst(x, y, col, n){
   for(var i=0;i<n;i++){
@@ -954,7 +1098,7 @@ function addPopup(x, y, text, col, size){
   var sz = size || 24;
   pops.push({ x: clamp(x, BOX.x + sz*2.2, BOX.right - sz*2.2), y:y, text:text, col:col, size:sz, life:0, ttl: 1100 });
 }
-function shakeScreen(ms){ shakeDur = ms; shakeT = ms; }
+function shakeScreen(ms){ if(!CUR) return; CUR.shakeDur = ms; CUR.shakeT = ms; }
 
 function updateFx(dt){
   var i, p;
@@ -974,7 +1118,6 @@ function updateFx(dt){
     if(p.life > p.ttl){ pops.splice(i,1); continue; }
     p.y -= dt*0.028;
   }
-  if(shakeT > 0) shakeT -= dt;
 }
 
 /* ============================================================
@@ -1039,6 +1182,12 @@ function sfxBoom(){
   Sfx.noise(.45, .22, 900, 90);
 }
 function sfxShake(){ Sfx.noise(.28, .2, 260, 700); Sfx.tone(90, .2, 'sine', .1, 60); }
+function sfxAttack(){ Sfx.tone(980, .09, 'square', .09, 320); Sfx.noise(.2, .13, 1500, 320); }
+function sfxWin(){
+  Sfx.tone(523, .12, 'triangle', .14, 660, 0);
+  Sfx.tone(659, .12, 'triangle', .14, 784, .12);
+  Sfx.tone(784, .24, 'triangle', .14, 1046, .24);
+}
 function sfxOver(){
   Sfx.tone(520, .22, 'triangle', .14, 440, 0);
   Sfx.tone(392, .24, 'triangle', .13, 330, .18);
@@ -1127,7 +1276,8 @@ function rrect(g, x, y, w, h, r){
   g.closePath();
 }
 
-function drawBox(now){
+function drawBox(bd, now){
+  var ST = bd.state;
   var x = BOX.x - 3, y = BOX.y, w = BOX.w + 6, h = BOX.h + 7;
 
   ctx.save(); ctx.globalAlpha = .10; ctx.fillStyle = '#8A4A16';
@@ -1151,7 +1301,7 @@ function drawBox(now){
   ctx.restore();
 
   // 위험선
-  var danger = clamp(S.overTimer/1700, 0, 1);
+  var danger = clamp(ST.overTimer/1700, 0, 1);
   var pulse = .5 + .5*Math.sin(now/220);
   ctx.save();
   ctx.setLineDash([11, 9]);
@@ -1190,11 +1340,12 @@ function drawGlassFront(){
   ctx.lineTo(x+w*0.66, y+h*0.98); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
-function drawAim(now){
-  if(!S.started || S.over) return;
-  if(!S.aiming && !S.auto) return;
-  var r = tierR(S.current);
-  var x = clamp(S.aimX, BOX.x + r + 3, BOX.right - r - 3);
+function drawAim(bd, now){
+  var ST = bd.state;
+  if(!ST.started || ST.over || ST.paused) return;
+  if(!ST.aiming && !ST.auto) return;
+  var r = tierR(ST.current);
+  var x = clamp(ST.aimX, BOX.x + r + 3, BOX.right - r - 3);
   ctx.save();
   ctx.setLineDash([7, 10]);
   ctx.lineWidth = 2;
@@ -1203,14 +1354,15 @@ function drawAim(now){
   ctx.setLineDash([]);
   // 떨어질 자리 표시
   ctx.globalAlpha = .35 + .15*Math.sin(now/200);
-  var sp = getSprite(S.current, tierFace(S.current));
+  var sp = getSprite(ST.current, tierFace(ST.current));
   var d = r*2.5;
   ctx.drawImage(sp.img, x - d/2, BOX.y + 6 - d/2, d, d);
   ctx.restore();
 }
-function drawFruits(){
-  for(var i=0;i<fruitBodies.length;i++){
-    var b = fruitBodies[i];
+function drawFruits(bd){
+  var list = bd.bodies;
+  for(var i=0;i<list.length;i++){
+    var b = list[i];
     if(b.game.dead) continue;
     var gm = b.game;
     var popS = 1;
@@ -1229,8 +1381,9 @@ function drawFruits(){
     ctx.restore();
   }
 }
-function drawFx(){
+function drawFx(bd){
   var i;
+  var rings = bd.rings, parts = bd.parts, pops = bd.pops;
   for(i=0;i<rings.length;i++){
     var rg = rings[i], k = rg.life/rg.ttl;
     ctx.save();
@@ -1261,31 +1414,153 @@ function drawFx(){
   }
 }
 
-function render(now){
-  var s = S.scale || 1, dpr = S.dpr || 1;
-  var cw = S.cssW || W*s, ch = S.cssH || H*s;
-  var ox = S.ox || 0, oy = S.oy || 0;
+/* ---------- 2인 대결: 판 카드 · 판별 HUD ---------- */
+var SHK = { x: BOX.x + 60, y: 26, w: 86, h: 30 };   // 판 위 흘들기 버튼(월드 좌표)
 
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, cw, ch);
-  var cov = Math.max(cw / W, ch / H);
-  ctx.drawImage(bgCv, (cw - W*cov)/2, (ch - H*cov)/2, W*cov, H*cov);
+function drawPanelCard(bd, v){
+  var p1 = (bd.id === 1);
+  var edge = p1 ? 'rgba(47,123,224,' : 'rgba(226,59,90,';
+  var w = (v.cw || v.w) - 6, h = (v.ch || v.h) - 6;
+  ctx.save();
+  rrect(ctx, -w/2, -h/2, w, h, 20);
+  ctx.fillStyle = edge + '0.07)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = edge + '0.22)'; ctx.stroke();
+  ctx.globalAlpha = .10; ctx.fillStyle = p1 ? '#2F7BE0' : '#E23B5A';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '900 ' + Math.round(Math.min(120, w*0.32)) + 'px "Pretendard Variable",Pretendard,system-ui,sans-serif';
+  ctx.fillText(bd.id + 'P', 0, 0);
+  ctx.restore();
+}
 
-  ctx.setTransform(dpr*s, 0, 0, dpr*s, dpr*ox, dpr*oy);
-  if(shakeT > 0 && shakeDur > 0){
-    var k = shakeT/shakeDur;
+function drawBoardHud(bd, now){
+  if(boards.length < 2) return;
+  var st = bd.state;
+  var p1 = (bd.id === 1);
+  var col = p1 ? '#2F7BE0' : '#E23B5A';
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  // 1P / 2P 배지
+  ctx.fillStyle = col;
+  rrect(ctx, BOX.x, 26, 54, 30, 15); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 15px "Pretendard Variable",Pretendard,system-ui,sans-serif';
+  ctx.fillText(bd.id + 'P', BOX.x + 27, 42);
+
+  // 흘들기 버튼
+  var usable = st.shakes > 0 && st.started && !st.over && !st.paused;
+  ctx.globalAlpha = usable ? 1 : .42;
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  rrect(ctx, SHK.x, SHK.y, SHK.w, SHK.h, 15); ctx.fill();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,236,214,.95)'; ctx.stroke();
+  ctx.fillStyle = '#8A5F3A';
+  ctx.font = '900 14px "Pretendard Variable",Pretendard,system-ui,sans-serif';
+  ctx.fillText('💥 ' + st.shakes, SHK.x + SHK.w/2, SHK.y + SHK.h/2 + 1);
+  ctx.globalAlpha = 1;
+
+  // 다음 과일
+  var sp = getSprite(st.next, tierFace(st.next));
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(BOX.right - 32, 42, 21, 0, TAU); ctx.fill();
+  ctx.drawImage(sp.img, BOX.right - 49, 25, 34, 34);
+  ctx.fillStyle = '#A9835F';
+  ctx.font = '800 11.5px "Pretendard Variable",Pretendard,system-ui,sans-serif';
+  ctx.fillText('다음', BOX.right - 68, 43);
+  ctx.restore();
+
+  // 피격 연출
+  if(st.attackFlash > 0){
+    var k = st.attackFlash / 720;
+    ctx.save();
+    ctx.globalAlpha = .08 + .20*k;
+    ctx.fillStyle = '#FF3B3B';
+    rrect(ctx, BOX.x - 3, BOX.y, BOX.w + 6, BOX.h + 7, 22); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function renderBoard(bd, now){
+  var v = bd.view;
+  if(!v || !v.w) return;
+  ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+  ctx.save();
+  ctx.translate(v.cx, v.cy);
+  if(v.rot) ctx.rotate(Math.PI);
+  if(boards.length > 1) drawPanelCard(bd, v);
+  ctx.scale(v.scale, v.scale);
+  ctx.translate(-W/2, -H/2);
+  if(boards.length > 1) ctx.drawImage(bgCv, 0, 0, W, H);
+  if(bd.shakeT > 0 && bd.shakeDur > 0){
+    var k = bd.shakeT/bd.shakeDur;
     ctx.translate(rnd(-1,1)*10*k, rnd(-1,1)*10*k);
   }
-  drawBox(now);
-  drawAim(now);
-  drawFruits();
-  drawFx();
+  drawBox(bd, now);
+  drawAim(bd, now);
+  drawFruits(bd);
+  drawFx(bd);
   drawGlassFront();
+  drawBoardHud(bd, now);
+  ctx.restore();
+}
+
+function drawDivider(){
+  if(boards.length < 2) return;
+  var a = boards[0].view, b = boards[1].view;
+  if(!a.w || !b.w) return;
+  ctx.save();
+  ctx.setLineDash([10, 8]);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = (MODE === 'power2') ? 'rgba(90,130,200,.30)' : 'rgba(190,130,80,.30)';
+  var mx, my;
+  if(isLandscape()){
+    mx = (a.cx + a.w/2 + b.cx - b.w/2) / 2;
+    ctx.beginPath(); ctx.moveTo(mx, 16); ctx.lineTo(mx, VIEW.ch - 16); ctx.stroke();
+    my = VIEW.ch / 2;
+  } else {
+    my = (b.cy + b.h/2 + a.cy - a.h/2) / 2;
+    ctx.beginPath(); ctx.moveTo(18, my); ctx.lineTo(VIEW.cw - 18, my); ctx.stroke();
+    mx = VIEW.cw / 2;
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = .92;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(mx, my, 15, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#B08A66';
+  ctx.font = '900 13px "Pretendard Variable",Pretendard,system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('VS', mx, my + 1);
+  ctx.restore();
+}
+
+function render(now){
+  ctx.setTransform(VIEW.dpr, 0, 0, VIEW.dpr, 0, 0);
+  ctx.clearRect(0, 0, VIEW.cw, VIEW.ch);
+  if(boards.length <= 1){
+    var cov = Math.max(VIEW.cw / W, VIEW.ch / H);
+    ctx.drawImage(bgCv, (VIEW.cw - W*cov)/2, (VIEW.ch - H*cov)/2, W*cov, H*cov);
+  } else {
+    ctx.fillStyle = (MODE === 'power2') ? '#E7F1FF' : '#FFE3BD';
+    ctx.fillRect(0, 0, VIEW.cw, VIEW.ch);
+  }
+  for(var i=0;i<boards.length;i++) renderBoard(boards[i], now);
+  drawDivider();
 }
 
 /* ============================================================
    8. 게임 흐름
    ============================================================ */
+function isLandscape(){ return window.innerWidth >= window.innerHeight; }
+
+function setBoardView(bd, x, y, w, h, rot){
+  var v = bd.view;
+  var s = Math.min((w - 12) / W, (h - 12) / H);
+  if(!isFinite(s) || s <= 0) s = 1;
+  v.scale = s; v.rot = rot || 0; v.w = w; v.h = h;
+  v.cx = x + w/2; v.cy = y + h/2;
+  v.cw = Math.min(w - 4, W*s + 26);   // 판 카드는 놀이판에 꼭 맞게
+  v.ch = Math.min(h - 4, H*s + 18);
+}
+
 function resize(){
   var appRect = canvas.getBoundingClientRect();
   var st = stage.getBoundingClientRect();
@@ -1296,16 +1571,34 @@ function resize(){
   var stTop = st.top - appRect.top;
   var stLeft = st.left - appRect.left;
   var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  var s = Math.min(sw / W, sh / H);
-  if(!isFinite(s) || s <= 0) s = 1;
   canvas.width  = Math.round(cw*dpr);
   canvas.height = Math.round(ch*dpr);
-  S.scale = s; S.dpr = dpr;
-  S.cssW = cw; S.cssH = ch;
-  S.ox = stLeft + (sw - W*s)/2;
-  S.oy = stTop + (sh - H*s);   // 무대 아래에 붙이고, 남는 높이는 과일이 떨어지는 하늘로
+  VIEW.dpr = dpr; VIEW.cw = cw; VIEW.ch = ch;
+
+  if(boards.length <= 1){
+    var bd = boards[0];
+    if(bd){
+      var s = Math.min(sw / W, sh / H);
+      if(!isFinite(s) || s <= 0) s = 1;
+      var v = bd.view;
+      v.scale = s; v.rot = 0; v.w = sw; v.h = sh;
+      v.cx = stLeft + sw/2;
+      v.cy = stTop + sh - H*s/2;   // 무대 아래에 붙이고, 남는 높이는 과일이 떨어지는 하늘로
+    }
+  } else if(isLandscape()){
+    // 가로 — 좌(1P) · 우(2P)
+    var pw = sw/2;
+    setBoardView(boards[0], stLeft, stTop, pw, sh, 0);
+    setBoardView(boards[1], stLeft + pw, stTop, pw, sh, 0);
+  } else {
+    // 세로 — 위(2P) · 아래(1P), 마주보기면 2P 판을 180° 회전
+    var ph = sh/2;
+    setBoardView(boards[1], stLeft, stTop, sw, ph, FLIP ? Math.PI : 0);
+    setBoardView(boards[0], stLeft, stTop + ph, sw, ph, 0);
+  }
   ctx.imageSmoothingEnabled = true;
   if(ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+  syncFlipBtn();
 }
 
 function updateHud(){
@@ -1314,6 +1607,12 @@ function updateHud(){
   $('shakeCnt').textContent = S.shakes;
   $('btnShake').classList.toggle('off', S.shakes <= 0);
   $('btnSound').textContent = Sfx.muted ? '🔇' : '🔊';
+  syncScores();
+}
+function syncScores(){
+  var e1 = $('b1s'), e2 = $('b2s');
+  if(e1) e1.textContent = boards[0] ? boards[0].state.score : 0;
+  if(e2) e2.textContent = boards[1] ? boards[1].state.score : 0;
 }
 function updateEvo(tier){
   var slots = $('evoin').children;
@@ -1356,14 +1655,45 @@ function makeEvoBar(){
   }
 }
 
+/* ---------- 판 만들기 · 시작 ---------- */
+function buildBoards(){
+  boards = [];
+  var a = createBoard(1);
+  if(BATTLE){
+    var b = createBoard(2);
+    a.foe = b; b.foe = a;
+    boards = [a, b];
+  } else {
+    boards = [a];
+  }
+  for(var i=0;i<boards.length;i++){
+    focus(boards[i]);
+    loadBest();
+    S.savedBest = S.best;
+    S.current = pickSpawn(); S.next = pickSpawn();
+    S.aimX = W/2;
+    S.evo = {1:true, 2:true};
+  }
+  syncScores();
+}
+
 function resetGame(){
-  clearBoard();
+  buildBoards();
+  BATTLE_ENDED = false;
   $('newBestTag').hidden = true;
-  $('hint').style.visibility = 'visible';
   $('mOver').classList.remove('show');
+  $('mBattle').classList.remove('show');
   $('mMenu').classList.remove('show');
   $('mMode').classList.remove('show');
-  S.paused = false; S.started = true;
+  $('mStart').classList.remove('show');
+  for(var i=0;i<boards.length;i++){
+    focus(boards[i]);
+    clearBoard();
+    S.started = true; S.paused = false;
+  }
+  $('hint').style.visibility = 'visible';
+  resize();
+  syncScores();
 }
 
 function clearBoard(){
@@ -1379,12 +1709,15 @@ function clearBoard(){
   S.score = 0; S.shakes = 3; S.over = false; S.overTimer = 0;
   S.combo = 0; S.comboUntil = 0; S.dropCd = 0; S.autoT = 0;
   S.savedBest = S.best; S.maxTier = 1;
+  S.attackCd = 0; S.attackFlash = 0;
   S.current = pickSpawn(); S.next = pickSpawn();
   S.aimX = W/2; S.evo = {1:true, 2:true};
   updateHud(); updateEvo(); drawNext();
 }
 
-function drop(x){
+function drop(bd, x){
+  if(x === undefined){ x = bd; bd = CUR || boards[0]; }
+  focus(bd);
   if(!S.started || S.over || S.paused) return;
   if(S.dropCd > 0) return;
   var tier = S.current;
@@ -1394,12 +1727,14 @@ function drop(x){
   S.dropCd = 260;
   S.current = S.next;
   S.next = pickSpawn();
-  drawNext();
+  if(!BATTLE) drawNext();
   sfxDrop();
   $('hint').style.visibility = 'hidden';
 }
 
-function doShake(){
+function doShake(bd){
+  if(bd === undefined) bd = CUR || boards[0];
+  focus(bd);
   if(!S.started || S.over || S.paused) return;
   if(S.shakes <= 0) return;
   S.shakes--;
@@ -1409,7 +1744,7 @@ function doShake(){
     var b = fruitBodies[i];
     if(b.game.dead) continue;
     var dv = rnd(2.4, 4.6) * dir;              // px / step
-    var F = b.mass * dv / 2.7778e-4;
+    var F = b.mass * dv / 277.78;              // Matter는 deltaTime(ms)²로 힘을 환산한다
     M.Body.applyForce(b, b.position, { x: F, y: -F*rnd(0.18, 0.42) });
     M.Body.setAngularVelocity(b, b.angularVelocity + rnd(-0.15, 0.15));
   }
@@ -1417,9 +1752,11 @@ function doShake(){
   S.dropCd = Math.max(S.dropCd, 140);
 }
 
-function gameOver(){
+function gameOver(bd){
+  focus(bd);
   if(S.over) return;
   S.over = true; S.paused = true;
+  if(BATTLE){ endBattle(bd); return; }
   sfxOver(); vibrate([40, 60, 40]);
   var isNew = S.score > 0 && S.score > (S.savedBest || 0);
   $('overScore').textContent = S.score;
@@ -1434,8 +1771,36 @@ function gameOver(){
   setTimeout(function(){ if(S.over) $('mOver').classList.add('show'); }, 420);
 }
 
-function updateGame(dt){
+/* ---------- 승패 판정 ---------- */
+function endBattle(loser){
+  if(BATTLE_ENDED) return;
+  var winner = loser.foe;
+  if(!winner) return;
+  BATTLE_ENDED = true;
+  for(var i=0;i<boards.length;i++) boards[i].state.paused = true;
+  var wId = winner.id;
+  if(wId === 1) VS.p1++; else VS.p2++;
+  saveVs();
+  sfxOver(); setTimeout(sfxWin, 320); vibrate([40, 60, 40]);
+  var s1 = boards[0].state.score, s2 = boards[1].state.score;
+  setTimeout(function(){
+    $('battleEmoji').textContent = '🏆';
+    $('battleWin').textContent = '🏆 ' + wId + 'P 승리!';
+    $('battleSub').textContent = (wId === 1 ? '2P' : '1P') + ' 통이 먼저 넘쳤어요';
+    $('bs1').textContent = s1;
+    $('bs2').textContent = s2;
+    $('vsP1').textContent = VS.p1;
+    $('vsP2').textContent = VS.p2;
+    $('mBattle').classList.add('show');
+    applyModeChrome();
+  }, 560);
+}
+
+function updateGame(bd, dt){
+  focus(bd);
   if(S.dropCd > 0) S.dropCd -= dt;
+  if(S.attackCd > 0) S.attackCd = Math.max(0, S.attackCd - dt);
+  if(S.attackFlash > 0) S.attackFlash = Math.max(0, S.attackFlash - dt);
   if(S.auto && S.started && !S.over && !S.paused){
     S.autoT += dt;
     if(S.autoT >= 1050){
@@ -1451,47 +1816,73 @@ function updateGame(dt){
       if(b.position.y - b.game.r < BOX.y + 1){ over = true; break; }
     }
     S.overTimer = over ? S.overTimer + dt : Math.max(0, S.overTimer - dt*2.2);
-    if(S.overTimer >= 1700) gameOver();
+    if(S.overTimer >= 1700) gameOver(bd);
   }
   if(S.combo && NOW() > S.comboUntil) S.combo = 0;
 }
 
 /* ============================================================
-   9. 입력
+   9. 입력 — 판별 멀티터치 (1P·2P가 동시에 각자 통을 조준)
    ============================================================ */
-function worldX(clientX){
-  var rect = canvas.getBoundingClientRect();
-  return (clientX - rect.left - (S.ox||0)) / (S.scale || 1);
+var ptrs = {};   // pointerId -> 그 손가락이 잡은 보드
+
+function boardAt(clientX, clientY){
+  var r = canvas.getBoundingClientRect();
+  var x = clientX - r.left, y = clientY - r.top;
+  for(var i=0;i<boards.length;i++){
+    var v = boards[i].view;
+    if(!v || !v.w) continue;
+    if(x >= v.cx - v.w/2 && x <= v.cx + v.w/2 && y >= v.cy - v.h/2 && y <= v.cy + v.h/2) return boards[i];
+  }
+  return null;
 }
-function worldY(clientY){
-  var rect = canvas.getBoundingClientRect();
-  return (clientY - rect.top - (S.oy||0)) / (S.scale || 1);
+function localWorld(bd, clientX, clientY){
+  var r = canvas.getBoundingClientRect();
+  var dx = (clientX - r.left) - bd.view.cx;
+  var dy = (clientY - r.top) - bd.view.cy;
+  if(bd.view.rot){ dx = -dx; dy = -dy; }   // 180° 돌아간 2P 판
+  return { x: dx / bd.view.scale + W/2, y: dy / bd.view.scale + H/2 };
 }
-function inStage(clientX, clientY){
-  var r = stage.getBoundingClientRect();
-  return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+function hitShake(bd, p){
+  return boards.length > 1 &&
+         p.x >= SHK.x && p.x <= SHK.x + SHK.w &&
+         p.y >= SHK.y && p.y <= SHK.y + SHK.h;
 }
+
 canvas.addEventListener('pointerdown', function(e){
-  if(!S.started || S.over || S.paused) return;
-  if(!inStage(e.clientX, e.clientY)) return;   // HUD·진화 바·화면 밖 탭은 무시
+  var bd = boardAt(e.clientX, e.clientY);   // HUD·진화 바·화면 밖 탭은 무시
+  if(!bd) return;
   Sfx.resume();
-  S.aiming = true;
-  S.aimX = worldX(e.clientX);
+  var p = localWorld(bd, e.clientX, e.clientY);
+  if(hitShake(bd, p)){ doShake(bd); e.preventDefault(); return; }
+  var st = bd.state;
+  if(!st.started || st.over || st.paused) return;
+  ptrs[e.pointerId] = bd;
+  st.aiming = true;
+  st.aimX = p.x;
   e.preventDefault();
 }, { passive:false });
 canvas.addEventListener('pointermove', function(e){
-  if(!S.aiming) return;
-  S.aimX = worldX(e.clientX);
+  var bd = ptrs[e.pointerId];
+  if(!bd) return;
+  bd.state.aimX = localWorld(bd, e.clientX, e.clientY).x;
   e.preventDefault();
 }, { passive:false });
 canvas.addEventListener('pointerup', function(e){
-  if(!S.aiming) return;
-  S.aiming = false;
-  S.aimX = worldX(e.clientX);
-  drop(S.aimX);
+  var bd = ptrs[e.pointerId];
+  if(!bd) return;
+  delete ptrs[e.pointerId];
+  var st = bd.state;
+  if(!st.aiming) return;
+  st.aiming = false;
+  st.aimX = localWorld(bd, e.clientX, e.clientY).x;
+  drop(bd, st.aimX);
   e.preventDefault();
 }, { passive:false });
-canvas.addEventListener('pointercancel', function(){ S.aiming = false; });
+canvas.addEventListener('pointercancel', function(e){
+  var bd = ptrs[e.pointerId];
+  if(bd){ bd.state.aiming = false; delete ptrs[e.pointerId]; }
+});
 
 /* ============================================================
    10. UI 배선
@@ -1499,6 +1890,8 @@ canvas.addEventListener('pointercancel', function(){ S.aiming = false; });
 var BEST_KEY_FRUIT = 'suika.best.v1';      // 기존 키 = 과일 모드 최고점
 var BEST_KEY_P2    = 'suika.best.p2.v1';   // 제곱수 모드 최고점(분리 저장)
 var MODE_KEY       = 'suika.mode.v1';
+var PLAY_KEY       = 'suika.play.v1';     // 혼자(0) / 2인 대결(1)
+var VS_KEY         = 'suika.vs.v1';       // 2인 대결 전적
 var MUTE_KEY = 'suika.muted.v1';
 function bestKey(){ return MODE === 'power2' ? BEST_KEY_P2 : BEST_KEY_FRUIT; }
 function loadBest(){
@@ -1506,6 +1899,21 @@ function loadBest(){
 }
 function saveBest(){
   try{ localStorage.setItem(bestKey(), String(S.best)); }catch(e){}
+}
+function loadVs(){
+  try{
+    var o = JSON.parse(localStorage.getItem(VS_KEY) || '{}');
+    VS.p1 = Number(o.p1) || 0; VS.p2 = Number(o.p2) || 0;
+  }catch(e){ VS.p1 = 0; VS.p2 = 0; }
+}
+function saveVs(){
+  try{ localStorage.setItem(VS_KEY, JSON.stringify({ p1:VS.p1, p2:VS.p2 })); }catch(e){}
+}
+function syncFlipBtn(){
+  var b = $('btnFlip');
+  if(!b) return;
+  b.hidden = !BATTLE || isLandscape();
+  b.setAttribute('aria-pressed', FLIP ? 'true' : 'false');
 }
 function loadMute(){
   try{ Sfx.muted = localStorage.getItem(MUTE_KEY) === '1'; }catch(e){}
@@ -1529,7 +1937,7 @@ $('btnSound2').addEventListener('click', function(){
   Sfx.resume();
   Sfx.setMuted(!Sfx.muted); saveMute(); updateHud();
 });
-$('btnShake').addEventListener('click', function(){ Sfx.resume(); doShake(); });
+$('btnShake').addEventListener('click', function(){ Sfx.resume(); doShake(boards[0]); });
 $('btnRestart').addEventListener('click', function(){
   Sfx.resume();
   resetGame();
@@ -1537,14 +1945,41 @@ $('btnRestart').addEventListener('click', function(){
 });
 $('btnRestart2').addEventListener('click', function(){ resetGame(); });
 $('btnAgain').addEventListener('click', function(){ Sfx.resume(); resetGame(); });
+$('btnRematch').addEventListener('click', function(){ Sfx.resume(); resetGame(); });
+$('btnBRestart').addEventListener('click', function(){ Sfx.resume(); resetGame(); });
 $('btnMenu').addEventListener('click', function(){
-  if(!S.started || S.over){ $('mMenu').classList.remove('show'); return; }
-  S.paused = true;
+  var st = boards[0] && boards[0].state;
+  if(!st || !st.started || st.over){ $('mMenu').classList.remove('show'); return; }
+  for(var i=0;i<boards.length;i++) boards[i].state.paused = true;
+  $('btnPlaySwap').textContent = BATTLE ? '👤 혼자하기로 바꾸기' : '👥 2인 대결로 바꾸기';
   $('mMenu').classList.add('show');
 });
+$('btnBMenu').addEventListener('click', function(){ $('btnMenu').click(); });
 $('btnResume').addEventListener('click', function(){
   $('mMenu').classList.remove('show');
-  if(!S.over) S.paused = false;
+  for(var i=0;i<boards.length;i++) if(!boards[i].state.over) boards[i].state.paused = false;
+});
+$('btnPlaySwap').addEventListener('click', function(){
+  Sfx.resume();
+  $('mMenu').classList.remove('show');
+  setBattle(!BATTLE);
+});
+$('btnHome').addEventListener('click', function(){
+  $('mMenu').classList.remove('show');
+  for(var i=0;i<boards.length;i++) boards[i].state.paused = true;
+  applyModeChrome();
+  $('mStart').classList.add('show');
+});
+$('btnFlip').addEventListener('click', function(){
+  FLIP = !FLIP;
+  $('btnFlip').setAttribute('aria-pressed', FLIP ? 'true' : 'false');
+  resize();
+  Sfx.tone(FLIP ? 520 : 700, .1, 'sine', .1, FLIP ? 700 : 520);
+});
+$('btnAtk').addEventListener('click', function(){
+  ATK_ON = !ATK_ON;
+  $('btnAtk').setAttribute('aria-pressed', ATK_ON ? 'true' : 'false');
+  Sfx.tone(ATK_ON ? 720 : 380, .1, 'square', .08, ATK_ON ? 900 : 240);
 });
 $('btnAuto').addEventListener('click', function(){
   Sfx.resume();
@@ -1553,6 +1988,35 @@ $('btnAuto').addEventListener('click', function(){
   $('btnAuto').setAttribute('aria-pressed', S.auto ? 'true' : 'false');
   Sfx.tone(S.auto ? 640 : 420, .09, 'sine', .1, S.auto ? 820 : 300);
 });
+
+/* 시작 화면 인원 선택 — 게임을 시작하지 않고 설정만 바꿔 둔다 */
+$('startPlay').addEventListener('click', function(e){
+  var b = this, t = e.target;
+  for(var i=0;i<b.children.length;i++){
+    if(b.children[i].contains(t)){ t = b.children[i]; break; }
+  }
+  var v = t && t.getAttribute && t.getAttribute('data-play');
+  if(!v) return;
+  Sfx.resume();
+  var on = (v === 'battle');
+  if(on === BATTLE){ applyModeChrome(); return; }
+  BATTLE = on;
+  try{ localStorage.setItem(PLAY_KEY, BATTLE ? '1' : '0'); }catch(e2){}
+  buildBoards();
+  applyModeChrome();
+  resize();
+  syncUrl();
+});
+
+/* 혼자 ↔ 2인 대결 전환(즉시 새 판) */
+function setBattle(on){
+  on = !!on;
+  BATTLE = on;
+  try{ localStorage.setItem(PLAY_KEY, BATTLE ? '1' : '0'); }catch(e){}
+  applyModeChrome();
+  resetGame();
+  syncUrl();
+}
 
 function toastHint(){
   $('hint').style.visibility = 'visible';
@@ -1571,10 +2035,22 @@ var P2_RULES =
   '<div><span>🔢</span><span><b>2 → 4 → 8 → … → 2048</b> 11단계 — 같은 수끼리 합체</span></div>' +
   '<div><span>💥</span><span>합쳐진 수만큼 점수! <b>2048 + 2048</b>은 대폭발 <b>+4096</b></span></div>' +
   '<div><span>⚠️</span><span>숫자가 <b>위험선</b> 위로 넘치면 끝!</span></div>';
+var FRUIT_BATTLE_RULES =
+  '<div><span>⚔️</span><span>1P·2P가 <b>각자 자기 통</b>에 과일을 떨어뜨려요 — 동시에 터치!</span></div>' +
+  '<div><span>⚡</span><span>5단계 이상 합체·2연속 콤보면 상대 통에 <b>방해 블록</b>이 떨어져요</span></div>' +
+  '<div><span>💥</span><span>통 위 <b>💥 버튼</b>으로 흔들기 3회(사람마다 따로)</span></div>' +
+  '<div><span>🏁</span><span>먼저 <b>위험선</b>을 넘긴 쪽이 패배, 상대가 승리!</span></div>';
+var P2_BATTLE_RULES =
+  '<div><span>⚔️</span><span>1P·2P가 <b>각자 자기 통</b>에 숫자를 떨어뜨려요 — 동시에 터치!</span></div>' +
+  '<div><span>⚡</span><span>32 이상 합체·2연속 콤보면 상대 통에 <b>방해 블록</b>이 떨어져요</span></div>' +
+  '<div><span>💥</span><span>통 위 <b>💥 버튼</b>으로 흔들기 3회(사람마다 따로)</span></div>' +
+  '<div><span>🏁</span><span>먼저 <b>위험선</b>을 넘긴 쪽이 패배, 상대가 승리!</span></div>';
 
 function applyModeChrome(){
   var p2 = (MODE === 'power2');
   document.documentElement.classList.toggle('mode-p2', p2);
+  document.documentElement.classList.toggle('battle', BATTLE);
+  $('battleBar').hidden = !BATTLE;
   var seg = $('modeSeg').children;
   for(var i=0;i<seg.length;i++){
     seg[i].setAttribute('aria-pressed', seg[i].getAttribute('data-mode') === MODE ? 'true' : 'false');
@@ -1583,44 +2059,73 @@ function applyModeChrome(){
   for(var j=0;j<sp.length;j++){
     sp[j].setAttribute('aria-pressed', sp[j].getAttribute('data-mode') === MODE ? 'true' : 'false');
   }
+  var pp = $('startPlay').children;
+  for(var k=0;k<pp.length;k++){
+    pp[k].setAttribute('aria-pressed', ((pp[k].getAttribute('data-play') === 'battle') === BATTLE) ? 'true' : 'false');
+  }
+  var bestVal = (boards[0] ? boards[0].state.best : 0);
+  $('best').textContent = bestVal;
+  $('startBest').textContent = bestVal;
   $('hint').innerHTML = p2 ? '숫자를 끌어 조준하고<br>손을 떼면 떨어져요'
                            : '과일을 끌어 조준하고<br>손을 떼면 떨어져요';
-  $('startEmoji').textContent = p2 ? '🔢' : '🍉';
-  $('startTitle').textContent = p2 ? '제곱수 합치기' : '과일 합치기';
-  $('startDesc').innerHTML = p2 ? '같은 숫자끼리 만나면<br>두 배 숫자로 합쳐져요'
-                                : '같은 과일끼리 만나면<br>한 단계 큰 과일로 합쳐져요';
-  $('startRules').innerHTML = p2 ? P2_RULES : FRUIT_RULES;
-  $('best').textContent = S.best;
-  $('startBest').textContent = S.best;
-  $('overMax').textContent = tierName(Math.max(1, S.maxTier));
-  document.title = p2 ? '🔢 제곱수 합치기 (2048)' : '🍉 과일 합치기 (수박게임)';
+  $('startEmoji').textContent = BATTLE ? '⚔️' : (p2 ? '🔢' : '🍉');
+  $('startTitle').textContent = BATTLE ? (p2 ? '제곱수 대결' : '과일 대결')
+                                      : (p2 ? '제곱수 합치기' : '과일 합치기');
+  $('startDesc').innerHTML = BATTLE
+    ? (p2 ? '같은 숫자끼리 합쳐 <b>먼저</b><br>통이 넘치는 쪽이 패배!'
+          : '같은 과일끼리 합쳐 <b>먼저</b><br>통이 넘치는 쪽이 패배!')
+    : (p2 ? '같은 숫자끼리 만나면<br>두 배 숫자로 합쳐져요'
+          : '같은 과일끼리 만나면<br>한 단계 큰 과일로 합쳐져요');
+  $('startRules').innerHTML = BATTLE ? (p2 ? P2_BATTLE_RULES : FRUIT_BATTLE_RULES)
+                                    : (p2 ? P2_RULES : FRUIT_RULES);
+  $('overMax').textContent = tierName(Math.max(1, boards[0] ? boards[0].state.maxTier : 1));
+  document.title = BATTLE ? (p2 ? '⚔️ 제곱수 대결 (2인)' : '⚔️ 과일 대결 (2인)')
+                          : (p2 ? '🔢 제곱수 합치기 (2048)' : '🍉 과일 합치기 (수박게임)');
   var tc = document.querySelector('meta[name="theme-color"]');
   if(tc) tc.setAttribute('content', p2 ? '#E7F1FF' : '#FFE3B8');
+  var sv = $('startVs');
+  if(sv) sv.hidden = !BATTLE;
+  var p1e = $('stVsP1'), p2e = $('stVsP2');
+  if(p1e) p1e.textContent = VS.p1;
+  if(p2e) p2e.textContent = VS.p2;
+  syncFlipBtn();
+  syncScores();
+}
+
+/* 주소에 mode/battle 파라미터가 있을 때만 맞춰 준다 */
+function syncUrl(){
+  try{
+    if(!/[?&](mode|battle)=/i.test(location.search)) return;
+    var q = new URLSearchParams(location.search);
+    q.set('mode', MODE === 'power2' ? '2048' : 'fruit');
+    if(BATTLE) q.set('battle', '1'); else q.delete('battle');
+    history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
+  }catch(e){}
 }
 
 function setMode(m){
-  var wasStarted = S.started && !S.over;
+  var wasStarted = boards[0] ? (boards[0].state.started && !boards[0].state.over) : false;
   MODE = (m === 'power2') ? 'power2' : 'fruit';
   try{ localStorage.setItem(MODE_KEY, MODE); }catch(e){}
   spriteCache = {};
-  loadBest();
   buildBg();
   makeEvoBar();
+  buildBoards();
+  for(var i=0;i<boards.length;i++){
+    focus(boards[i]);
+    clearBoard();
+    S.started = wasStarted;
+    S.paused = !wasStarted;
+  }
+  BATTLE_ENDED = false;
   applyModeChrome();
-  clearBoard();
   $('mOver').classList.remove('show');
   $('mMenu').classList.remove('show');
-  S.started = wasStarted;
-  S.paused = !wasStarted;
+  $('mBattle').classList.remove('show');
+  $('mMode').classList.remove('show');
   if(wasStarted) $('hint').style.visibility = 'visible';
-  // 주소에 모드 파라미터가 있으면 같이 맞춰 준다(새로고침·공유해도 같은 모드)
-  try{
-    if(/[?&]mode=/i.test(location.search) || /#.*mode=/i.test(location.hash)){
-      var q = new URLSearchParams(location.search);
-      q.set('mode', MODE === 'power2' ? '2048' : 'fruit');
-      history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
-    }
-  }catch(e){}
+  resize();
+  syncUrl();
   Sfx.tone(MODE === 'power2' ? 760 : 560, .12, 'sine', .1, MODE === 'power2' ? 980 : 420);
   return MODE;
 }
@@ -1628,10 +2133,11 @@ function setMode(m){
 var pendingMode = null, resumeAfterSwitch = true;
 function requestMode(m){
   if(m === MODE) return;
-  if(S.started && !S.over){
+  var st = boards[0] && boards[0].state;
+  if(st && st.started && !st.over){
     pendingMode = m;
-    resumeAfterSwitch = !S.paused;
-    S.paused = true;
+    resumeAfterSwitch = !st.paused;
+    for(var i=0;i<boards.length;i++) boards[i].state.paused = true;
     $('modeSwEmoji').textContent = (m === 'power2') ? '🔢' : '🍉';
     $('mMode').classList.add('show');
   } else {
@@ -1661,7 +2167,7 @@ $('startMode').addEventListener('click', function(e){
 $('btnModeCancel').addEventListener('click', function(){
   $('mMode').classList.remove('show');
   pendingMode = null;
-  if(resumeAfterSwitch) S.paused = false;
+  if(resumeAfterSwitch) for(var i=0;i<boards.length;i++) boards[i].state.paused = false;
 });
 $('btnModeOk').addEventListener('click', function(){
   $('mMode').classList.remove('show');
@@ -1685,29 +2191,48 @@ function modeFromUrl(){
   return null;
 }
 
+/* ?battle=1 | ?battle=0 (+ #battle=1 형태도 허용) — 없으면 null */
+function battleFromUrl(){
+  var v = null;
+  try{ v = new URLSearchParams(location.search).get('battle'); }catch(e){}
+  if(v === null && location.hash){
+    var h = location.hash.replace(/^#/, '');
+    try{ var hp = new URLSearchParams(h); v = hp.get('battle'); }catch(e){}
+    if(v === null && /^battle=/i.test(h)) v = h.slice(7);
+  }
+  if(v === null || v === '') return null;
+  v = String(v).toLowerCase();
+  return (v === '1' || v === 'true' || v === 'on' || v === 'yes' || v === 'battle' || v === '2p');
+}
+
 /* ============================================================
    11. 루프
    ============================================================ */
-var last = NOW(), acc = 0;
+var last = NOW();
 function loop(now){
   requestAnimationFrame(loop);
   var dt = Math.min(now - last, 90);
   last = now;
 
-  if(!S.paused && !S.over){
-    acc += dt;
-    var steps = 0;
-    while(acc >= 1000/60 && steps < 3){
-      M.Engine.update(engine, 1000/60);
-      acc -= 1000/60;
-      steps++;
+  for(var i=0;i<boards.length;i++){
+    var bd = boards[i];
+    focus(bd);
+    if(!S.paused && !S.over){
+      bd.acc += dt;
+      var steps = 0;
+      while(bd.acc >= 1000/60 && steps < 3){
+        M.Engine.update(engine, 1000/60);
+        bd.acc -= 1000/60;
+        steps++;
+      }
+      if(steps >= 3) bd.acc = 0;
+      updateGame(bd, dt);
+    } else {
+      bd.acc = 0;
     }
-    if(steps >= 3) acc = 0;
-    updateGame(dt);
-  } else {
-    acc = 0;
+    if(bd.shakeT > 0) bd.shakeT -= dt;
+    updateFx(dt);
   }
-  updateFx(dt);
   render(now);
 }
 
@@ -1715,20 +2240,21 @@ function loop(now){
    12. 부팅
    ============================================================ */
 function boot(){
-  var um = modeFromUrl(), sm = null;
+  var um = modeFromUrl(), bm = battleFromUrl(), sm = null, sb = null;
   try{ sm = localStorage.getItem(MODE_KEY); }catch(e){}
+  try{ sb = localStorage.getItem(PLAY_KEY); }catch(e){}
   MODE = um || (sm === 'power2' ? 'power2' : 'fruit');
+  BATTLE = (bm === null) ? (sb === '1') : bm;
   try{ localStorage.setItem(MODE_KEY, MODE); }catch(e){}
-  loadBest();
   loadMute();
+  loadVs();
   buildBg();
   makeEvoBar();
+  buildBoards();
   applyModeChrome();
-  S.savedBest = S.best;
-  S.evo = {1:true, 2:true};
-  S.current = pickSpawn(); S.next = pickSpawn();
+  focus(boards[0]);
   updateHud(); updateEvo(); drawNext();
-  $('startBest').textContent = S.best;
+  $('startBest').textContent = boards[0].state.best;
   resize();
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function(){ setTimeout(resize, 260); });
@@ -1753,7 +2279,50 @@ function boot(){
 
 /* ---------- 검증용 훅 (라이브 테스트) ---------- */
 window.__suika = {
-  state: S,
+  get state(){ return S; },
+  get battle(){ return BATTLE; },
+  boardsInfo: function(){
+    return boards.map(function(bd){
+      return { id:bd.id, score:bd.state.score, count:bd.bodies.length, over:bd.state.over,
+               rot:+bd.view.rot.toFixed(3), scale:+bd.view.scale.toFixed(3),
+               cx:bd.view.cx, cy:bd.view.cy, w:bd.view.w, h:bd.view.h };
+    });
+  },
+  boardState: function(i){ return boards[i] ? boards[i].state : null; },
+  boardCount: function(i){ return boards[i] ? boards[i].bodies.length : 0; },
+  panelPoint: function(i, wx, wy){
+    var bd = boards[i]; if(!bd) return null;
+    var v = bd.view, dx = (wx - W/2)*v.scale, dy = (wy - H/2)*v.scale;
+    if(v.rot){ dx = -dx; dy = -dy; }
+    var r = canvas.getBoundingClientRect();
+    return { x: v.cx + dx + r.left, y: v.cy + dy + r.top };
+  },
+  setBattle: function(on){
+    BATTLE = !!on;
+    try{ localStorage.setItem(PLAY_KEY, BATTLE ? '1' : '0'); }catch(e){}
+    buildBoards(); applyModeChrome(); resetGame(); syncUrl();
+    return BATTLE;
+  },
+  flip: function(on){
+    FLIP = (on === undefined) ? !FLIP : !!on;
+    $('btnFlip').setAttribute('aria-pressed', FLIP ? 'true' : 'false');
+    resize(); return FLIP;
+  },
+  dropB: function(i, x){ var bd = boards[i]; if(!bd) return null; focus(bd); drop(bd, x); return bd.state.current; },
+  spawnB: function(i, tier, x, y){ var bd = boards[i]; if(!bd) return null; focus(bd); return createFruit(tier, x, y, {pop:false}).id; },
+  spawnStaticB: function(i, tier, x, y){ var bd = boards[i]; if(!bd) return null; focus(bd); return createFruit(tier, x, y, {pop:false, static:true}).id; },
+  tickB: function(i, ms){
+    var bd = boards[i]; if(!bd) return;
+    focus(bd); var n = Math.round((ms||1000)/16.667);
+    for(var k=0;k<n;k++) M.Engine.update(bd.engine, 1000/60);
+  },
+  atk: function(on){
+    ATK_ON = (on === undefined) ? !ATK_ON : !!on;
+    $('btnAtk').setAttribute('aria-pressed', ATK_ON ? 'true' : 'false');
+    return ATK_ON;
+  },
+  vs: function(){ return { p1: VS.p1, p2: VS.p2 }; },
+  win: function(i){ endBattle(boards[i]); return true; },
   fruits: function(){ return fruitBodies.filter(function(b){ return !b.game.dead; }); },
   count: function(){ return fruitBodies.length; },
   score: function(){ return S.score; },
