@@ -844,10 +844,95 @@ body.churro-hi #churroBar{bottom:calc(252px + var(--safe-b))}
   #gravBadge{font-size:12px;padding:5px 12px;top:calc(90px + env(safe-area-inset-top,0px))}
 }
 
+/* ---------------- 🎵 동화 배경음악 (BGM) ----------------
+   상단 HUD 를 가리지 않게, 오른쪽 "내 위치" 버튼 아래에 작은 음악 칩 하나만 둡니다.
+   칩을 누르면 5곡 목록 · 다음 곡 · 볼륨/음소거 팝업이 열려요. */
+#btnMusic{
+  position:absolute;right:calc(10px + env(safe-area-inset-right,0px));
+  top:calc(186px + env(safe-area-inset-top,0px));z-index:28;
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 34% 26%,#fff8e4,#ffd76a 58%,#e2a024);
+  border:3px solid rgba(255,255,255,.96);color:#6b3d00;font-size:19px;line-height:1;
+  box-shadow:0 8px 20px rgba(170,110,20,.34),inset 0 -4px 0 rgba(0,0,0,.08);
+  pointer-events:auto;touch-action:manipulation;transition:transform .12s,background .2s;
+}
+#btnMusic:active{transform:scale(.92)}
+#btnMusic.off{
+  background:radial-gradient(circle at 34% 26%,#ffffff,#e9eff8 60%,#c6d2e2);
+  color:#8190ab;box-shadow:var(--shadow-s);
+}
+#btnMusic .eq{display:none;position:absolute;left:50%;bottom:7px;transform:translateX(-50%);align-items:flex-end;gap:2px;height:11px}
+#btnMusic.playing .eq{display:flex}
+#btnMusic.playing #musicIco{transform:translateY(-4px);font-size:15px}
+#btnMusic .eq b{display:block;width:3px;height:4px;border-radius:2px;background:#7a4a00;opacity:.85;animation:eqJump .92s ease-in-out infinite}
+#btnMusic .eq b:nth-child(2){animation-delay:-.31s}
+#btnMusic .eq b:nth-child(3){animation-delay:-.57s}
+#btnMusic.off .eq b{background:#8b9ab5}
+@keyframes eqJump{0%,100%{height:3px}50%{height:11px}}
+#musicPop{
+  position:absolute;right:calc(10px + env(safe-area-inset-right,0px));
+  top:calc(240px + env(safe-area-inset-top,0px));
+  width:min(302px,calc(100vw - 24px));z-index:46;
+  padding:12px 12px 10px;border-radius:20px;
+  background:linear-gradient(180deg,#fffdf6 0%,#fff6fb 100%);
+  border:2px solid #ffe1a8;
+  box-shadow:0 18px 40px rgba(66,36,10,.30);
+  opacity:0;transform:translateY(-8px) scale(.96);transform-origin:top right;
+  pointer-events:none;transition:opacity .18s ease,transform .18s ease;
+  max-height:min(72dvh,480px);overflow:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#musicPop.open{opacity:1;transform:none;pointer-events:auto}
+.mp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.mp-head b{font-size:14px;color:#7a4a00;letter-spacing:-.01em}
+.mp-head button{width:24px;height:24px;border-radius:50%;background:#fff0f6;color:#c46b95;font-size:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mp-now{display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:11px;margin-bottom:7px;
+  background:linear-gradient(120deg,#fff4cf,#ffe8f3);border:2px solid #ffd979;font-size:12.5px;min-width:0}
+.mp-now i{font-style:normal;font-size:10px;font-weight:700;color:#a9781a;background:#fff;border-radius:999px;padding:1px 6px;flex:0 0 auto;line-height:1.5}
+.mp-now>span{font-size:15px;line-height:1;flex:0 0 auto}
+.mp-now b{font-size:12.5px;color:#5c3a06;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mp-now small{display:none}
+.mp-list{display:flex;flex-direction:column;gap:5px}
+.mp-item{display:flex;align-items:center;gap:8px;width:100%;padding:5px 9px;border-radius:12px;
+  background:#fff;border:2px solid #efe4f7;text-align:left;color:var(--ink);
+  transition:background .15s,border-color .15s,transform .1s}
+.mp-item:active{transform:scale(.985)}
+.mp-item .mpi{font-size:19px;line-height:1;width:22px;text-align:center;flex:0 0 auto}
+.mp-item .mpt{min-width:0;flex:1 1 auto}
+.mp-item .mpt b{display:block;font-size:13px;line-height:1.22;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-item .mpt small{display:block;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0}
+.mp-item .mpn{font-size:11px;color:#b9a3d0;flex:0 0 auto}
+.mp-item.cur{background:linear-gradient(180deg,#fffbe2,#ffeeba);border-color:#ffc53d}
+.mp-item.cur .mpn{color:#a9781a;font-weight:700}
+.mp-item.cur .mpn::after{content:'♪'}
+.mp-row{display:flex;align-items:center;gap:6px;margin-top:8px}
+.mp-row button{flex:1 1 0;height:34px;border-radius:12px;background:#fff;border:2px solid #efdcff;color:#6b4a8a;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.mp-row button:active{background:#f7eeff}
+.mp-row #mpNext{flex:2 1 0;background:linear-gradient(180deg,#fff5d8,#ffe28c);border-color:#ffc94a;color:#6b4500;font-size:13px}
+.mp-row #mpPause{color:#4a5b7d;border-color:#dfe7f5;background:#f7fafe}
+.mp-vol{display:flex;align-items:center;gap:8px;margin-top:7px;padding:0 2px}
+.mp-vol button{width:32px;height:32px;border-radius:10px;background:#fff;border:2px solid #efe4f7;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mp-vol input[type=range]{flex:1 1 auto;min-width:0;height:22px;accent-color:#e8a92c}
+.mp-vol b{font-size:11.5px;color:#8d6a34;min-width:26px;text-align:right}
+.mp-tip{margin:6px 2px 0;font-size:10px;color:#a594ad;line-height:1.4}
+
+@media (max-width:430px){
+  #btnMusic{width:42px;height:42px;top:calc(176px + env(safe-area-inset-top,0px));font-size:18px}
+  #musicPop{top:calc(224px + env(safe-area-inset-top,0px));width:min(292px,calc(100vw - 20px))}
+  .mp-item{padding:6px 9px}
+  .mp-item .mpt b{font-size:13px}
+}
+@media (max-height:640px){
+  #btnMusic{top:calc(140px + env(safe-area-inset-top,0px));width:40px;height:40px;font-size:17px}
+  #musicPop{top:calc(186px + env(safe-area-inset-top,0px));max-height:min(68dvh,340px)}
+  #btnCenter{top:calc(190px + env(safe-area-inset-top,0px))}
+}
+
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;transition-duration:.01ms!important}
-}
-</style>
+  #btnMusic .eq b{animation:none;height:7px}
+}</style>
 </head>
 <body>
 <div id="app">
@@ -870,6 +955,33 @@ body.churro-hi #churroBar{bottom:calc(252px + var(--safe-b))}
       <button class="icobtn" id="btnChat" type="button" title="가족 톡방" aria-label="가족 톡방">💬<i id="chatDot">0</i></button>
       <button class="icobtn" id="btnMenu" type="button" title="메뉴" aria-label="메뉴">☰</button>
     </div>
+  </div>
+
+  <!-- ===================== 🎵 동화 배경음악 (BGM) ===================== -->
+  <button id="btnMusic" type="button" aria-label="동화 배경음악 켜기/끄기" aria-expanded="false" aria-controls="musicPop" title="배경음악">
+    <span id="musicIco" aria-hidden="true">🎵</span>
+    <i class="eq" aria-hidden="true"><b></b><b></b><b></b></i>
+  </button>
+  <div id="musicPop" aria-hidden="true" role="dialog" aria-label="동화 배경음악">
+    <div class="mp-head"><b>🎵 윌리 웡카풍 동화 음악</b><button id="musicClose" type="button" aria-label="닫기">✕</button></div>
+    <div class="mp-now">
+      <i>지금</i>
+      <span id="mpNowIco">🍫</span>
+      <b id="mpNowTitle">황금 티켓의 꿈</b>
+      <small id="mpNowSub">3/4 왈츠 · 첼레스타·하프·플룻</small>
+    </div>
+    <div class="mp-list" id="mpList" role="listbox" aria-label="5곡 고르기"></div>
+    <div class="mp-row">
+      <button id="mpPrev" type="button" aria-label="이전 곡">⏮</button>
+      <button id="mpNext" type="button">⏭ 다음 곡</button>
+      <button id="mpPause" type="button" aria-label="음악 켜기/끄기">⏸ 끄기</button>
+    </div>
+    <div class="mp-vol">
+      <button id="mpMute" type="button" aria-label="음소거">🔊</button>
+      <input id="mpVol" type="range" min="0" max="100" step="1" value="55" aria-label="음악 볼륨">
+      <b id="mpVolTxt">55</b>
+    </div>
+    <p class="mp-tip">한 곡이 끝나면 다음 곡으로 넘어가요 · 끈 상태는 이 기기에 기억돼요</p>
   </div>
 
   <div id="hint">🦊 윤진, 마을을 구경하고 키보드 블록도 밟아 봐!</div>
@@ -1006,6 +1118,7 @@ body.churro-hi #churroBar{bottom:calc(252px + var(--safe-b))}
         <button type="button" data-menu="type">⌨️ 타자 놀이<span>톡톡톡 소리와 함께 낱말 연습</span></button>
         <button type="button" data-menu="pet">🐾 내 펫 돌보기<span>알 깨우기 · 밥주기 · 쓰다듬기</span></button>
         <button type="button" data-menu="play">🎭 역할놀이<span>소품 들기 · 우리 집 색깔</span></button>
+        <button type="button" data-menu="music">🎵 배경음악 (동화 음악 5곡)<span id="bgmState">지금은 음악이 나오고 있어요</span></button>
         <button type="button" data-menu="mute">🔊 소리 켜기 / 끄기<span id="muteState">지금은 소리가 켜져 있어요</span></button>
         <button type="button" data-menu="help">❓ 도움말<span>조작법과 앱 설치 안내</span></button>
         <button type="button" data-menu="home">🏠 우리 집으로 돌아가기<span>마을 내 집 앞으로 이동</span></button>
@@ -2215,6 +2328,923 @@ var AU = (function () {
     slimeStep: slimeStep, slimePop: slimePop, slimeSink: slimeSink, ballBoing: ballBoing, zipWhoosh: zipWhoosh,
     piano: piano, pizz: pizz, timpani: timpani, metro: metro, fanfare8: fanfare8,
     isRunning: isRunning, watchUnlock: watchUnlock, nudge: nudge };
+})();
+
+/* ============================================================
+   🎵 1.5 동화 배경음악(BGM) — 윌리 웡카풍 판타지 5곡
+   ------------------------------------------------------------
+   · 음원 파일 없이 Web Audio API 로 그때그때 연주해요.
+     첼레스타 · 글로켄슈필 · 마림바 · 플룻 · 바순 · 하프 ·
+     피치카토 · 오르골 · 신스 벨 · 우드블록을 ADSR 엔벨로프로
+     흉내 내고, 따뜻한 로우패스 + 컨볼루션 리버브 + 딜레이로
+     초콜릿 공장 같은 몽환적인 공간감을 만들었어요.
+   · 마디 단위로 미리 예약(schedule)해서 박자가 밀리지 않고,
+     한 곡이 끝나면 다음 곡으로 저절로 넘어가요.
+   ============================================================ */
+var BGM = (function () {
+  'use strict';
+
+  var AC = null, bus = null, revIn = null, master = null, low = null, comp = null, noiseBuf = null;
+  var enabled = (store('bw:bgm') !== '0');                       // 켜기/끄기 (기기에 기억)
+  var muted = (store('bw:bgmMute') === '1');                     // 팝업의 🔊/🔇
+  var vol = (function () {
+    var v = parseInt(store('bw:bgmVol'), 10);
+    return isFinite(v) ? clamp(v, 0, 100) / 100 : 0.55;
+  })();
+  var playing = false, allMuted = false, armed = false;
+  var idx = 0, bar = 0, nextAt = 0, timer = 0, lastErr = null;
+  var pos = null;
+
+  /* ---------------- 소리 만들기 도구 ---------------- */
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function osc(type, f) { var o = AC.createOscillator(); o.type = type; o.frequency.value = f; return o; }
+  function gnode(v) { var g = AC.createGain(); g.gain.value = v; return g; }
+  function bq(type, f, q) {
+    var b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f;
+    if (q != null) b.Q.value = q;
+    return b;
+  }
+  function noise() {
+    if (!noiseBuf) return null;
+    var s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    return s;
+  }
+  /* 출력 연결 — 마른 소리는 bus 로, 잔향은 send 양만큼 revIn 으로 */
+  function route(node, send, pan) {
+    var tail = node;
+    if (pan && AC.createStereoPanner) {
+      var p = AC.createStereoPanner();
+      p.pan.value = clamp(pan, -1, 1);
+      node.connect(p); tail = p;
+    }
+    tail.connect(bus);
+    if (send) { var s = gnode(send); tail.connect(s); s.connect(revIn); }
+  }
+
+  function makeImpulse(sec, decay) {
+    var sr = AC.sampleRate, len = Math.max(1, Math.floor(sr * sec));
+    var b = AC.createBuffer(2, len, sr);
+    for (var c = 0; c < 2; c++) {
+      var d = b.getChannelData(c), lpv = 0;
+      for (var i = 0; i < len; i++) {
+        var n = Math.random() * 2 - 1;
+        lpv = lpv * 0.62 + n * 0.38;                 // 살짝 어둡고 부드러운 잔향
+        d[i] = lpv * Math.pow(1 - i / len, decay);
+      }
+    }
+    return b;
+  }
+
+  function ensureAC() {
+    if (AC) return AC;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { AC = new C(); } catch (e) { AC = null; return null; }
+
+    master = AC.createGain();
+    master.gain.value = 0.0001;
+    low = bq('lowpass', 7400, 0.32);
+    bus = AC.createGain(); bus.gain.value = 0.92;
+    revIn = AC.createGain(); revIn.gain.value = 1;
+
+    bus.connect(low); low.connect(master);
+    if (AC.createDynamicsCompressor) {
+      comp = AC.createDynamicsCompressor();
+      if (comp.threshold) comp.threshold.value = -15;
+      if (comp.knee) comp.knee.value = 9;
+      if (comp.ratio) comp.ratio.value = 3.2;
+      if (comp.attack) comp.attack.value = 0.008;
+      if (comp.release) comp.release.value = 0.24;
+      master.connect(comp); comp.connect(AC.destination);
+    } else {
+      master.connect(AC.destination);
+    }
+
+    /* 공간감 — 컨볼루션 리버브(방) + 딜레이 에코(반짝임) */
+    if (AC.createConvolver) {
+      try {
+        var rv = AC.createConvolver();
+        rv.buffer = makeImpulse(1.9, 2.3);
+        var rg = gnode(0.40);
+        revIn.connect(rv); rv.connect(rg); rg.connect(master);
+      } catch (e) {}
+    }
+    try {
+      var dl = AC.createDelay(1.2); dl.delayTime.value = 0.34;
+      var fb = gnode(0.23);
+      var dlp = bq('lowpass', 2300, 0.4);
+      var dsend = gnode(0.17);
+      revIn.connect(dsend); dsend.connect(dl); dl.connect(dlp);
+      dlp.connect(fb); fb.connect(dl); dlp.connect(master);
+    } catch (e) {}
+
+    try {
+      var len = Math.floor(AC.sampleRate * 1.1);
+      noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { noiseBuf = null; }
+
+    return AC;
+  }
+
+  /* ---------------- 악기 (ADSR + 배음 + 질감) ---------------- */
+  /* 첼레스타 — 유리종 같은 반짝임, 부드러운 시작 */
+  function celesta(t, m, dur, vel, pan) {
+    var f = mtof(m), dec = clamp(0.85 + dur * 1.1, 0.8, 2.9);
+    var out = gnode(0.0001);
+    var o1 = osc('sine', f), o2 = osc('sine', f * 2.005), o3 = osc('sine', f * 3.01);
+    var g2 = gnode(0.20), g3 = gnode(0.05);
+    o1.connect(out); o2.connect(g2); g2.connect(out); o3.connect(g3); g3.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.115 * vel + 0.006), t + 0.006);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0012, 0.032 * vel + 0.002), t + 0.17);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    route(out, 0.55, pan);
+    o1.start(t); o2.start(t); o3.start(t);
+    o1.stop(t + dec + 0.04); o2.stop(t + dec + 0.04); o3.stop(t + dec + 0.04);
+  }
+
+  /* 글로켄슈필 — 맑은 은방울 (비화성 배음) */
+  function glock(t, m, dur, vel, pan) {
+    var f = mtof(m), dec = 1.25;
+    var out = gnode(0.0001);
+    var o1 = osc('sine', f), o2 = osc('sine', f * 2.76), o3 = osc('sine', f * 5.42);
+    var g2 = gnode(0.24), g3 = gnode(0.07);
+    o1.connect(out); o2.connect(g2); g2.connect(out); o3.connect(g3); g3.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.075 * vel + 0.004), t + 0.003);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    route(out, 0.52, pan);
+    o1.start(t); o2.start(t); o3.start(t);
+    o1.stop(t + dec + 0.03); o2.stop(t + dec + 0.03); o3.stop(t + dec + 0.03);
+  }
+
+  /* 마림바 · 실로폰 — 나무 말렛의 '톡' */
+  function marimba(t, m, dur, vel, pan) {
+    var f = mtof(m), dec = clamp(0.32 + dur * 0.55, 0.22, 0.9);
+    var out = gnode(0.0001);
+    var o1 = osc('triangle', f), o2 = osc('sine', f * 3.98);
+    var g2 = gnode(0.14), lp = bq('lowpass', 3400, 0.6);
+    o1.connect(out); o2.connect(g2); g2.connect(out); out.connect(lp);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.105 * vel + 0.006), t + 0.004);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    route(lp, 0.30, pan);
+    o1.start(t); o2.start(t); o1.stop(t + dec + 0.03); o2.stop(t + dec + 0.03);
+  }
+
+  /* 플룻 — 숨결 + 비브라토 */
+  function flute(t, m, dur, vel, pan) {
+    var f = mtof(m), d = Math.max(0.26, dur);
+    var out = gnode(0.0001);
+    var o1 = osc('sine', f), o2 = osc('triangle', f);
+    var g2 = gnode(0.13), lp = bq('lowpass', 3000, 0.5);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(out);
+    var lfo = osc('sine', 5.1), lg = gnode(f * 0.0038);
+    lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(Math.max(0.0015, 0.062 * vel + 0.004), t + 0.075);
+    out.gain.setValueAtTime(Math.max(0.0015, 0.058 * vel + 0.004), t + Math.max(0.095, d - 0.05));
+    out.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
+    var ns = noise();
+    if (ns) {
+      var bp = bq('bandpass', f * 1.7, 1.5), ng = gnode(0.0001);
+      ns.connect(bp); bp.connect(ng); ng.connect(out);
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.linearRampToValueAtTime(0.006 * vel + 0.0006, t + 0.07);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.15);
+      ns.start(t); ns.stop(t + d + 0.2);
+    }
+    route(out, 0.46, pan);
+    o1.start(t); o2.start(t); lfo.start(t);
+    o1.stop(t + d + 0.26); o2.stop(t + d + 0.26); lfo.stop(t + d + 0.26);
+  }
+
+  /* 바순(파곳토) — 낮고 통통한 나무 관악기 */
+  function bassoon(t, m, dur, vel, pan) {
+    var f = mtof(m), d = clamp(dur, 0.16, 1.5);
+    var out = gnode(0.0001);
+    var o1 = osc('sawtooth', f), o2 = osc('sawtooth', f * 0.997);
+    var g2 = gnode(0.55), lp = bq('lowpass', 760, 1.2);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(Math.max(0.0015, 0.075 * vel + 0.004), t + 0.03);
+    out.gain.setValueAtTime(Math.max(0.0015, 0.060 * vel + 0.004), t + Math.max(0.06, d - 0.05));
+    out.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.12);
+    route(out, 0.26, pan);
+    o1.start(t); o2.start(t); o1.stop(t + d + 0.16); o2.stop(t + d + 0.16);
+  }
+
+  /* 하프 — 둥글게 퉁기는 현 */
+  function harp(t, m, dur, vel, pan) {
+    var f = mtof(m), dec = clamp(0.75 + dur * 0.8, 0.6, 2.2);
+    var out = gnode(0.0001);
+    var o1 = osc('triangle', f), o2 = osc('sine', f * 2);
+    var g2 = gnode(0.15), lp = bq('lowpass', 2600, 0.5);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.070 * vel + 0.004), t + 0.004);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0012, 0.020 * vel + 0.002), t + 0.2);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    route(out, 0.52, pan);
+    o1.start(t); o2.start(t); o1.stop(t + dec + 0.03); o2.stop(t + dec + 0.03);
+  }
+
+  /* 피치카토 — 짧게 튕기는 현 (발명실) */
+  function pizz(t, m, dur, vel, pan) {
+    var f = mtof(m), d = clamp(dur, 0.1, 0.42);
+    var out = gnode(0.0001);
+    var o1 = osc('sawtooth', f), o2 = osc('sine', f);
+    var g2 = gnode(0.45), lp = bq('lowpass', 1450, 0.9);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.090 * vel + 0.004), t + 0.003);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    route(out, 0.24, pan);
+    o1.start(t); o2.start(t); o1.stop(t + d + 0.02); o2.stop(t + d + 0.02);
+  }
+
+  /* 몽환 패드 — 천천히 피어나는 현악기 더미 */
+  function pad(t, m, dur, vel, pan) {
+    var f = mtof(m), d = Math.max(1.0, dur);
+    var out = gnode(0.0001);
+    var lp = bq('lowpass', 1300, 0.42);
+    var o1 = osc('triangle', f), o2 = osc('triangle', f * 1.004), o3 = osc('sine', f * 0.5);
+    var g2 = gnode(0.7), g3 = gnode(0.3);
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(Math.max(0.0015, 0.030 * vel + 0.003), t + Math.min(0.9, d * 0.5));
+    out.gain.setValueAtTime(Math.max(0.0015, 0.028 * vel + 0.003), t + d * 0.72);
+    out.gain.linearRampToValueAtTime(0.0001, t + d + 1.0);
+    route(out, 0.8, pan);
+    o1.start(t); o2.start(t); o3.start(t);
+    o1.stop(t + d + 1.05); o2.stop(t + d + 1.05); o3.stop(t + d + 1.05);
+  }
+
+  /* 오르골 — 포근한 가락지 같은 종소리 */
+  function mbox(t, m, dur, vel, pan) {
+    var f = mtof(m), dec = clamp(1.2 + dur * 0.8, 1.1, 2.6);
+    var out = gnode(0.0001);
+    var o1 = osc('sine', f), o2 = osc('sine', f * 2.002), o3 = osc('sine', f * 4.02);
+    var g2 = gnode(0.10), g3 = gnode(0.025);
+    o1.connect(out); o2.connect(g2); g2.connect(out); o3.connect(g3); g3.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.095 * vel + 0.004), t + 0.008);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0012, 0.024 * vel + 0.002), t + 0.3);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+    route(out, 0.72, pan);
+    o1.start(t); o2.start(t); o3.start(t);
+    o1.stop(t + dec + 0.04); o2.stop(t + dec + 0.04); o3.stop(t + dec + 0.04);
+  }
+
+  /* 신스 벨 — FM 반짝이 (발명실) */
+  function bell(t, m, dur, vel, pan) {
+    var f = mtof(m), d = clamp(0.85 + dur, 0.85, 2.0);
+    var car = osc('sine', f), mod = osc('sine', f * 3.01);
+    var modG = gnode(f * 1.3);
+    modG.gain.setValueAtTime(f * 1.3, t);
+    modG.gain.exponentialRampToValueAtTime(f * 0.04, t + 0.45);
+    mod.connect(modG); modG.connect(car.frequency);
+    var out = gnode(0.0001);
+    car.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.055 * vel + 0.003), t + 0.004);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    route(out, 0.5, pan);
+    car.start(t); mod.start(t); car.stop(t + d + 0.05); mod.stop(t + d + 0.05);
+  }
+
+  /* 우드블록 — 또각 */
+  function wood(t, vel, pan) {
+    var out = gnode(0.0001);
+    var ns = noise();
+    if (ns) {
+      var bp = bq('bandpass', 1250, 3.0);
+      ns.connect(bp); bp.connect(out);
+      ns.start(t); ns.stop(t + 0.07);
+    }
+    var o = osc('sine', 720), og = gnode(0.55);
+    o.connect(og); og.connect(out);
+    o.start(t); o.stop(t + 0.07);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.100 * vel + 0.004), t + 0.002);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+    route(out, 0.16, pan);
+  }
+
+  /* 셰이커 — 사르르 */
+  function shaker(t, vel, pan) {
+    var ns = noise(); if (!ns) return;
+    var out = gnode(0.0001), hp = bq('highpass', 5200, 0.7);
+    ns.connect(hp); hp.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.040 * vel + 0.003), t + 0.008);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    route(out, 0.22, pan);
+    ns.start(t); ns.stop(t + 0.11);
+  }
+
+  /* 보글 — 톡 튀는 거품 */
+  function bubble(t, vel, pan) {
+    var out = gnode(0.0001), lp = bq('lowpass', 2600, 1.2);
+    var o1 = osc('sine', 300), o2 = osc('sine', 520);
+    o1.frequency.setValueAtTime(300, t);
+    o1.frequency.exponentialRampToValueAtTime(760, t + 0.07);
+    o2.frequency.setValueAtTime(520, t + 0.05);
+    o2.frequency.exponentialRampToValueAtTime(1150, t + 0.13);
+    o1.connect(lp); o2.connect(lp); lp.connect(out);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0015, 0.055 * vel + 0.003), t + 0.012);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    route(out, 0.38, pan);
+    o1.start(t); o2.start(t + 0.05); o1.stop(t + 0.18); o2.stop(t + 0.19);
+  }
+
+  /* ---------------- 마디 채우기 도우미 ---------------- */
+  /* arr: [박 위치, 음높이, 길이(박), 세기?] */
+  function notes(t, spb, arr, fn, vel, pan, oct) {
+    for (var i = 0; i < arr.length; i++) {
+      var n = arr[i];
+      fn(t + n[0] * spb, n[1] + (oct || 0), (n[2] == null ? 0.5 : n[2]) * spb,
+        n[3] == null ? vel : n[3], pan);
+    }
+  }
+  function chord(t, spb, beat, durBeats, list, fn, vel, pan) {
+    for (var i = 0; i < list.length; i++) fn(t + beat * spb, list[i], durBeats * spb, vel, pan);
+  }
+  function arpNotes(t, spb, list, pattern, stepBeats, fn, vel, pan) {
+    for (var i = 0; i < pattern.length; i++) {
+      var m = list[pattern[i] % list.length];
+      fn(t + i * stepBeats * spb, m, stepBeats * spb * 2.2, vel, pan);
+    }
+  }
+
+  /* ============================================================
+     5곡 — 각 곡은 16마디(또는 8마디 × 두 번) 뼈대를 갖고 있어요
+     ============================================================ */
+
+  /* ① 🍫 황금 티켓의 꿈 — 3/4 왈츠 (바장조) */
+  var T1 = {
+    id: 'golden', icon: '🍫', title: '황금 티켓의 꿈',
+    sub: '3/4 왈츠 · 첼레스타·하프·플룻',
+    bpm: 96, beats: 3, bars: 16, loops: 2,
+    ch: [
+      { arp: [65, 69, 72, 76], bass: 41 },   // F
+      { arp: [65, 69, 72, 76], bass: 41 },
+      { arp: [62, 65, 69, 72], bass: 38 },   // Dm7
+      { arp: [62, 65, 69, 72], bass: 38 },
+      { arp: [58, 62, 65, 69], bass: 46 },   // Bb
+      { arp: [58, 62, 65, 69], bass: 46 },
+      { arp: [60, 64, 67, 70], bass: 36 },   // C7
+      { arp: [60, 64, 67, 70], bass: 36 },
+      { arp: [65, 69, 72, 76], bass: 41 },   // F
+      { arp: [65, 69, 72, 76], bass: 41 },
+      { arp: [57, 60, 64, 67], bass: 45 },   // Am7
+      { arp: [62, 65, 69, 72], bass: 38 },   // Dm7
+      { arp: [55, 58, 62, 65], bass: 43 },   // Gm7
+      { arp: [60, 64, 67, 70], bass: 36 },   // C7
+      { arp: [65, 69, 72, 76], bass: 41 },   // F
+      { arp: [60, 64, 67, 70], bass: 36 }    // C7
+    ],
+    mel: [
+      [[0, 72, 1], [1, 69, .5], [1.5, 72, .5], [2, 77, 1]],
+      [[0, 81, 1.5], [1.5, 79, .5], [2, 77, 1]],
+      [[0, 77, 1], [1, 74, .5], [1.5, 72, .5], [2, 69, 1]],
+      [[0, 74, 2], [2, 72, .5], [2.5, 74, .5]],
+      [[0, 74, 1], [1, 70, .5], [1.5, 74, .5], [2, 77, 1]],
+      [[0, 79, 1.5], [1.5, 77, .5], [2, 74, 1]],
+      [[0, 76, 1], [1, 74, .5], [1.5, 72, .5], [2, 76, 1]],
+      [[0, 79, 2], [2, 76, 1]],
+      [[0, 72, 1], [1, 77, .5], [1.5, 81, .5], [2, 84, 1]],
+      [[0, 81, 1.5], [1.5, 79, .5], [2, 77, 1]],
+      [[0, 76, 1], [1, 72, .5], [1.5, 76, .5], [2, 81, 1]],
+      [[0, 79, 1], [1, 77, .5], [1.5, 74, .5], [2, 72, 1]],
+      [[0, 74, 1], [1, 70, .5], [1.5, 74, .5], [2, 79, 1]],
+      [[0, 77, 2], [2, 76, 1]],
+      [[0, 72, 3]],
+      [[0, 69, 1], [1, 72, 1], [2, 76, 1]]
+    ],
+    play: function (b, t, spb, pass) {
+      var c = this.ch[b % this.ch.length], mel = this.mel[b % this.mel.length];
+      bassoon(t, c.bass, spb * 0.85, 0.9, 0);                          // 1박 '둥'
+      chord(t, spb, 1, 0.34, [c.arp[1], c.arp[2], c.arp[3]], harp, 0.5, -0.18);  // 2박 '팡'
+      chord(t, spb, 2, 0.32, [c.arp[1], c.arp[2], c.arp[3]], harp, 0.4, -0.18);  // 3박 '팡'
+      if (pass > 0) arpNotes(t, spb, c.arp.concat([c.arp[0] + 12]), [0, 1, 2, 3, 4], 0.5, harp, 0.28, 0.24);
+      notes(t, spb, mel, celesta, 0.95, 0.12);                          // 주선율
+      if (pass > 0) notes(t, spb, mel, flute, 0.45, -0.12);             // 2패스 플룻 겹주선율
+      if (b % 2 === 0) chord(t, spb, 0, this.beats * 1.92, c.arp.slice(0, 3), pad, 0.85, 0);
+    }
+  };
+
+  /* ② 🍭 캔디 공장 행진곡 — 4/4 스타카토 행진 (다장조) */
+  var T2 = {
+    id: 'candy', icon: '🍭', title: '캔디 공장 행진곡',
+    sub: '4/4 통통 행진 · 마림바·바순·우드블록',
+    bpm: 124, beats: 4, bars: 16, loops: 2,
+    ch: [
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },   // C
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },
+      { ar: [65, 69, 72], bass: 41, fifth: 48 },   // F
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },   // C
+      { ar: [62, 65, 71], bass: 43, fifth: 38 },   // G7
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },
+      { ar: [65, 69, 72], bass: 41, fifth: 48 },   // F
+      { ar: [62, 65, 71], bass: 43, fifth: 38 },   // G7
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },   // C
+      { ar: [64, 69, 72], bass: 45, fifth: 52 },   // Am
+      { ar: [65, 69, 72], bass: 41, fifth: 48 },   // F
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },   // C
+      { ar: [62, 66, 69], bass: 38, fifth: 45 },   // D7
+      { ar: [62, 65, 71], bass: 43, fifth: 38 },   // G7
+      { ar: [64, 67, 72], bass: 36, fifth: 43 },   // C
+      { ar: [62, 65, 71], bass: 43, fifth: 38 }    // G7
+    ],
+    mel: [
+      [[0, 72, .5], [.5, 72, .5], [1, 76, .5], [1.5, 79, .5], [2, 76, 1], [3, 72, .5], [3.5, 74, .5]],
+      [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 67, 1]],
+      [[0, 77, 1], [1, 77, .5], [1.5, 79, .5], [2, 81, 1.5], [3.5, 79, .5]],
+      [[0, 76, 1], [1, 72, 1], [2, 67, .5], [2.5, 72, .5], [3, 76, 1]],
+      [[0, 74, 1], [1, 71, 1], [2, 67, 1], [3, 71, .5], [3.5, 74, .5]],
+      [[0, 72, 1.5], [1.5, 76, .5], [2, 79, 1], [3, 76, 1]],
+      [[0, 81, 1], [1, 79, .5], [1.5, 77, .5], [2, 74, 1], [3, 77, 1]],
+      [[0, 79, 1], [1, 74, 1], [2, 71, 2]],
+      [[0, 72, .5], [.5, 76, .5], [1, 79, .5], [1.5, 84, .5], [2, 79, 1], [3, 76, .5], [3.5, 72, .5]],
+      [[0, 81, 1], [1, 76, 1], [2, 72, 1], [3, 69, 1]],
+      [[0, 77, 1], [1, 81, 1], [2, 84, 1], [3, 81, 1]],
+      [[0, 79, 1.5], [1.5, 76, .5], [2, 72, 2]],
+      [[0, 78, 1], [1, 72, 1], [2, 69, 1], [3, 66, 1]],
+      [[0, 79, 2], [2, 74, 1], [3, 71, 1]],
+      [[0, 72, 1], [1, 76, 1], [2, 79, 1], [3, 84, 1]],
+      [[0, 83, 1], [1, 79, 1], [2, 74, 1], [3, 71, 1]]
+    ],
+    play: function (b, t, spb, pass) {
+      var c = this.ch[b % this.ch.length], mel = this.mel[b % this.mel.length];
+      bassoon(t, c.bass, spb * 0.5, 1.0, 0);                 // 1박 '둠'
+      bassoon(t + 2 * spb, c.fifth, spb * 0.5, 0.9, 0);      // 3박 '둠'
+      if (b % 4 === 3) bassoon(t + 3.5 * spb, c.bass + 7, spb * 0.32, 0.6, 0);
+      chord(t, spb, 1, 0.28, c.ar, marimba, 0.5, -0.2);      // 2박 '빠'
+      chord(t, spb, 3, 0.28, c.ar, marimba, 0.44, -0.2);     // 4박 '빠'
+      wood(t, 0.9, 0.34); wood(t + 2 * spb, 0.7, 0.34);
+      shaker(t + 1 * spb, 0.6, -0.32); shaker(t + 3 * spb, 0.55, -0.32);
+      notes(t, spb, mel, marimba, 0.92, 0.16);
+      if (pass > 0) notes(t, spb, mel, glock, 0.3, 0.3, 12);
+    }
+  };
+
+  /* ③ 🚣 사탕 강 위의 보트 — 신비로운 4/4 (가장조) */
+  var T3 = {
+    id: 'river', icon: '🚣', title: '사탕 강 위의 보트',
+    sub: '신비로운 물결 · 글로켄슈필·패드·플룻',
+    bpm: 74, beats: 4, bars: 16, loops: 1,
+    ch: [
+      { arp: [57, 61, 64, 68], bass: 45 },   // Amaj7
+      { arp: [54, 57, 61, 64], bass: 42 },   // F#m7
+      { arp: [50, 54, 57, 61], bass: 38 },   // Dmaj7
+      { arp: [47, 50, 54, 57], bass: 35 },   // Bm7
+      { arp: [57, 61, 64, 68], bass: 45 },   // Amaj7
+      { arp: [49, 52, 56, 61], bass: 37 },   // C#m7
+      { arp: [50, 54, 57, 61], bass: 38 },   // Dmaj7
+      { arp: [52, 57, 59, 64], bass: 40 }    // E7sus4
+    ],
+    mel: [
+      [[0, 76, 1.5], [1.5, 73, .5], [2, 69, 2]],
+      [[0, 73, 1.5], [1.5, 76, .5], [2, 78, 2]],
+      [[0, 81, 2], [2, 78, 1], [3, 76, 1]],
+      [[0, 78, 1.5], [1.5, 74, .5], [2, 71, 2]],
+      [[0, 76, 1], [1, 73, .5], [1.5, 76, .5], [2, 81, 2]],
+      [[0, 80, 1.5], [1.5, 76, .5], [2, 73, 2]],
+      [[0, 78, 1], [1, 81, .5], [1.5, 83, .5], [2, 86, 2]],
+      [[0, 81, 2], [2, 76, 2]]
+    ],
+    play: function (b, t, spb, pass) {
+      var c = this.ch[b % this.ch.length];
+      arpNotes(t, spb, c.arp.concat([c.arp[0] + 12]), [0, 1, 2, 3, 4, 3, 2, 1], 0.5, harp, 0.3, -0.22);
+      chord(t, spb, 0, this.beats * 0.98, c.arp.slice(0, 3), pad, 1, 0.08);
+      if (b % 2 === 0) bassoon(t, c.bass, spb * 3.4, 0.5, 0);
+      notes(t, spb, this.mel[b % 8], flute, 0.9, 0.16, -12);
+      if (b % 4 === 3) {
+        arpNotes(t + spb * 2.5, spb, c.arp.concat([c.arp[1] + 12]), [0, 1, 2, 3, 4], 0.25, glock, 0.26, 0.36);
+      }
+    }
+  };
+
+  /* ④ 🫧 보글보글 발명실 — 통통 튀는 4/4 (사장조) */
+  var T4 = {
+    id: 'lab', icon: '🫧', title: '보글보글 발명실',
+    sub: '통통 튀는 피치카토 · 신스 벨·우드블록',
+    bpm: 132, beats: 4, bars: 16, loops: 2,
+    ch: [
+      { ar: [55, 59, 62, 66], bass: 43 },   // Gmaj7
+      { ar: [55, 59, 62, 66], bass: 43 },
+      { ar: [48, 52, 55, 59], bass: 48 },   // Cmaj7
+      { ar: [48, 52, 55, 59], bass: 48 },
+      { ar: [50, 54, 57, 60], bass: 50 },   // D7
+      { ar: [50, 54, 57, 60], bass: 50 },
+      { ar: [55, 59, 62, 66], bass: 43 },   // G
+      { ar: [55, 59, 62, 66], bass: 43 },
+      { ar: [52, 55, 59, 64], bass: 52 },   // Em
+      { ar: [52, 55, 59, 64], bass: 52 },
+      { ar: [48, 52, 55, 59], bass: 48 },   // C
+      { ar: [48, 52, 55, 59], bass: 48 },
+      { ar: [50, 54, 57, 60], bass: 50 },   // D7
+      { ar: [50, 54, 57, 60], bass: 50 },
+      { ar: [55, 59, 62, 66], bass: 43 },   // G
+      { ar: [50, 54, 57, 60], bass: 50 }    // D7
+    ],
+    mel: [
+      [[0, 74, .5], [.5, 74, .5], [1, 79, .5], [1.5, 81, .5], [2, 79, .5], [2.5, 74, .5], [3, 76, .5], [3.5, 78, .5]],
+      [[0, 79, 1.5], [1.5, 83, .5], [2, 86, 1], [3, 83, .5], [3.5, 79, .5]],
+      [[0, 84, 1], [1, 79, .5], [1.5, 76, .5], [2, 79, 1], [3, 84, 1]],
+      [[0, 83, 1], [1, 79, 1], [2, 76, 1.5], [3.5, 74, .5]],
+      [[0, 78, 1], [1, 74, 1], [2, 78, 1], [3, 81, 1]],
+      [[0, 79, 1.5], [1.5, 78, .5], [2, 76, 1], [3, 74, 1]],
+      [[0, 74, .5], [.5, 76, .5], [1, 78, .5], [1.5, 79, .5], [2, 83, 1], [3, 86, 1]],
+      [[0, 81, 1], [1, 84, 1], [2, 81, 1], [3, 78, 1]],
+      [[0, 74, .5], [.5, 78, .5], [1, 81, .5], [1.5, 86, .5], [2, 83, 1], [3, 79, 1]],
+      [[0, 81, 1.5], [1.5, 79, .5], [2, 78, 1], [3, 74, 1]],
+      [[0, 84, 1], [1, 83, 1], [2, 79, 1], [3, 76, 1]],
+      [[0, 79, 1], [1, 76, 1], [2, 72, 1], [3, 76, 1]],
+      [[0, 78, 1], [1, 81, 1], [2, 84, 1], [3, 86, 1]],
+      [[0, 84, 2], [2, 81, 1], [3, 78, 1]],
+      [[0, 83, 1], [1, 86, 1], [2, 83, 1], [3, 79, 1]],
+      [[0, 78, 1], [1, 74, 1], [2, 71, 1], [3, 67, 1]]
+    ],
+    play: function (b, t, spb, pass) {
+      var c = this.ch[b % this.ch.length], mel = this.mel[b % this.mel.length];
+      /* 피치카토 베이스 — 통통 튀는 8분음표 걷기 */
+      var walk = [0, 7, 0, 7, 12, 7, 0, 7];
+      for (var i = 0; i < walk.length; i++) {
+        pizz(t + i * 0.5 * spb, c.bass + walk[i], spb * 0.22, i % 2 ? 0.42 : 0.52, -0.05);
+      }
+      /* 신스 벨 아르페지오 — 살짝 어긋나게 */
+      arpNotes(t + 0.25 * spb, spb, c.ar.concat([c.ar[0] + 12]), [0, 1, 2, 3, 4, 3, 2, 1], 0.5, bell, 0.5, 0.26);
+      wood(t, 0.55, 0.4); wood(t + 2 * spb, 0.45, 0.4);
+      notes(t, spb, mel, marimba, 0.95, 0.14);
+      if (pass > 0) notes(t, spb, mel, glock, 0.26, 0.28, 12);
+      if (b % 4 === 1) {
+        bubble(t + 1.25 * spb, 1, 0.45);
+        bubble(t + 2.75 * spb, 0.8, -0.4);
+        bubble(t + 3.4 * spb, 0.6, 0.1);
+      }
+    }
+  };
+
+  /* ⑤ ✨ 별빛 동화 마을 — 잔잔한 3/4 (다장조) */
+  var T5 = {
+    id: 'star', icon: '✨', title: '별빛 동화 마을',
+    sub: '포근한 오르골 산책 · 하프·패드',
+    bpm: 68, beats: 3, bars: 16, loops: 1,
+    ch: [
+      { arp: [48, 55, 64, 67], bass: 48 },   // C
+      { arp: [45, 52, 60, 64], bass: 45 },   // Am
+      { arp: [41, 48, 57, 60], bass: 41 },   // F
+      { arp: [43, 50, 59, 62], bass: 43 },   // G
+      { arp: [48, 55, 64, 67], bass: 48 },   // C
+      { arp: [40, 47, 55, 59], bass: 40 },   // Em
+      { arp: [41, 48, 57, 60], bass: 41 },   // F
+      { arp: [43, 50, 59, 62], bass: 43 },   // G
+      { arp: [48, 55, 64, 67], bass: 48 },   // C
+      { arp: [45, 52, 60, 64], bass: 45 },   // Am
+      { arp: [41, 48, 57, 60], bass: 41 },   // F
+      { arp: [43, 50, 59, 62], bass: 43 },   // G
+      { arp: [48, 55, 64, 67], bass: 48 },   // C
+      { arp: [43, 50, 59, 62], bass: 43 },   // G
+      { arp: [41, 48, 57, 60], bass: 41 },   // F
+      { arp: [48, 55, 64, 67], bass: 48 }    // C
+    ],
+    mel: [
+      [[0, 72, 2], [2, 76, 1]],
+      [[0, 81, 2], [2, 79, 1]],
+      [[0, 77, 1], [1, 79, 1], [2, 81, 1]],
+      [[0, 79, 3]],
+      [[0, 76, 2], [2, 72, 1]],
+      [[0, 76, 1], [1, 79, 1], [2, 83, 1]],
+      [[0, 81, 2], [2, 84, 1]],
+      [[0, 79, 3]],
+      [[0, 72, 1], [1, 74, 1], [2, 76, 1]],
+      [[0, 81, 2], [2, 76, 1]],
+      [[0, 77, 2], [2, 74, 1]],
+      [[0, 79, 3]],
+      [[0, 76, 1], [1, 79, 1], [2, 84, 1]],
+      [[0, 83, 2], [2, 79, 1]],
+      [[0, 77, 1], [1, 79, 1], [2, 81, 1]],
+      [[0, 72, 3]]
+    ],
+    play: function (b, t, spb, pass) {
+      var c = this.ch[b % this.ch.length];
+      notes(t, spb, this.mel[b % 16], mbox, 0.95, 0.1);
+      arpNotes(t, spb, c.arp, [0, 1, 2, 3, 2, 1], 0.5, harp, 0.24, -0.22);
+      if (b % 2 === 0) bassoon(t, c.bass, spb * 2.4, 0.45, 0);
+      chord(t, spb, 0, 2.7, c.arp.slice(0, 3), pad, 0.8, 0);
+      if (b % 8 === 7) {
+        glock(t + 2 * spb, c.arp[3] + 12, spb, 0.22, 0.42);
+        glock(t + 2.5 * spb, c.arp[1] + 12, spb, 0.16, -0.34);
+      }
+    }
+  };
+
+  var TRACKS = [T1, T2, T3, T4, T5];
+
+  /* ---------------- 재생 엔진 ---------------- */
+  function targetGain() {
+    if (!enabled || muted || allMuted) return 0;
+    return clamp(vol, 0, 1) * 0.9;
+  }
+  function applyGain(ramp) {
+    if (!AC || !master) return;
+    var t = AC.currentTime;
+    var tg = playing ? targetGain() : 0;
+    try {
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), t);
+      master.gain.linearRampToValueAtTime(Math.max(0.0001, tg), t + (ramp == null ? 0.4 : ramp));
+    } catch (e) {}
+  }
+
+  function tick() {
+    if (!playing || !AC) return;
+    if (AC.state !== 'running') return;
+    var now = AC.currentTime;
+    if (nextAt < now - 0.35) nextAt = now + 0.12;   // 화면이 잠깐 멈췄다 돌아온 경우
+    var guard = 0;
+    while (nextAt < now + 0.9 && guard++ < 8) {
+      var tr = TRACKS[idx];
+      var spb = 60 / tr.bpm;
+      var b = bar % tr.bars;
+      var pass = Math.floor(bar / tr.bars) % 2;
+      try { tr.play(b, nextAt, spb, pass); } catch (e) { lastErr = tr.id + ':' + String(e && e.message || e); }
+      nextAt += tr.beats * spb;
+      bar++;
+      if (bar >= tr.bars * (tr.loops || 1)) {
+        idx = (idx + 1) % TRACKS.length;
+        bar = 0;
+        nextAt += 0.55;                              // 곡 사이 숨 고르기
+        var wait = Math.max(0, (nextAt - now) * 1000 - 60);
+        setTimeout(function () { updateNow(); }, wait);
+      }
+    }
+  }
+
+  function play() {
+    var c = ensureAC();
+    if (!c) return false;
+    try { if (c.state !== 'running' && c.resume) c.resume(); } catch (e) {}
+    if (c.state !== 'running') return false;
+    playing = true;
+    nextAt = c.currentTime + 0.18;
+    if (!timer) timer = setInterval(tick, 90);
+    applyGain(0.9);
+    paint();
+    tick();
+    return true;
+  }
+  function halt() {
+    playing = false;
+    if (timer) { clearInterval(timer); timer = 0; }
+    applyGain(0.45);
+    paint();
+  }
+
+  /* ---------------- 바깥으로 여는 조작 ---------------- */
+  function setEnabled(b) {
+    enabled = !!b;
+    store('bw:bgm', enabled ? '1' : '0');
+    if (enabled) { if (!play()) paint(); }
+    else halt();
+    paint(); updateNow();
+    return enabled;
+  }
+  function select(i) {
+    i = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    idx = i; bar = 0;
+    if (!playing) setEnabled(true); else { updateNow(); paint(); }
+    return TRACKS[idx].id;
+  }
+  function next() { return select(idx + 1); }
+  function prev() { return select(idx - 1); }
+  function setVolume(v) {
+    vol = clamp(parseInt(v, 10) || 0, 0, 100) / 100;
+    store('bw:bgmVol', String(Math.round(vol * 100)));
+    applyGain(0.12);
+    paint();
+    return Math.round(vol * 100);
+  }
+  function setMuted(m) {
+    muted = !!m;
+    store('bw:bgmMute', muted ? '1' : '0');
+    if (muted) { /* 소리만 0 — 재생 위치는 그대로 */ if (AC) applyGain(0.18); }
+    else applyGain(0.18);
+    paint();
+    return muted;
+  }
+  function setAllMuted(m) {          // 메뉴의 '🔊 소리 켜기/끄기'와 함께 움직여요
+    allMuted = !!m;
+    if (allMuted) halt();
+    else if (enabled) play();
+    paint();
+  }
+  function onWorldStart() {          // 월드에 들어오면 첫 곡이 흐르기 시작해요
+    if (!enabled || muted || allMuted) { paint(); return; }
+    if (!playing) play();
+  }
+
+  /* ---------------- 화면(UI) ---------------- */
+  var BUILT = false;
+  function el(id) { return document.getElementById(id); }
+  function buildList() {
+    var list = el('mpList');
+    if (!list || BUILT) return;
+    BUILT = true;
+    var html = '';
+    for (var i = 0; i < TRACKS.length; i++) {
+      var tr = TRACKS[i];
+      html += '<button type="button" class="mp-item" data-track="' + i + '" role="option" aria-selected="false">' +
+        '<span class="mpi" aria-hidden="true">' + tr.icon + '</span>' +
+        '<span class="mpt"><b>' + esc(tr.title) + '</b><small>' + esc(tr.sub) + '</small></span>' +
+        '<span class="mpn" aria-hidden="true"></span></button>';
+    }
+    list.innerHTML = html;
+  }
+  function updateNow() {
+    var tr = TRACKS[idx];
+    var ico = el('mpNowIco'), ti = el('mpNowTitle'), su = el('mpNowSub'), list = el('mpList');
+    if (ico) ico.textContent = tr.icon;
+    if (ti) ti.textContent = tr.title;
+    if (su) su.textContent = tr.sub;
+    if (list) {
+      var items = list.querySelectorAll('[data-track]');
+      for (var i = 0; i < items.length; i++) {
+        var on = i === idx;
+        items[i].classList.toggle('cur', on);
+        items[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+    }
+    var chip = el('btnMusic');
+    if (chip) chip.setAttribute('title', '배경음악 · ' + tr.title);
+  }
+  function paint() {
+    var chip = el('btnMusic');
+    if (!chip) return;
+    var live = enabled && !muted && !allMuted && playing;
+    chip.classList.toggle('playing', live);
+    chip.classList.toggle('off', !enabled);
+    chip.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    var ic = el('musicIco');
+    if (ic) ic.textContent = enabled ? '🎵' : '🔇';
+    var pb = el('mpPause');
+    if (pb) {
+      pb.textContent = enabled ? '⏸ 끄기' : '▶ 켜기';
+      pb.setAttribute('aria-label', enabled ? '음악 끄기' : '음악 켜기');
+    }
+    var mb = el('mpMute');
+    if (mb) mb.textContent = muted ? '🔇' : '🔊';
+    mb && mb.setAttribute('aria-label', muted ? '음소거 풀기' : '음소거');
+    var vs = el('mpVol'), vt = el('mpVolTxt');
+    if (vs && document.activeElement !== vs) vs.value = String(Math.round(vol * 100));
+    if (vt) vt.textContent = String(Math.round(vol * 100));
+    var st = el('bgmState');
+    if (st) {
+      if (!enabled) st.textContent = '지금은 음악이 꺼져 있어요';
+      else if (allMuted) st.textContent = '소리가 꺼져 있어 음악도 멈췄어요';
+      else if (muted) st.textContent = '음악이 음소거되어 있어요';
+      else if (playing) st.textContent = '지금은 ' + TRACKS[idx].icon + ' ' + TRACKS[idx].title + ' 이 나오고 있어요';
+      else st.textContent = '음악을 켜면 5곡이 이어져요';
+    }
+  }
+
+  function openPanel() {
+    var p = el('musicPop'), chip = el('btnMusic');
+    if (!p) return;
+    buildList(); updateNow(); paint();
+    p.classList.add('open');
+    p.setAttribute('aria-hidden', 'false');
+    try { p.scrollTop = 0; } catch (e) {}
+    if (chip) chip.setAttribute('aria-expanded', 'true');
+  }
+  function closePanel() {
+    var p = el('musicPop'), chip = el('btnMusic');
+    if (!p || !p.classList.contains('open')) return;
+    p.classList.remove('open');
+    p.setAttribute('aria-hidden', 'true');
+    if (chip) chip.setAttribute('aria-expanded', 'false');
+  }
+  function togglePanel() {
+    var p = el('musicPop');
+    if (p && p.classList.contains('open')) closePanel(); else openPanel();
+  }
+
+  function initUI() {
+    var chip = el('btnMusic');
+    if (!chip) return;
+    buildList();
+    paint(); updateNow();
+
+    chip.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      try { AU.unlock(); } catch (err) {}
+      if (!enabled) setEnabled(true);       // 꺼져 있었으면 켜면서 목록을 보여 줘요
+      togglePanel();
+    });
+
+    var list = el('mpList');
+    if (list) {
+      list.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-track]') : null;
+        if (!b) return;
+        select(parseInt(b.getAttribute('data-track'), 10) || 0);
+        try { AU.pop(); } catch (err) {}
+      });
+    }
+    var pv = el('mpPrev'); if (pv) pv.addEventListener('click', function () { prev(); try { AU.pop(); } catch (e) {} });
+    var nx = el('mpNext'); if (nx) nx.addEventListener('click', function () { next(); try { AU.pop(); } catch (e) {} });
+    var ps = el('mpPause'); if (ps) ps.addEventListener('click', function () {
+      setEnabled(!enabled);
+      try { AU.pop(); } catch (e) {}
+      try { toast(enabled ? '🎵 동화 음악을 켰어요!' : '🔇 배경음악을 껐어요'); } catch (e) {}
+    });
+    var cl = el('musicClose'); if (cl) cl.addEventListener('click', function () { closePanel(); });
+    var mu = el('mpMute'); if (mu) mu.addEventListener('click', function () { setMuted(!muted); });
+    var vs = el('mpVol');
+    if (vs) {
+      vs.value = String(Math.round(vol * 100));
+      vs.addEventListener('input', function () { setVolume(vs.value); });
+    }
+
+    /* 바깥을 누르면 팝업이 닫혀요 */
+    document.addEventListener('pointerdown', function (e) {
+      var p = el('musicPop');
+      if (!p || !p.classList.contains('open')) return;
+      if (p.contains(e.target) || chip.contains(e.target)) return;
+      closePanel();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closePanel();
+    });
+
+    armAuto();
+  }
+
+  /* 첫 터치에 시작 (모바일 자동재생 정책) */
+  function armAuto() {
+    if (armed) return;
+    armed = true;
+    var go = function () {
+      if (!enabled || muted || allMuted) return;
+      if (playing && AC && AC.state === 'running') return;
+      play();
+    };
+    ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'].forEach(function (ev) {
+      try { document.addEventListener(ev, go, { capture: true, passive: true }); }
+      catch (e) { try { document.addEventListener(ev, go, true); } catch (e2) {} }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!AC) return;
+      try {
+        if (document.hidden) { if (AC.state === 'running') AC.suspend(); }
+        else if (enabled && playing) AC.resume();
+      } catch (e) {}
+    });
+  }
+
+  var api = {
+    init: initUI, openPanel: openPanel, closePanel: closePanel, togglePanel: togglePanel,
+    setEnabled: setEnabled, select: select, next: next, prev: prev,
+    setVolume: setVolume, setMuted: setMuted, setAllMuted: setAllMuted,
+    onWorldStart: onWorldStart,
+    isPlaying: function () { return playing; },
+    isEnabled: function () { return enabled; },
+    track: function () { return { index: idx, id: TRACKS[idx].id, title: TRACKS[idx].title, sub: TRACKS[idx].sub }; },
+    list: function () {
+      return TRACKS.map(function (t) { return { id: t.id, icon: t.icon, title: t.title, sub: t.sub, bpm: t.bpm, beats: t.beats, bars: t.bars }; });
+    },
+    state: function () {
+      return {
+        enabled: enabled, playing: playing, muted: muted, allMuted: allMuted,
+        volume: Math.round(vol * 100), trackIndex: idx,
+        trackId: TRACKS[idx].id, trackTitle: TRACKS[idx].title,
+        bar: bar, ctxState: AC ? AC.state : 'none',
+        lastErr: lastErr,
+        gain: master ? Math.round(master.gain.value * 1000) / 1000 : 0,
+        panelOpen: !!(el('musicPop') && el('musicPop').classList.contains('open'))
+      };
+    }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUI);
+  else initUI();
+
+  window.BGM = api;
+  return api;
+})();
+/* 메뉴의 '소리 켜기/끄기'를 누르면 배경음악도 같이 멈춰요 */
+(function () {
+  var orig = AU.setMuted;
+  AU.setMuted = function (m) {
+    var r = orig(m);
+    try { BGM.setAllMuted(!!m); } catch (e) {}
+    return r;
+  };
 })();
 
 /* ============================================================
@@ -11456,6 +12486,7 @@ function resetAppScroll() {
   if (a) { a.scrollTop = 0; a.scrollLeft = 0; }
 }
 function openSheet(id) {
+  try { BGM.closePanel(); } catch (e) {}
   resetAppScroll();
   $$('.sheet.open').forEach(function (s) { if (s.id !== id) s.classList.remove('open'); });
   var el = $('#' + id);
@@ -13330,6 +14361,7 @@ function startWorld() {
   G.startAt = Date.now();
   snapCamera(G.p.x, G.p.y, G.p.z);
   AU.unlock();
+  try { BGM.onWorldStart(); } catch (e) {}
   setTimeout(function () { window.scrollTo(0, 0); }, 30);
   updateHint();
   setTimeout(function () { AU.nudge(); }, 1600);
@@ -13354,6 +14386,7 @@ function bootWho(who) {
   G.startAt = Date.now();
   snapCamera(G.p.x, G.p.y, G.p.z);
   AU.unlock();
+  try { BGM.onWorldStart(); } catch (e) {}
   updateHint();
   toast('🌍 블록 월드에 온 걸 환영해요, ' + ME.name + '!');
   setTimeout(function () { AU.nudge(); }, 1600);
@@ -13721,6 +14754,7 @@ function bindUI() {
       else if (k === 'type') { openType('free'); }
       else if (k === 'play') { openSheet('playPanel'); }
       else if (k === 'pet') { openSheet('petPanel'); }
+      else if (k === 'music') { closeSheet('menuPanel'); BGM.openPanel(); return; }
       else if (k === 'mute') { AU.setMuted(!AU.isMuted()); $('#muteState').textContent = AU.isMuted() ? '지금은 소리가 꺼져 있어요' : '지금은 소리가 켜져 있어요'; toast(AU.isMuted() ? '🔇 소리를 껐어요' : '🔊 소리를 켰어요'); }
       else if (k === 'help') { $('#helpOverlay').classList.add('open'); G.paused = true; }
       else if (k === 'reset') { closeSheet('menuPanel'); openReset(); }
