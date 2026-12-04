@@ -49,7 +49,14 @@ const GAME_FILES = [
   './assets/math-middle/math-middle-icon-180.png',
   './assets/math-middle/math-middle-icon-192.png',
   './assets/math-middle/math-middle-icon-512.png',
-  './assets/math-middle/math-middle-icon-512-maskable.png'
+  './assets/math-middle/math-middle-icon-512-maskable.png',
+  './matchstick.html',
+  './matchstick-data.js',
+  './manifest-matchstick.json',
+  './assets/matchstick/matchstick-icon-180.png',
+  './assets/matchstick/matchstick-icon-192.png',
+  './assets/matchstick/matchstick-icon-512.png',
+  './assets/matchstick/matchstick-icon-512-maskable.png'
 ];
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
