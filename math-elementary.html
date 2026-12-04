@@ -78,8 +78,8 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 3px 0 #E7B928, 0 8px 14px rgba(180,130,10,.18);
 }
 
-/* 모드 3버튼 */
-.modebar{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:9px}
+/* 모드 4버튼 */
+.modebar{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:9px}
 .mode{
   --mc:#2F6BFF; --ms:#E9EFFF;
   display:flex; flex-direction:column; align-items:center; gap:0; padding:6px 2px 5px;
@@ -87,11 +87,12 @@ a{color:inherit;text-decoration:none}
   color:#33557A; box-shadow:0 3px 0 rgba(60,120,170,.16);
   transition:background .16s, color .16s, transform .08s, box-shadow .16s, border-color .16s;
 }
-.mode b{font-size:22px; line-height:1.02}
-.mode span{font-size:12px; font-weight:900; letter-spacing:-.03em}
+.mode b{font-size:20px; line-height:1.02}
+.mode span{font-size:11px; font-weight:900; letter-spacing:-.04em; white-space:nowrap}
 .mode[data-mode="block"]{--mc:#F2711B; --ms:#FFF1E3}
 .mode[data-mode="calc"]{--mc:#2F6BFF; --ms:#E9EFFF}
 .mode[data-mode="puzzle"]{--mc:#7B3FD8; --ms:#F1E9FF}
+.mode[data-mode="gugu"]{--mc:#C2187A; --ms:#FFE9F4}
 .mode[aria-pressed="true"]{
   background:linear-gradient(180deg,#FFFFFF,var(--ms)); border-color:var(--mc); color:#0F2B47;
   box-shadow:0 4px 0 var(--mc), 0 10px 20px rgba(40,90,140,.18); transform:translateY(-2px);
@@ -113,6 +114,35 @@ a{color:inherit;text-decoration:none}
   background:linear-gradient(180deg,#fff,var(--gs)); border-color:var(--gc); color:#0F2B47;
   box-shadow:0 3px 0 var(--gc);
 }
+
+/* 🎲 구구단 범위 고르기 */
+.gugubar{display:flex; flex-direction:column; gap:5px; margin-top:8px}
+.gugubar .grow{display:flex; gap:5px}
+.gugubar button{
+  --gc:#C2187A; --gs:#FFE9F4;
+  flex:1 1 0; min-width:0; height:32px; padding:0 5px; border-radius:12px; background:#fff;
+  font-size:11.5px; font-weight:900; letter-spacing:-.03em; color:#2C5578; white-space:nowrap;
+  border:3px solid #E4EEF8; box-shadow:0 2px 0 rgba(60,120,170,.14);
+}
+.gugubar .dans button{font-size:13.5px; height:30px}
+.gugubar button[aria-pressed="true"]{
+  background:linear-gradient(180deg,#fff,var(--gs)); border-color:var(--gc); color:#7A0E4C;
+  box-shadow:0 3px 0 var(--gc);
+}
+
+/* 점 그림(배열 모델) 힌트 */
+.dotbox{display:flex; flex-direction:column; align-items:center; gap:5px}
+.dotcap{font-size:12px; font-weight:900; color:#8A5300; background:#FFF4D2; border-radius:999px; padding:1px 10px}
+.dots{display:flex; flex-direction:column; gap:4px; padding:7px 11px; border-radius:16px; background:#FFF9E8; border:2px dashed #F0C860}
+.dotrow{display:flex; gap:4px}
+.dotrow i{width:12px; height:12px; border-radius:50%; display:block; background:linear-gradient(180deg,#9FCBFF,#2F6BFF); box-shadow:inset 0 -2px 0 rgba(0,0,0,.14)}
+.dotrow:nth-child(even) i{background:linear-gradient(180deg,#FFCE7A,#F09A00)}
+.gghint{display:flex; justify-content:center; margin-top:2px}
+.gghint button{
+  height:30px; padding:0 13px; border-radius:999px; font-size:12px; font-weight:900; color:#7A0E4C;
+  background:#FFF3F9; border:2px solid #FFC9E4; box-shadow:0 2px 0 rgba(200,60,130,.16);
+}
+.gghint button[aria-pressed="true"]{background:linear-gradient(180deg,#FFE3F1,#FFC9E4); border-color:#E86AAE}
 
 /* ---------- 놀이터 ---------- */
 .play{flex:1 1 auto; min-height:0; position:relative}
@@ -513,11 +543,29 @@ body.pdfbody .app{display:none!important}
       <button class="mode" data-mode="block" aria-pressed="true"><b>🧊</b><span>블록 합치기</span></button>
       <button class="mode" data-mode="calc" aria-pressed="false"><b>✏️</b><span>세로셈 퀴즈</span></button>
       <button class="mode" data-mode="puzzle" aria-pressed="false"><b>🎯</b><span>도형·규칙</span></button>
+      <button class="mode" data-mode="gugu" aria-pressed="false" aria-label="무작위 구구단 집중 모드"><b>🎲</b><span>구구단</span></button>
     </div>
     <div class="grades" id="gradeBar" hidden>
       <button data-g="1" aria-pressed="true">1단계 · 1~2학년</button>
       <button data-g="2" aria-pressed="false">2단계 · 2학년</button>
       <button data-g="3" aria-pressed="false">3단계 · 3학년</button>
+    </div>
+    <div class="gugubar" id="guguBar" role="group" aria-label="구구단 범위 고르기" hidden>
+      <div class="grow">
+        <button data-range="2-9" aria-pressed="true">🎲 전체 2~9단</button>
+        <button data-range="5-9" aria-pressed="false">5~9단</button>
+        <button data-range="6-9" aria-pressed="false">6~9단</button>
+      </div>
+      <div class="grow dans" aria-label="한 단 골라서">
+        <button data-dan="2" aria-pressed="false">2</button>
+        <button data-dan="3" aria-pressed="false">3</button>
+        <button data-dan="4" aria-pressed="false">4</button>
+        <button data-dan="5" aria-pressed="false">5</button>
+        <button data-dan="6" aria-pressed="false">6</button>
+        <button data-dan="7" aria-pressed="false">7</button>
+        <button data-dan="8" aria-pressed="false">8</button>
+        <button data-dan="9" aria-pressed="false">9</button>
+      </div>
     </div>
 
     <div class="partnerbar" id="partnerBar">
@@ -558,6 +606,7 @@ body.pdfbody .app{display:none!important}
       </div>
       <div class="qstem" id="qStem">문제</div>
       <div class="qart" id="qArt"></div>
+      <div class="gghint" id="guguHint" hidden><button id="guguHintBtn" aria-pressed="false">💡 점 그림 보기</button></div>
     </div>
     <div class="field" id="qField"></div>
     <div class="fb" id="qFb">정답을 골라 보세요</div>
@@ -634,6 +683,7 @@ body.pdfbody .app{display:none!important}
     <button data-part="1" class="on">① 받아올림 덧셈</button>
     <button data-part="2">② 받아내림 뺄셈</button>
     <button data-part="3">③ 구구단·혼합</button>
+    <button data-part="4">④ 무작위 구구단</button>
     <button class="go" id="doPrint">인쇄 / PDF 저장</button>
     <button id="closePrint">닫기</button>
   </div>
@@ -2049,6 +2099,69 @@ function genGugudan(){
     [ans, ans+a, ans-b, ans+a*b, ans+1],
     a + '씩 ' + b + '번 모으면 ' + ans + '! ' + a + ' × ' + b + ' = ' + ans, art, true);
 }
+
+/* ============================================================
+   🎲 무작위 구구단 집중 모드
+   · 2~9단을 순서대로 외우지 않고 툭 물어봐도 바로 답할 수 있게
+   · 범위(전체/5~9단/6~9단) 또는 한 단을 골라 섞어서 출제
+   · 같은 문제가 연달아 나오지 않게 덱을 섞어 뽑는다
+   ============================================================ */
+var GUGU = { min:2, max:9, deck:[], last:'' };
+function guguKey(a,b){ return a + 'x' + b; }
+function guguLabel(){ return GUGU.min === GUGU.max ? (GUGU.min + '단') : (GUGU.min + '~' + GUGU.max + '단'); }
+function guguSetRange(min, max){
+  min = Math.max(2, Math.min(9, Number(min) || 2));
+  max = Math.max(2, Math.min(9, Number(max) || 9));
+  if(min > max){ var t = min; min = max; max = t; }
+  GUGU.min = min; GUGU.max = max; GUGU.deck = []; GUGU.last = '';
+  Array.prototype.forEach.call(document.querySelectorAll('#guguBar button'), function(b){
+    var on;
+    if(b.dataset.range){
+      var p = b.dataset.range.split('-');
+      on = (Number(p[0]) === min && Number(p[1]) === max);
+    }else{
+      on = (Number(b.dataset.dan) === min && min === max);
+    }
+    b.setAttribute('aria-pressed', String(on));
+  });
+  if(Q.mode === 'gugu'){ nextQuestion(); }
+}
+function guguDeck(){
+  var d = [];
+  for(var a=GUGU.min; a<=GUGU.max; a++){
+    for(var b=2; b<=9; b++) d.push([a,b]);
+  }
+  return shuffle(d);
+}
+function guguNextPair(){
+  if(!GUGU.deck.length){
+    GUGU.deck = guguDeck();
+    var n = GUGU.deck.length;
+    if(GUGU.last && n > 1 && guguKey(GUGU.deck[n-1][0], GUGU.deck[n-1][1]) === GUGU.last){
+      var j = Math.floor(Math.random() * (n-1));
+      var tmp = GUGU.deck[n-1]; GUGU.deck[n-1] = GUGU.deck[j]; GUGU.deck[j] = tmp;
+    }
+  }
+  var pair = GUGU.deck.pop();
+  GUGU.last = guguKey(pair[0], pair[1]);
+  return pair;
+}
+function dotArt(a, b){
+  var out = '';
+  for(var r2=0; r2<b; r2++){
+    out += '<div class="dotrow">';
+    for(var c2=0; c2<a; c2++) out += '<i></i>';
+    out += '</div>';
+  }
+  return '<div class="dotbox"><span class="dotcap">' + a + '개씩 ' + b + '줄</span><div class="dots">' + out + '</div></div>';
+}
+function genGuguFocus(){
+  var p = guguNextPair(), a = p[0], b = p[1], ans = a*b;
+  return makeChoice(a + ' × ' + b + ' 는?', String(ans),
+    [ans, ans+a, ans-a, ans+b, ans-b, ans+1, ans+a*b],
+    a + '씩 ' + b + '번 모으면 ' + ans + '! ' + a + ' × ' + b + ' = ' + ans,
+    dotArt(a,b), true);
+}
 function genClockMin(){
   var h = ri(1,12), m = ri(1,11)*5;
   var ans = h + '시 ' + m + '분';
@@ -2289,9 +2402,14 @@ var BANKS = {
     1: [genClockRead, genRuleNum, genShapeName],
     2: [genClockPlus, genPattern, genRectArea, genRuleNum],
     3: [genRectArea, genCircleCase, genFracCompare, genVolume]
+  },
+  gugu: {
+    1: [genGuguFocus],
+    2: [genGuguFocus],
+    3: [genGuguFocus]
   }
 };
-var Q = { mode:'block', grade:1, cur:null, answered:false, streak:0, count:0, lockT:0 };
+var Q = { mode:'block', grade:1, cur:null, answered:false, streak:0, count:0, lockT:0, hintOn:false };
 
 function setGrade(g){
   DB.grade = g; save();
@@ -2303,7 +2421,17 @@ function setGrade(g){
   });
   $('qGrade').textContent = g + '단계';
   $('qGrade').style.background = ['linear-gradient(180deg,#FF6E9B,#E5356B)','linear-gradient(180deg,#FFC93C,#E0A100)','linear-gradient(180deg,#5B8CFF,#2F6BFF)'][g-1];
+  if(Q.mode === 'gugu'){ updateGuguHead(); return; }
   if(Q.mode !== 'block') nextQuestion();
+}
+function paintQGrade(){
+  if(Q.mode === 'gugu'){ updateGuguHead(); return; }
+  $('qGrade').textContent = Q.grade + '단계';
+  $('qGrade').style.background = ['linear-gradient(180deg,#FF6E9B,#E5356B)','linear-gradient(180deg,#FFC93C,#E0A100)','linear-gradient(180deg,#5B8CFF,#2F6BFF)'][Q.grade-1];
+}
+function updateGuguHead(){
+  $('qGrade').textContent = '🎲 ' + guguLabel();
+  $('qGrade').style.background = 'linear-gradient(180deg,#FF6EC0,#C2187A)';
 }
 
 function nextQuestion(){
@@ -2311,11 +2439,18 @@ function nextQuestion(){
   var q = bank[Math.floor(Math.random()*bank.length)]();
   if(q._ansLabel){ q.ans = q.opts.indexOf(q._ansLabel); }
   if(q.ans < 0) q.ans = 0;
-  Q.cur = q; Q.answered = false;
+  Q.cur = q; Q.answered = false; Q.hintOn = false;
+  var isGugu = (Q.mode === 'gugu');
+
+  if(isGugu) updateGuguHead();
+  else paintQGrade();
 
   $('qStem').innerHTML = q.stem;
   $('qArt').innerHTML = q.art || '';
-  $('qArt').hidden = !q.art;
+  $('qArt').hidden = !q.art || isGugu;
+  $('guguHint').hidden = !(isGugu && q.art);
+  $('guguHintBtn').textContent = '💡 점 그림 보기';
+  $('guguHintBtn').setAttribute('aria-pressed', 'false');
   $('qFb').textContent = '정답을 골라 보세요';
   $('qFb').className = 'fb';
   $('qStreak').textContent = '정답 ' + Q.count + '개' + (Q.streak > 1 ? ' · 🔥' + Q.streak : '');
@@ -2392,7 +2527,13 @@ function answer(i, btn){
     Q.streak = 0;
     resetCombo();
     $('qStreak').textContent = '정답 ' + Q.count + '개';
-    say(Q.mode === 'puzzle' ? '그림을 하나씩 다시 살펴볼까? 🔍' : '1의 자리부터 다시 더해 볼까? 💡', 'sad', 3200);
+    if(Q.mode === 'gugu' && q.art){
+      Q.hintOn = true;
+      $('qArt').hidden = false;
+      $('guguHintBtn').textContent = '🙈 점 그림 숨기기';
+      $('guguHintBtn').setAttribute('aria-pressed', 'true');
+    }
+    say(Q.mode === 'puzzle' ? '그림을 하나씩 다시 살펴볼까? 🔍' : (Q.mode === 'gugu' ? '점을 몇 개씩 몇 줄인지 세어 볼까? 💡' : '1의 자리부터 다시 더해 볼까? 💡'), 'sad', 3200);
   }
 }
 
@@ -2403,10 +2544,12 @@ function setMode(m){
     b.setAttribute('aria-pressed', String(b.dataset.mode === m));
   });
   var isBlock = (m === 'block');
+  var isGugu = (m === 'gugu');
   $('playView').hidden = !isBlock;
   $('quizView').hidden = isBlock;
   $('dock').hidden = !isBlock;
-  $('gradeBar').hidden = isBlock;
+  $('gradeBar').hidden = isBlock || isGugu;
+  $('guguBar').hidden = !isGugu;
   if(isBlock){
     hideOverlay(); resizeCanvas(); if(!S.started) startGame(true);
     updateSkillUI();
@@ -2414,11 +2557,11 @@ function setMode(m){
   }else{
     Q.count = 0; Q.streak = 0;
     resetCombo();
-    $('gradeBar').hidden = false;
-    $('qGrade').textContent = Q.grade + '단계';
+    $('gradeBar').hidden = isGugu;
+    if(isGugu){ updateGuguHead(); } else { $('qGrade').textContent = Q.grade + '단계'; }
     updateStage();
     nextQuestion();
-    say(Q.mode === 'puzzle' ? '도형·규칙 퍼즐 시작! 🎯' : '세로셈 퀴즈 시작! ✏️', 'happy', 2800);
+    say(isGugu ? '구구단 툭! 바로 답해 보자 🎲' : (Q.mode === 'puzzle' ? '도형·규칙 퍼즐 시작! 🎯' : '세로셈 퀴즈 시작! ✏️'), 'happy', 2800);
   }
 }
 
@@ -2477,6 +2620,22 @@ function bindInput(){
   document.querySelectorAll('#gradeBar button').forEach(function(b){
     b.addEventListener('click', function(){ ac(); sfxTap(); setGrade(Number(b.dataset.g)); });
   });
+  /* 🎲 구구단 범위 · 점 그림 힌트 */
+  document.querySelectorAll('#guguBar button').forEach(function(b){
+    b.addEventListener('click', function(){
+      ac(); sfxTap();
+      if(b.dataset.range){ var p = b.dataset.range.split('-'); guguSetRange(Number(p[0]), Number(p[1])); }
+      else { guguSetRange(Number(b.dataset.dan), Number(b.dataset.dan)); }
+    });
+  });
+  $('guguHintBtn').addEventListener('click', function(){
+    if(!Q.cur || !Q.cur.art) return;
+    ac(); sfxTap();
+    Q.hintOn = !Q.hintOn;
+    $('qArt').hidden = !Q.hintOn;
+    this.textContent = Q.hintOn ? '🙈 점 그림 숨기기' : '💡 점 그림 보기';
+    this.setAttribute('aria-pressed', String(Q.hintOn));
+  });
   $('ovMain').addEventListener('click', function(){ ac(); if(ovAction) ovAction(); else hideOverlay(); });
   $('ovHome').addEventListener('click', function(){ hideOverlay(); setMode('block'); });
 
@@ -2527,9 +2686,15 @@ function init(){
   if('serviceWorker' in navigator){
     window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function(){}); });
   }
-  /* ?print=1&part=N → PDF용 인쇄물 모드 */
+  /* ?print=1&part=N → PDF용 인쇄물 모드 · ?gugudan=1[&dan=7|&range=6-9] → 무작위 구구단 */
   try{
     var qs = new URLSearchParams(location.search);
+    if(qs.get('gugudan') === '1'){
+      var gd = qs.get('dan'), gr = qs.get('range');
+      if(gd){ guguSetRange(Number(gd), Number(gd)); }
+      else if(gr && /^\d+-\d+$/.test(gr)){ var gp = gr.split('-'); guguSetRange(Number(gp[0]), Number(gp[1])); }
+      setMode('gugu');
+    }
     if(qs.get('print') === '1'){
       document.getElementById('printSheet').classList.add('pdfmode','on'); document.body.classList.add('pdfbody');
       buildPrint(Number(qs.get('part')) || 1);
@@ -2544,7 +2709,8 @@ function init(){
 var PRINT_PARTS = {
   1: { title:'받아올림이 있는 두 자릿수 덧셈', sub:'십의 자리로 올려요 · 30문제', color:'#2F6BFF', gen: genPrintCarryAdd },
   2: { title:'받아내림이 있는 두 자릿수 뺄셈', sub:'십의 자리에서 받아내려요 · 30문제', color:'#E5356B', gen: genPrintBorrowSub },
-  3: { title:'구구단과 두 자릿수 혼합 연산', sub:'곱셈구구 + 두 자릿수 계산 · 30문제', color:'#F2711B', gen: genPrintMixed }
+  3: { title:'구구단과 두 자릿수 혼합 연산', sub:'곱셈구구 + 두 자릿수 계산 · 30문제', color:'#F2711B', gen: genPrintMixed },
+  4: { title:'무작위 구구단 30제', sub:'2단~9단 랜덤 곱셈 · 바로 답하기 · 30문제', color:'#C2187A', gen: genPrintGugu }
 };
 function pcarryAdd(){ var p = carryAddPair(); return { q: p[0] + ' + ' + p[1], ans: p[0]+p[1] }; }
 function pborrowSub(){ var p = borrowSubPair(); return { q: p[0] + ' − ' + p[1], ans: p[0]-p[1] }; }
@@ -2557,6 +2723,8 @@ function genPrintMixed(){
   if(r < 0.82) return pcarryAdd();
   return pborrowSub();
 }
+/* ④ 무작위 구구단 — 2단~9단을 섞어서 (2단부터 차례로 외우지 않게) */
+function genPrintGugu(){ var a=ri(2,9), b=ri(2,9); return { q: a + ' × ' + b, ans: a*b }; }
 function pad2(n){ return n<10 ? '0'+n : String(n); }
 function buildPrint(part){
   var P = PRINT_PARTS[part];
@@ -2645,10 +2813,12 @@ window.__me = {
     over:S.over, cur:S.cur, next:S.next, stars:DB.stars, q:Q.cur, qCount:Q.count,
     seen:Object.keys(DB.seen), errs:window.__errs.slice(0,6),
     combo:DB.combo, chests:DB.chests, stage:DB.stage, partner:DB.partner, muted:DB.muted,
+    gugu:{ min:GUGU.min, max:GUGU.max, left:GUGU.deck.length },
     stickers:Object.keys(DB.stickers).length, chestsOpen:!$('chestModal').hidden, bookOpen:!$('bookModal').hidden };
   },
   mode: function(m){ setMode(m); },
   grade: function(g){ setGrade(g); },
+  gugu: function(min,max){ guguSetRange(min,max); return { min:GUGU.min, max:GUGU.max, label:guguLabel() }; },
   answer: function(i){ var s=document.querySelectorAll('#qField .seed')[i]; if(s) s.click(); },
   next: function(){ nextQuestion(); },
   dropValue: function(v,x){ S.cur=v; S.aimX=(x===undefined?W/2:x); S.lastDrop=performance.now()-1000; drop(); },
@@ -2669,6 +2839,7 @@ window.__me = {
   step: function(n){ for(var i=0;i<n;i++) M.Engine.update(engine, 16.67); },
   print: function(p){ openPrint(p); },
   buildPrint: function(p){ return buildPrint(p); },
+  printParts: function(){ return Object.keys(PRINT_PARTS).map(function(k){ return [k, PRINT_PARTS[k].title, String(PRINT_PARTS[k].gen).replace(/\s+/g,' ').slice(0,70)]; }); },
   probe: function(n){
     var bad = [];
     ['calc','puzzle'].forEach(function(m){
