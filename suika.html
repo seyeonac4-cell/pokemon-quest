@@ -185,6 +185,17 @@ html.mode-p2 .newbest{background:linear-gradient(180deg,#9FD0FF,#4C93F0); color:
 
 html.mode-p2 .modal{background:rgba(22,44,84,.40)}
 
+/* ---------- 시작 화면 모드 선택 ---------- */
+.modepick{display:flex; gap:8px; margin:14px 0 0}
+.modepick button{
+  flex:1 1 0; height:46px; border-radius:14px; font-size:14px; font-weight:900;
+  background:rgba(255,255,255,.92); color:#8A6C58; border:2px solid transparent;
+  box-shadow:0 3px 0 #E8D6C6; display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  transition:background .18s, color .18s, box-shadow .18s;
+}
+.modepick button[aria-pressed="true"]{background:linear-gradient(180deg,#FFB765,#FF8A3D); color:#fff; box-shadow:0 3px 0 #D9631A}
+html.mode-p2 .modepick button[aria-pressed="true"]{background:linear-gradient(180deg,#6FA8FF,#2F7BE0); box-shadow:0 3px 0 #1F5AA8}
+
 /* ---------- 모달 ---------- */
 .modal{
   position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
@@ -270,6 +281,10 @@ html.mode-p2 .modal{background:rgba(22,44,84,.40)}
     <div style="font-size:44px;line-height:1" id="startEmoji">🍉</div>
     <h2 id="startTitle">과일 합치기</h2>
     <p id="startDesc">같은 과일끼리 만나면<br>한 단계 큰 과일로 합쳐져요</p>
+    <div class="modepick" id="startMode" role="group" aria-label="모드 선택">
+      <button type="button" data-mode="fruit" aria-pressed="true">🍉 과일 모드</button>
+      <button type="button" data-mode="power2" aria-pressed="false">🔢 2048 모드</button>
+    </div>
     <div class="rules" id="startRules">
       <div><span>👆</span><span>화면을 <b>끌어서 조준</b>하고 손을 떼면 과일이 떨어져요</span></div>
       <div><span>🫐</span><span>블루베리 → 딸기 → … → <b>수박</b> 11단계</span></div>
@@ -1564,6 +1579,10 @@ function applyModeChrome(){
   for(var i=0;i<seg.length;i++){
     seg[i].setAttribute('aria-pressed', seg[i].getAttribute('data-mode') === MODE ? 'true' : 'false');
   }
+  var sp = $('startMode').children;
+  for(var j=0;j<sp.length;j++){
+    sp[j].setAttribute('aria-pressed', sp[j].getAttribute('data-mode') === MODE ? 'true' : 'false');
+  }
   $('hint').innerHTML = p2 ? '숫자를 끌어 조준하고<br>손을 떼면 떨어져요'
                            : '과일을 끌어 조준하고<br>손을 떼면 떨어져요';
   $('startEmoji').textContent = p2 ? '🔢' : '🍉';
@@ -1628,6 +1647,16 @@ $('modeSeg').addEventListener('click', function(e){
   if(!m) return;
   Sfx.resume();
   requestMode(m);
+});
+$('startMode').addEventListener('click', function(e){
+  var b = this, t = e.target;
+  for(var i=0;i<b.children.length;i++){
+    if(b.children[i].contains(t)){ t = b.children[i]; break; }
+  }
+  var m = t && t.getAttribute && t.getAttribute('data-mode');
+  if(!m || m === MODE) return;
+  Sfx.resume();
+  setMode(m);
 });
 $('btnModeCancel').addEventListener('click', function(){
   $('mMode').classList.remove('show');
