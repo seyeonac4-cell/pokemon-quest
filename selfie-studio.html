@@ -245,6 +245,7 @@ footer code{background:#fff;border:1px solid var(--line);border-radius:6px;paddi
     <div class="hud">
       <span class="pill" id="facePill"><i class="dot blink" style="background:#FFD98A"></i><span id="faceTxt">준비 중…</span></span>
       <span class="pill mute" id="mutePill">🔇 무음 촬영</span>
+      <span class="pill mute" id="resPill">📷 HD</span>
     </div>
     <div class="count" id="count"></div>
     <div class="flash" id="flash"></div>
@@ -309,6 +310,8 @@ footer code{background:#fff;border:1px solid var(--line);border-radius:6px;paddi
       <input type="range" id="sSmooth" min="0" max="100" value="30" data-k="smooth"></div>
     <div class="sl"><div class="hd"><label for="sTone">🌟 화사한 톤업</label><span class="val" id="vTone">0</span></div>
       <input type="range" id="sTone" min="0" max="100" value="28" data-k="tone"></div>
+    <div class="sl"><div class="hd"><label for="sSharp">🔎 선명도</label><span class="val" id="vSharp">0</span></div>
+      <input type="range" id="sSharp" min="0" max="100" value="44" data-k="sharp"></div>
     <div class="sl" data-geo="1"><div class="hd"><label for="sJaw">💎 턱선 V라인</label><span class="val" id="vJaw">0</span></div>
       <input type="range" id="sJaw" min="0" max="100" value="14" data-k="jaw"></div>
     <div class="sl" data-geo="1"><div class="hd"><label for="sEyes">👀 눈 크게</label><span class="val" id="vEyes">0</span></div>
@@ -390,7 +393,7 @@ const state = {
   sticker: 'none',
   preset: 'natural',
   warm: 0.5,
-  beauty: { smooth:30, tone:28, jaw:14, eyes:12, blush:14, lip:12 },
+  beauty: { smooth:24, tone:28, jaw:14, eyes:12, blush:14, lip:12, sharp:44 },
   W: 720, H: 960,
   mp: 'loading',         // loading | ready | failed
   hasFace: false,
@@ -425,11 +428,11 @@ function savePrefs(){
 loadPrefs();
 
 const PRESETS = {
-  natural: { smooth:30, tone:28, jaw:14, eyes:12, blush:14, lip:12, warm:0.55, name:'내추럴' },
-  glow:    { smooth:58, tone:56, jaw:20, eyes:22, blush:30, lip:20, warm:0.95, name:'뽀샤시' },
-  doll:    { smooth:80, tone:44, jaw:44, eyes:60, blush:44, lip:34, warm:0.35, name:'인형뷰티' },
-  pure:    { smooth:46, tone:68, jaw:24, eyes:16, blush:20, lip:28, warm:-0.55, name:'청순필터' },
-  none:    { smooth:0,  tone:0,  jaw:0,  eyes:0,  blush:0,  lip:0,  warm:0,    name:'원본' }
+  natural: { smooth:24, tone:28, jaw:14, eyes:12, blush:14, lip:12, sharp:44, warm:0.55, name:'내추럴' },
+  glow:    { smooth:38, tone:54, jaw:20, eyes:22, blush:30, lip:20, sharp:36, warm:0.95, name:'뽀샤시' },
+  doll:    { smooth:56, tone:44, jaw:44, eyes:60, blush:44, lip:34, sharp:26, warm:0.35, name:'인형뷰티' },
+  pure:    { smooth:32, tone:66, jaw:24, eyes:16, blush:20, lip:28, sharp:46, warm:-0.55, name:'청순필터' },
+  none:    { smooth:0,  tone:0,  jaw:0,  eyes:0,  blush:0,  lip:0,  sharp:0,  warm:0,    name:'원본' }
 };
 
 /* ---------- 짧은 알림 ---------- */
@@ -469,11 +472,16 @@ uniform sampler2D uMask;
 uniform float uMirror;
 uniform float uSmooth;
 uniform float uTone;
+uniform float uSharp;
 uniform float uBlush;
 uniform float uLip;
 uniform float uWarm;
 uniform float uWarpOn;
 uniform vec2 uWarpAmt;
+
+/* 양방향(엣지 보존) 이웃 샘플: 색 차이가 임계값을 넘으면 가중치 0 → 눈·속눈썹·윤곽·머리카락은 안 번짐 */
+#define SAMPLE_BIL(ax, ay, rr, ed) { vec3 s_ = texture2D(uVideo, uv2 + vec2(ax, ay) * (rr)).rgb; float w_ = 1.0 - smoothstep((ed) * 0.55, (ed), distance(s_, base)); acc += s_ * w_; wsum += w_; }
+#define SAMPLE_WIDE(ax, ay, rr, ed) { vec3 s2_ = texture2D(uVideo, uv2 + vec2(ax, ay) * (rr)).rgb; float w2_ = 1.0 - smoothstep((ed) * 0.55, (ed), distance(s2_, base)); acc2 += s2_ * w2_; ws2 += w2_; }
 
 void main(){
   vec2 uv = vUV;
@@ -484,36 +492,60 @@ void main(){
 
   vec3 base = texture2D(uVideo, uv2).rgb;
   vec4 m = texture2D(uMask, uv2);
-  float skin  = mix(0.85, m.r, uWarpOn);
+  float skin  = mix(0.90, m.r, uWarpOn);
   float lip   = m.g * uWarpOn;
   float blush = m.b * uWarpOn;
 
-  /* ---- 피부 매끈 (피부 영역만 부드럽게) ---- */
-  float sm = uSmooth * (0.30 + 0.70 * skin);
-  vec3 blur = base;
+  /* ---- 피부 매끈: 반경을 줄인 엣지 보존 블러 (잡티만 정돈, 디테일 유지) ---- */
+  float sm = uSmooth * (0.15 + 0.85 * skin);
+  vec3 col = base;
   if(sm > 0.004){
-    float r = 0.0016 + 0.0056 * sm;
-    vec3 acc = base;
-    acc += texture2D(uVideo, uv2 + vec2( r, 0.0)).rgb;
-    acc += texture2D(uVideo, uv2 + vec2(-r, 0.0)).rgb;
-    acc += texture2D(uVideo, uv2 + vec2(0.0, r)).rgb;
-    acc += texture2D(uVideo, uv2 + vec2(0.0,-r)).rgb;
-    acc += texture2D(uVideo, uv2 + vec2( r, r)*0.7071).rgb;
-    acc += texture2D(uVideo, uv2 + vec2(-r, r)*0.7071).rgb;
-    acc += texture2D(uVideo, uv2 + vec2( r,-r)*0.7071).rgb;
-    acc += texture2D(uVideo, uv2 + vec2(-r,-r)*0.7071).rgb;
-    blur = acc / 9.0;
+    float r = 0.00085 + 0.0022 * sm;
+    float edge = 0.070 + 0.030 * skin;      /* 윤곽은 좁게, 피부는 조금 넓게 */
+    vec3 acc = base; float wsum = 1.0;
+    SAMPLE_BIL( 1.0,  0.0, r, edge)
+    SAMPLE_BIL(-1.0,  0.0, r, edge)
+    SAMPLE_BIL( 0.0,  1.0, r, edge)
+    SAMPLE_BIL( 0.0, -1.0, r, edge)
+    SAMPLE_BIL( 0.7071,  0.7071, r, edge)
+    SAMPLE_BIL(-0.7071,  0.7071, r, edge)
+    SAMPLE_BIL( 0.7071, -0.7071, r, edge)
+    SAMPLE_BIL(-0.7071, -0.7071, r, edge)
+    col = mix(base, acc / wsum, clamp(sm * 0.90, 0.0, 0.62));
+    /* 넓은 블러는 아주 옅게 — 잡티·요철만 (매끈 강도가 높을 때만) */
+    if(sm > 0.22){
+      float r2 = 0.0020 + 0.0036 * sm;
+      vec3 acc2 = base; float ws2 = 1.0;
+      SAMPLE_WIDE( 1.0,  0.0, r2, edge * 1.35)
+      SAMPLE_WIDE(-1.0,  0.0, r2, edge * 1.35)
+      SAMPLE_WIDE( 0.0,  1.0, r2, edge * 1.35)
+      SAMPLE_WIDE( 0.0, -1.0, r2, edge * 1.35)
+      col = mix(col, acc2 / ws2, clamp((sm - 0.22) * 0.55, 0.0, 0.20) * skin);
+    }
   }
-  vec3 col = mix(base, blur, clamp(sm * 1.45, 0.0, 0.80));
 
   /* ---- 화사한 톤업 ---- */
-  col = col * (1.0 + 0.24 * uTone) + vec3(0.048, 0.042, 0.046) * uTone;
+  col = col * (1.0 + 0.22 * uTone) + vec3(0.042, 0.036, 0.040) * uTone;
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  col = mix(vec3(lum), col, 1.0 + 0.17 * uTone);
-  col += vec3(0.022, 0.004, 0.012) * uTone * uWarm;      /* 따뜻함 / 차가움 */
-  col += vec3(0.050, 0.022, 0.030) * uTone * skin;       /* 피부 광채 */
-  /* 아주 살짝 대비를 눌러 부드럽게 */
-  col = mix(col, col * col * (3.0 - 2.0 * col), 0.10 * uTone);
+  col = mix(vec3(lum), col, 1.0 + 0.20 * uTone);
+  col += vec3(0.020, 0.003, 0.011) * uTone * uWarm;      /* 따뜻함 / 차가움 */
+  col += vec3(0.045, 0.020, 0.027) * uTone * skin;       /* 피부 광채 */
+  /* 대비는 아주 살짝만 눌러 부드럽게 */
+  col = mix(col, clamp(col * col * (3.0 - 2.0 * col), 0.0, 1.0), 0.06 * uTone);
+
+  /* ---- 선명도: 언샤프 마스크 (눈동자·속눈썹·윤곽·머리카락 쨍하게) ---- */
+  if(uSharp > 0.004){
+    float sr = 0.00050 + 0.00085 * uSharp;
+    vec3 nb = texture2D(uVideo, uv2 + vec2( sr, 0.0)).rgb
+            + texture2D(uVideo, uv2 + vec2(-sr, 0.0)).rgb
+            + texture2D(uVideo, uv2 + vec2(0.0,  sr)).rgb
+            + texture2D(uVideo, uv2 + vec2(0.0, -sr)).rgb;
+    nb *= 0.25;
+    vec3 hp = base - nb;                                  /* 고주파 성분만 더함 */
+    hp *= smoothstep(0.012, 0.045, length(hp));             /* 약한 잡음(JPEG 입자)은 살리지 않고 윤곽만 */
+    float k = 0.95 * uSharp * (1.0 - 0.55 * skin);          /* 피부는 약하게 — 뽀드득한 잡티 없이 */
+    col = clamp(col + hp * k, 0.0, 1.0);
+  }
 
   /* ---- 볼터치 ---- */
   vec3 bc = vec3(1.0, 0.45, 0.47);
@@ -555,7 +587,7 @@ function initGL(){
   gl.enableVertexAttribArray(aPos);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-  ['uVideo','uWarp','uMask','uMirror','uSmooth','uTone','uBlush','uLip','uWarm','uWarpOn','uWarpAmt'].forEach(function(n){
+  ['uVideo','uWarp','uMask','uMirror','uSmooth','uTone','uSharp','uBlush','uLip','uWarm','uWarpOn','uWarpAmt'].forEach(function(n){
     loc[n] = gl.getUniformLocation(prog, n);
   });
 
@@ -593,7 +625,7 @@ const warpData = new Uint8Array(GW*GH*4);
 for(let i=0;i<warpData.length;i+=4){ warpData[i]=128; warpData[i+1]=128; warpData[i+2]=128; warpData[i+3]=255; }
 
 const maskCanvas = document.createElement('canvas');
-maskCanvas.width = 192; maskCanvas.height = 192;
+maskCanvas.width = 384; maskCanvas.height = 384;   /* 192 → 384: 눈·입술 제외 경계를 촘촘하게 (스무딩이 눈으로 번지지 않게) */
 const mctx = maskCanvas.getContext('2d');
 
 let warpDirty = false, maskDirty = false, geomDirty = false;
@@ -694,19 +726,19 @@ function buildMask(lm){
   mctx.clearRect(0,0,S,S);
 
   /* 피부 = 빨강 */
-  fillPoly(mctx, lm, OVAL, S, 'rgb(255,0,0)', 9);
+  fillPoly(mctx, lm, OVAL, S, 'rgb(255,0,0)', 7);
 
-  /* 눈·눈썹·입술은 스무딩에서 빼기 */
+  /* 눈·눈썹·입술은 스무딩에서 빼기 (384px 기준이라 테두리를 얇게) */
   mctx.globalCompositeOperation = 'destination-out';
-  fillPoly(mctx, lm, EYE_L, S, '#fff', 4);
-  fillPoly(mctx, lm, EYE_R, S, '#fff', 4);
-  fillPoly(mctx, lm, BROW_L, S, '#fff', 5);
-  fillPoly(mctx, lm, BROW_R, S, '#fff', 5);
-  fillPoly(mctx, lm, LIPS, S, '#fff', 3);
+  fillPoly(mctx, lm, EYE_L, S, '#fff', 2.6);
+  fillPoly(mctx, lm, EYE_R, S, '#fff', 2.6);
+  fillPoly(mctx, lm, BROW_L, S, '#fff', 3);
+  fillPoly(mctx, lm, BROW_R, S, '#fff', 3);
+  fillPoly(mctx, lm, LIPS, S, '#fff', 2);
 
   /* 입술 = 초록 */
   mctx.globalCompositeOperation = 'lighter';
-  fillPoly(mctx, lm, LIPS, S, 'rgb(0,255,0)', 2.5);
+  fillPoly(mctx, lm, LIPS, S, 'rgb(0,255,0)', 1.8);
 
   /* 볼 = 파랑 (양쪽 볼에 부드러운 원) */
   const cL = lm[50], cR = lm[280];
@@ -797,6 +829,17 @@ let stream = null;
 let rafId = 0, running = false;
 let lastVideoTime = -1, lastDetect = 0, needsRender = true, lastSamplePaint = 0;
 
+/* 기기가 해상도를 바꿔 주면(applyConstraints·재협상) 버퍼도 따라 키움 */
+video.addEventListener('resize', function(){
+  if(state.mode !== 'camera') return;
+  const w = video.videoWidth, h = video.videoHeight;
+  if(w > 1 && h > 1 && (w !== state.W || h !== state.H)){
+    state.W = w; state.H = h;
+    sizeCanvases();
+    needsRender = true;
+  }
+});
+
 async function startCamera(facing){
   stopCamera();
   state.mode = 'camera';
@@ -804,11 +847,20 @@ async function startCamera(facing){
   $('#noCamTxt').innerHTML = '카메라를 준비하고 있어요…';
   $('#noCam').hidden = false;
 
-  const tries = [
-    { video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: false },
-    { video: { facingMode: facing }, audio: false },
-    { video: true, audio: false }
+  /* 고해상도부터: FHD/4:3 → FHD 16:9 → HD … 순서로 협상 (기기가 주는 최대치) */
+  const ladder = [
+    { width: 1920, height: 1440 },
+    { width: 1920, height: 1080 },
+    { width: 1440, height: 1080 },
+    { width: 1280, height: 960 },
+    { width: 1280, height: 720 }
   ];
+  const tries = ladder.map(function(d){
+    return { video: { facingMode: { ideal: facing }, width: { ideal: d.width }, height: { ideal: d.height }, frameRate: { ideal: 30 } }, audio: false };
+  });
+  tries.push({ video: { facingMode: { ideal: facing } }, audio: false });
+  tries.push({ video: { facingMode: facing }, audio: false });
+  tries.push({ video: true, audio: false });
   let err = null;
   for(const c of tries){
     try{
@@ -839,6 +891,16 @@ async function startCamera(facing){
   state.W = video.videoWidth || 720;
   state.H = video.videoHeight || 960;
   sizeCanvases();
+
+  /* 트랙이 지원하는 최대 해상도로 한 번 더 올림 (기기 전면캠이 1280×720으로 내려올 때 대비) */
+  await tuneCameraTrack();
+  await new Promise(function(r){ setTimeout(r, 320); });
+  if(video.videoWidth && (video.videoWidth !== state.W || video.videoHeight !== state.H)){
+    state.W = video.videoWidth;
+    state.H = video.videoHeight;
+    sizeCanvases();
+  }
+
   state.mirror = (state.facing === 'user');
   updateMirrorUi();
   $('#noCam').hidden = true;
@@ -849,6 +911,65 @@ async function startCamera(facing){
     try{ landmarker.setOptions({ runningMode: 'VIDEO' }); }catch(e){}
   }
   updateCamLabels();
+  setTimeout(autoQualityGuard, 3800);
+}
+
+/* 기기가 FHD를 감당하지 못하면(체감 20fps 이하) 한 번만 HD로 자동 조정 */
+let perfChecked = false;
+async function autoQualityGuard(){
+  if(perfChecked || state.mode !== 'camera') return;
+  perfChecked = true;
+  try{
+    const gaps = [];
+    let last = performance.now();
+    const t0 = performance.now();
+    await new Promise(function(res){
+      let n = 0;
+      const step = function(){
+        const now = performance.now();
+        if(document.visibilityState === 'visible') gaps.push(now - last);
+        last = now;
+        if(++n < 24 && performance.now() - t0 < 4000) requestAnimationFrame(step);
+        else res();
+      };
+      requestAnimationFrame(step);
+    });
+    if(gaps.length < 12) return;
+    gaps.sort(function(a,b){ return a-b; });
+    const med = gaps[Math.floor(gaps.length * 0.6)];
+    if(med > 60 && state.mode === 'camera' && state.W > 1400 && stream){
+      const tr = stream.getVideoTracks()[0];
+      await tr.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 960 } });
+      window.__warns.push('auto-quality: ' + Math.round(med) + 'ms → HD');
+    }
+  }catch(e){}
+}
+
+/* 해상도·자동초점 튜닝: 지원 범위 안에서 최대한 또렷한 영상을 받는다 */
+const CAM_MAX_W = 1920, CAM_MAX_H = 1440;   /* 실시간 30fps 처리 부담을 고려해 FHD(4:3)까지 */
+async function tuneCameraTrack(){
+  const t = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+  if(!t || !t.getCapabilities) return;
+  let cap = {};
+  try{ cap = t.getCapabilities() || {}; }catch(e){ cap = {}; }
+  try{
+    const cur = (t.getSettings && t.getSettings()) || {};
+    const maxW = (cap.width && cap.width.max) || 0;
+    const maxH = (cap.height && cap.height.max) || 0;
+    /* 4:3 셀카 비율 유지: 폭 우선으로 잡고 높이는 3/4 */
+    let wantW = Math.min(maxW || 1920, CAM_MAX_W);
+    let wantH = Math.min(Math.round(wantW * 0.75), (maxH && Math.min(maxH, CAM_MAX_H)) || CAM_MAX_H);
+    if(wantH < 240){ wantH = 240; }
+    if(wantW > (cur.width || 0) + 16 || wantH > (cur.height || 0) + 16){
+      await t.applyConstraints({ width: { ideal: wantW }, height: { ideal: wantH } });
+    }
+  }catch(e){ window.__warns.push('cam-res: ' + (e && e.message)); }
+  /* 연속 자동초점 (지원 기기만) — 초점이 나가면 사진이 싸해진다 */
+  try{
+    if((cap.focusMode || []).indexOf('continuous') >= 0){
+      await t.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+    }
+  }catch(e){}
 }
 
 function stopCamera(){
@@ -857,14 +978,44 @@ function stopCamera(){
 }
 
 function sizeCanvases(){
-  const W = Math.max(2, state.W|0), H = Math.max(2, state.H|0);
+  const sw = Math.max(2, state.W|0), sh = Math.max(2, state.H|0);
+  let W = sw, H = sh;
+  /* 화면(DPR 반영)이 백버퍼보다 크면 늘려 그리며 흐려지므로, 카메라에서는 화면 픽셀만큼만 키움 (최대 2배) */
+  const stage = document.getElementById('stage');
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if(stage && state.mode === 'camera'){
+    const cw = stage.clientWidth || 0, ch = stage.clientHeight || 0;
+    if(cw > 0 && ch > 0){
+      const shownW = Math.min(cw, ch * sw / sh);       /* object-fit:contain 으로 실제 그려지는 폭 */
+      const need = shownW * dpr;
+      const k = Math.min(Math.max(1, need / sw), 2);
+      if(k > 1.02){
+        W = Math.min(2560, Math.round(sw * k));
+        H = Math.max(2, Math.round(sh * W / sw));
+      }
+    }
+  }
   glCanvas.width = W; glCanvas.height = H;
   fxCanvas.width = W; fxCanvas.height = H;
   glCanvas.style.aspectRatio = W + ' / ' + H;
   fxCanvas.style.aspectRatio = W + ' / ' + H;
-  const stage = document.getElementById('stage');
   if(stage) stage.style.aspectRatio = W + ' / ' + H;
   if(gl){ gl.viewport(0,0,W,H); }
+  updateResPill();
+}
+
+function updateResPill(){
+  const el = $('#resPill');
+  if(!el) return;
+  const W = state.W|0, H = state.H|0;
+  const q = (W >= 1920 || H >= 1920) ? 'FHD' : (W >= 1280 ? 'HD' : 'SD');
+  if(state.mode === 'sample'){
+    el.textContent = '🖼️ ' + W + '×' + H;
+    el.className = 'pill mute';
+    return;
+  }
+  el.textContent = '📷 ' + q + ' ' + W + '×' + H;
+  el.className = 'pill ' + (W >= 1280 ? 'ok' : 'warn');
 }
 
 function updateCamLabels(){
@@ -1029,8 +1180,9 @@ function render(){
     gl.uniform1i(loc.uWarp, 1);
     gl.uniform1i(loc.uMask, 2);
     gl.uniform1f(loc.uMirror, state.mirror ? 1 : 0);
-    gl.uniform1f(loc.uSmooth, (b.smooth/100) * (state.hasFace ? 1 : (state.mp === 'failed' ? 0.75 : 0.30)));
+    gl.uniform1f(loc.uSmooth, (b.smooth/100) * (state.hasFace ? 1 : (state.mp === 'failed' ? 0.45 : 0.18)));
     gl.uniform1f(loc.uTone, b.tone/100);
+    gl.uniform1f(loc.uSharp, (b.sharp||0)/100);
     gl.uniform1f(loc.uBlush, b.blush/100);
     gl.uniform1f(loc.uLip, b.lip/100);
     gl.uniform1f(loc.uWarm, state.warm);
@@ -1045,8 +1197,8 @@ function render(){
       const f = fallback2D;
       f.save();
       if(state.mirror){ f.translate(W,0); f.scale(-1,1); }
-      const c = b.tone/100, s = b.smooth/100;
-      f.filter = 'brightness(' + (1 + 0.22*c).toFixed(2) + ') saturate(' + (1 + 0.18*c).toFixed(2) + ') blur(' + (s*1.6).toFixed(2) + 'px)';
+      const c = b.tone/100, s = b.smooth/100, sh = (b.sharp||0)/100;
+      f.filter = 'brightness(' + (1 + 0.20*c).toFixed(2) + ') saturate(' + (1 + 0.16*c).toFixed(2) + ') contrast(' + (1 + 0.10*sh).toFixed(2) + ') blur(' + (s*0.9).toFixed(2) + 'px)';
       f.drawImage(src, 0, 0, W, H);
       f.restore();
     }
@@ -1454,9 +1606,15 @@ function updateNote(){
     const btn = $('#mpRetry');
     if(btn) btn.onclick = function(){ state.mp='loading'; initMediaPipe(); };
   }else if(state.mp === 'ready'){
-    n.hidden = true;
-    n.className = 'note';
-    n.innerHTML = '';
+    if(!state.gl){
+      n.hidden = false;
+      n.className = 'note bad';
+      n.innerHTML = '<span>⚠️</span><div><b>이 브라우저에서 WebGL을 쓸 수 없어요.</b><br>톤업·피부보정만 간단히 적용돼요. Chrome에서 열면 얼굴 보정이 제대로 동작해요.</div>';
+    }else{
+      n.hidden = true;
+      n.className = 'note';
+      n.innerHTML = '';
+    }
   }else{
     n.hidden = false;
     n.className = 'note';
@@ -1500,8 +1658,8 @@ function applyPreset(key, silent){
   if(!p) return;
   state.preset = key;
   state.warm = p.warm;
-  ['smooth','tone','jaw','eyes','blush','lip'].forEach(function(k){ state.beauty[k] = p[k]; });
-  ['smooth','tone','jaw','eyes','blush','lip'].forEach(function(k){
+  ['smooth','tone','jaw','eyes','blush','lip','sharp'].forEach(function(k){ state.beauty[k] = p[k]; });
+  ['smooth','tone','jaw','eyes','blush','lip','sharp'].forEach(function(k){
     const inp = document.querySelector('[data-k="'+k+'"]');
     if(inp) inp.value = p[k];
     const lab = $('#v' + k.charAt(0).toUpperCase() + k.slice(1));
@@ -1642,13 +1800,14 @@ else boot();
    테스트 훅
    ===================================================================== */
 window.__ss = {
-  version: '1.0',
+  version: '1.1',
   state: function(){
     return {
       mode: state.mode, mp: state.mp, hasFace: state.hasFace, landmarks: state.landmarkCount,
       W: state.W, H: state.H, sticker: state.sticker, preset: state.preset,
       beauty: JSON.parse(JSON.stringify(state.beauty)), shots: state.shots,
       mute: state.mute, autoSave: state.autoSave, mirror: state.mirror, gl: state.gl,
+      buf: [glCanvas.width, glCanvas.height], mask: maskCanvas.width,
       errors: window.__errs.slice(), warns: window.__warns.slice()
     };
   },
