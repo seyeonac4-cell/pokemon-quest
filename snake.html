@@ -528,7 +528,8 @@ function setFace(mode, silent){
   FACE.mode = mode;
   LS.set('snake.face', mode);
   applyFace();
-  if(!G.running || G.over) layout();
+  if(G.running && !G.over) fitCell();
+  else layout();
   draw(16);
   if(!silent){
     toast(!faceOn() ? '🧍 나란히 (각자 자기 패드)' : (faceOrient() === 'lr' ? '🔄 좌우 마주보기' : '🔄 상하 마주보기'));
@@ -540,6 +541,24 @@ function cycleFace(){
 }
 
 /* 칸 크기/판 크기 계산 */
+function sizeCanvas(cell){
+  CELL = cell;
+  var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(G.cols * cell * dpr);
+  cv.height = Math.round(G.rows * cell * dpr);
+  cv.style.width = (G.cols * cell) + 'px';
+  cv.style.height = (G.rows * cell) + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+/* 판 크기(칸 수)는 그대로 두고 화면에 맞게 칸 크기만 다시 맞춤 — 게임 중 자리 배치를 바꿀 때 */
+function fitCell(){
+  var w = stage.clientWidth - 20, h = stage.clientHeight - 6;
+  if(w < 120 || h < 120) return;
+  var cell = clamp(Math.floor(Math.min(w / G.cols, h / G.rows)), 10, 34);
+  sizeCanvas(cell);
+}
+
 function layout(){
   var w = stage.clientWidth - 20;
   var h = stage.clientHeight - 6;
@@ -560,13 +579,8 @@ function layout(){
     var extra = Math.floor(Math.min((w - cell*cols) / cols, (h - cell*rows) / rows, 34 - cell));
     if(extra > 0) cell += extra;
   }
-  G.cols = cols; G.rows = rows; CELL = cell;
-  var dpr = Math.min(2.5, window.devicePixelRatio || 1);
-  cv.width = Math.round(cols * cell * dpr);
-  cv.height = Math.round(rows * cell * dpr);
-  cv.style.width = (cols * cell) + 'px';
-  cv.style.height = (rows * cell) + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  G.cols = cols; G.rows = rows;
+  sizeCanvas(cell);
 }
 
 /* ==========================================================
@@ -1587,9 +1601,9 @@ window.addEventListener('resize', function(){
   if(faceOn()){
     var o = faceOrient();
     var cur = appEl.classList.contains('face-lr') ? 'lr' : 'tb';
-    if(o !== cur){ applyFace(); if(!G.running || G.over) layout(); }
+    if(o !== cur){ applyFace(); if(!G.running || G.over) layout(); else fitCell(); }
   }
-  if(G.running && !G.over) return; // 플레이 중에는 판을 흔들지 않음
+  if(G.running && !G.over){ fitCell(); return; } // 플레이 중에는 판 크기(칸 수)를 흔들지 않고 화면에만 맞춤
   layout();
   if(!G.running) draw(16);
 });
