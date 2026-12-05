@@ -153,7 +153,7 @@
       'body.pp-drawing .app{-webkit-user-select:none;user-select:none}',
 
       /* 안내 토스트 */
-      '.pp-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);',
+      '.pp-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);',
       'z-index:9992;max-width:90vw;padding:8px 13px;border-radius:999px;background:rgba(18,32,50,.92);color:#fff;',
       'font-size:12.5px;font-weight:900;letter-spacing:-.02em;text-align:center;box-shadow:0 8px 20px rgba(10,20,40,.3);',
       'pointer-events:none;transition:opacity .3s}'
