@@ -1103,6 +1103,8 @@
   function setTab(lab) {
     $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === String(lab)); });
     $$('.lab').forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-lab') === String(lab)); });
+    /* 실험실을 바꾸면 그 실험실 처음부터 보이게 */
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
   }
   function initTabs() {
     $$('#tabs button').forEach(function (b) {
