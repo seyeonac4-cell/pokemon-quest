@@ -189,12 +189,6 @@
     if (!isFinite(n)) n = PLAY_DEFAULT;
     lsSet('lim:playMinutes', String(n));
     pushPlayMinutes(n);
-    /* 간격을 바꾸면 지금 놀이 시간도 새 간격으로 다시 잡아 준다 */
-    var kid = currentKid();
-    if (kid && n > 0 && isDone(kid)) {
-      var s = readPlay(kid);
-      if (!s || s.locked || s.end <= Date.now()) { /* 잠깐 뒤 화면 갱신이 처리 */ }
-    }
     try {
       window.dispatchEvent(new CustomEvent('studykey:playminutes', { detail: { minutes: n } }));
     } catch (e) {}
