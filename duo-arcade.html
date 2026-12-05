@@ -71,6 +71,42 @@ body{
   box-shadow:0 10px 30px rgba(0,0,0,.45);
 }
 #toast.on{opacity:1; transform:translate(-50%,0)}
+
+/* ---------- 🌐 각자 기기로 대결 로비 ---------- */
+#onl{position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:16px;
+  background:radial-gradient(circle at 50% 18%,#16204a 0%,#070a18 72%)}
+#onl[hidden]{display:none!important}
+.onl-card{position:relative; width:100%; max-width:400px; max-height:100%; overflow:auto; border-radius:22px;
+  padding:18px 16px calc(16px + env(safe-area-inset-bottom,0)); background:rgba(12,18,42,.94);
+  border:1px solid rgba(120,200,255,.22); box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.onl-card h2{margin:0 0 4px; font-size:19px; font-weight:900}
+.onl-sub{margin:0 0 12px; font-size:12px; color:rgba(255,255,255,.55); font-weight:700}
+.onl-in{width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07); color:#fff; font-size:15px; font-weight:800; text-align:center;
+  font-family:inherit; outline:none}
+.onl-in::placeholder{color:rgba(255,255,255,.35)}
+.onl-code{letter-spacing:.32em; font-size:19px; font-weight:900}
+.onl-games{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0}
+.onl-g{display:flex; gap:6px; align-items:center; padding:9px 8px; border-radius:12px; font-size:12px; font-weight:800;
+  border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05); color:#dfe8ff; font-family:inherit; cursor:pointer}
+.onl-g.on{border-color:#38F2C8; background:rgba(56,242,200,.16); color:#fff}
+.onl-btn{width:100%; margin-top:8px; padding:13px; border-radius:14px; font-size:15px; font-weight:900;
+  background:linear-gradient(180deg,#3ef0c6,#12b894); color:#04231d; border:0; font-family:inherit; cursor:pointer}
+.onl-btn.ghost{background:rgba(255,255,255,.08); color:#e6eeff; border:1px solid rgba(255,255,255,.16)}
+.onl-btn:disabled{filter:grayscale(.5); opacity:.55}
+.onl-row{display:grid; grid-template-columns:1fr auto; gap:6px; margin-top:8px; align-items:stretch}
+.onl-row .onl-btn{margin:0; width:auto; padding:0 16px; white-space:nowrap}
+.onl-players{display:flex; flex-direction:column; gap:6px; margin:10px 0}
+.onl-p{display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:12px;
+  background:rgba(255,255,255,.07); font-size:13.5px; font-weight:800}
+.onl-p .dot{margin-left:auto; width:8px; height:8px; border-radius:50%; background:#38F2C8; box-shadow:0 0 0 3px rgba(56,242,200,.16)}
+.onl-p .me{font-size:10.5px; padding:2px 6px; border-radius:99px; background:rgba(56,242,200,.18); color:#7ff5da}
+.onl-msg{margin:8px 0 0; font-size:11.5px; color:rgba(255,255,255,.6); font-weight:700; text-align:center; min-height:14px}
+.onl-x{position:absolute; top:10px; right:12px; width:32px; height:32px; border-radius:10px; border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.06); color:#fff; font-size:15px; font-family:inherit; cursor:pointer}
+.onl-codebig{display:block; margin:8px 0 2px; font-size:40px; font-weight:900; letter-spacing:.18em; text-align:center; color:#7ff5da;
+  text-shadow:0 0 22px rgba(56,242,200,.45)}
+.onl-tag{display:inline-block; font-size:10.5px; font-weight:900; color:#04231d; background:#38F2C8; border-radius:999px; padding:3px 8px}
 </style>
 </head>
 <body>
@@ -81,6 +117,35 @@ body{
   <button id="bFull" type="button" aria-label="전체 화면" title="전체 화면">⛶</button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+
+<div id="onl" hidden>
+  <div class="onl-card">
+    <button class="onl-x" id="onlX" type="button" aria-label="닫기">✕</button>
+    <h2>🌐 각자 기기로 대결</h2>
+    <p class="onl-sub">방 코드만 알려 주면 돼요 · 인터넷만 있으면 OK</p>
+
+    <div id="onlSetup">
+      <input class="onl-in" id="onlName" maxlength="6" placeholder="내 이름 (예: 윤진)" autocomplete="off">
+      <div class="onl-games" id="onlGames"></div>
+      <button class="onl-btn" id="onlCreate" type="button">🏠 방 만들기</button>
+      <div class="onl-row">
+        <input class="onl-in onl-code" id="onlCode" maxlength="4" inputmode="numeric" placeholder="코드" autocomplete="off">
+        <button class="onl-btn ghost" id="onlJoin" type="button">🔑 들어가기</button>
+      </div>
+    </div>
+
+    <div id="onlRoom" hidden>
+      <span class="onl-tag" id="onlRoleTag">대기 중</span>
+      <span class="onl-codebig" id="onlCodeShow">----</span>
+      <div class="onl-players" id="onlPlayers"></div>
+      <div class="onl-games" id="onlGames2"></div>
+      <button class="onl-btn" id="onlStart" type="button" hidden disabled>▶ 대결 시작!</button>
+      <button class="onl-btn ghost" id="onlLeave" type="button">나가기</button>
+    </div>
+
+    <p class="onl-msg" id="onlMsg"></p>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -224,8 +289,21 @@ function resize(){
   const w = Math.max(300, window.innerWidth);
   const h = Math.max(300, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  V.w = w; V.h = h; V.dpr = dpr;
+  if(ONL.on || ONL.pendingStart){
+    /* 온라인: 경기장은 가로 1000×640 논리 크기, 기기마다 화면에 맞춰 돌려 그린다 */
+    V.land = true; V.FW = ON_FW; V.FH = ON_FH;
+    FW = ON_FW; FH = ON_FH; U = 1;
+    cv.width  = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width  = w + 'px';
+    cv.style.height = h + 'px';
+    cv.style.transform = 'none';
+    V.lastFW = FW; V.lastFH = FH;
+    return;
+  }
   const land = w >= h;
-  V.w = w; V.h = h; V.land = land; V.dpr = dpr;
+  V.land = land;
   V.FW = land ? w : h;
   V.FH = land ? h : w;
   FW = V.FW; FH = V.FH; U = FH / 640;
@@ -248,6 +326,10 @@ function resize(){
 function fieldFromClient(cx, cy){
   const r = cv.getBoundingClientRect();
   const sx = cx - r.left, sy = cy - r.top;
+  if(ONL.on || ONL.pendingStart){
+    const f = fromDevice(sx, sy);
+    return { x: clamp(f.x, 0, ON_FW), y: clamp(f.y, 0, ON_FH) };
+  }
   if(V.land) return { x: sx, y: sy };
   return { x: sy, y: FH - sx };
 }
@@ -341,13 +423,16 @@ function downCount(n){
 }
 function onDown(e){
   const f = fieldFromClient(e.clientX, e.clientY);
-  const n = f.x < FW/2 ? 1 : 2;
+  const r0 = cv.getBoundingClientRect();
+  const dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+  const n = ONL.on ? ONL.seat : (f.x < FW/2 ? 1 : 2);
   const p = { id: e.pointerId, n: n, x: f.x, y: f.y, down: true, seq: ++SEQ,
               t0: APP.t, chompNext: 0, sx: f.x, sy: f.y };
   PTR.set(e.pointerId, p);
   try{ cv.setPointerCapture(e.pointerId); }catch(err){}
   audio(); // 첫 손가락에서 오디오 잠금 해제
   try{ e.preventDefault(); }catch(err){}
+  if(ONL.on){ onlDown(n, f, dx, dy); return; }
   routeDown(p, f);
 }
 function onMove(e){
@@ -357,6 +442,7 @@ function onMove(e){
   p.x = f.x; p.y = f.y; p.seq = ++SEQ;
   try{ e.preventDefault(); }catch(err){}
   if(APP.mode === 'home') return;
+  if(ONL.on){ onlMove(p.n, f); return; }
   const g = APP.game;
   if(g && g.move) g.move(p.n, f, p);
 }
@@ -368,6 +454,7 @@ function onUp(e){
   PTR.delete(e.pointerId);
   try{ e.preventDefault(); }catch(err){}
   if(APP.mode === 'home') return;
+  if(ONL.on){ onlUp(p.n, f); return; }
   const g = APP.game;
   if(g && g.up) g.up(p.n, f, p);
 }
@@ -434,7 +521,7 @@ function drawParts(dt){
    7. 홈 화면 — 양쪽 반쪽에 똑같은 메뉴(각자 방향으로 읽힘)
    ============================================================ */
 const HOME = {
-  cardY: 88, cardH: 88, cardGap: 8, cardX: 26, cardW: HW - 52
+  cardY: 84, cardH: 74, cardGap: 6, cardX: 26, cardW: HW - 52
 };
 function homeRect(i){ return { x: HOME.cardX, y: HOME.cardY + i*(HOME.cardH + HOME.cardGap), w: HOME.cardW, h: HOME.cardH }; }
 const HOME_MODE_RECTS = [0,1,2].map(function(i){ return { x: 40, y: 150 + i*118, w: HW - 80, h: 96 }; });
@@ -454,6 +541,9 @@ function homeTap(f, p){
     }
     if(d.y > 470){ SFX.ui(); APP.modeSel = null; APP.homeLock = APP.t + 0.25; }
     return;
+  }
+  if(inRect(d.x, d.y, homeOnlineRect())){
+    SFX.ui(); onlOpen(); return;
   }
   for(let i=0;i<GAMES.length;i++){
     if(inRect(d.x, d.y, homeRect(i))){
@@ -517,18 +607,31 @@ function drawHomeHalf(n){
     rr(r.x, r.y, 7, r.h, 4); ctx.fillStyle = gm.c; ctx.fill();
     ctx.restore();
 
-    em(gm.emoji, r.x + 42, r.y + r.h/2, 34, 'center', 'middle');
-    txt(gm.name, r.x + 76, r.y + 34, { size: 21, weight: 900, color: '#fff' });
-    txt(gm.rule, r.x + 76, r.y + 60, { size: 12, weight: 700, color: 'rgba(255,255,255,.56)' });
+    em(gm.emoji, r.x + 40, r.y + r.h/2, 30, 'center', 'middle');
+    txt(gm.name, r.x + 72, r.y + 30, { size: 19.5, weight: 900, color: '#fff' });
+    txt(gm.rule, r.x + 72, r.y + 53, { size: 11.5, weight: 700, color: 'rgba(255,255,255,.56)' });
     // 전적
-    txt('전적', r.x + r.w - 18, r.y + 28, { size: 10.5, weight: 800, color: 'rgba(255,255,255,.40)', align: 'right' });
-    txt(rec[0] + ' : ' + rec[1], r.x + r.w - 18, r.y + 52, { size: 18, weight: 900, color: 'rgba(255,255,255,.78)', align: 'right' });
+    txt('전적', r.x + r.w - 18, r.y + 24, { size: 10.5, weight: 800, color: 'rgba(255,255,255,.40)', align: 'right' });
+    txt(rec[0] + ' : ' + rec[1], r.x + r.w - 18, r.y + 47, { size: 17, weight: 900, color: 'rgba(255,255,255,.78)', align: 'right' });
   }
 
+  // 🌐 각자 기기로 온라인 대결
+  const or = homeOnlineRect();
+  ctx.save();
+  const og = ctx.createLinearGradient(or.x, or.y, or.x + or.w, or.y + or.h);
+  og.addColorStop(0, 'rgba(56,242,200,.22)'); og.addColorStop(1, 'rgba(138,180,255,.18)');
+  rr(or.x, or.y, or.w, or.h, 14); ctx.fillStyle = og; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,240,220,.62)'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+  em('🌐', or.x + 26, or.y + or.h/2, 22, 'center', 'middle');
+  txt('각자 기기로 온라인 대결', or.x + 48, or.y + 22, { size: 16.5, weight: 900, color: '#fff' });
+  txt('방 코드로 접속 · 각자 자기 기기에서 실시간', or.x + 48, or.y + 39, { size: 11, weight: 700, color: 'rgba(255,255,255,.58)' });
+
   // 아래 안내
-  txt('🦊 윤진 (1P)  vs  🐥 형원 (2P)', 34, HH - 22, { size: 13, weight: 800, color: 'rgba(255,255,255,.5)' });
-  txt((MUTED ? '🔇 소리 꺼짐' : '🔊 소리 켜짐') + ' · 전적은 이 기기에 저장', HW - 34, HH - 22,
-      { size: 11.5, weight: 700, color: 'rgba(255,255,255,.34)', align: 'right' });
+  txt(PLAYERS[0].emoji + ' 윤진  vs  ' + PLAYERS[1].emoji + ' 형원', 34, HH - 12,
+      { size: 12, weight: 800, color: 'rgba(255,255,255,.42)' });
+  txt(MUTED ? '🔇 소리 꺼짐' : '🔊 소리 켜짐', HW - 34, HH - 12,
+      { size: 11, weight: 700, color: 'rgba(255,255,255,.3)', align: 'right' });
 
   ctx.restore();
 }
@@ -583,6 +686,7 @@ function badgeBox(n, fw, fh, margin){
     : { ax: FW - margin - fw, ay: FH - margin, w: fh, h: fw };
 }
 function drawBadge(n, fw, fh, margin, val, sub, frac){
+  if(ONL.on) return;
   const P = PLAYERS[n-1], b = badgeBox(n, fw, fh, margin);
   inP(n, b.ax, b.ay, function(){
     ctx.save();
@@ -609,6 +713,7 @@ function drawBadge(n, fw, fh, margin, val, sub, frac){
 }
 /* 승리 배너 — 양쪽에 각자 방향으로 */
 function drawWinBanner(who, againHint){
+  if(ONL.on) return;
   const P = PLAYERS[who];
   for(let n=1;n<=2;n++){
     const cx = n === 1 ? FW*0.26 : FW*0.74;
@@ -631,7 +736,7 @@ function drawWinBanner(who, againHint){
 }
 
 function drawIntro(count, hint){
-  if(count <= 0) return;
+  if(ONL.on || count <= 0) return;
   const s = count > 2.2 ? '3' : count > 1.4 ? '2' : '1';
   const pop = 1 + Math.max(0, (count % 0.8) - 0.55) * 2.4;
   for(let n=1;n<=2;n++){
@@ -846,7 +951,7 @@ function makeAir(){
           circle(x, FH/2 + sg*GH/2, 6*U); ctx.fill();
         });
         ctx.save();
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = ONL.on ? 0 : 0.5;
         em(P.emoji, i === 0 ? 30*U : FW - 30*U, FH/2 - GH/2 - 34*U, 20*U, i === 0 ? 'left' : 'right', 'middle');
         ctx.restore();
       });
@@ -1728,9 +1833,15 @@ function frame(ts){
     drawHome();
   }else if(APP.game){
     const g = APP.game;
-    g.update(dt);
-    g.draw();
-    drawParts(dt);
+    APP.dt = dt;
+    if(!ONL.on || ONL.role === 'host') g.update(dt);
+    onlFrame(dt);
+    if(ONL.on){
+      drawOnlineFrame(g);
+    }else{
+      g.draw();
+      drawParts(dt);
+    }
     if(FLASH > 0){
       ctx.globalAlpha = FLASH*0.5; ctx.fillStyle = FLASH_COL;
       ctx.fillRect(0, 0, FW, FH); ctx.globalAlpha = 1;
@@ -1743,11 +1854,651 @@ function frame(ts){
 }
 
 /* ============================================================
+   10-B. 🌐 각자 기기로 대결 (온라인 · Firebase Realtime Database)
+   · 방장(1P)이 물리·점수를 계산해 50ms마다 state를 올린다.
+   · 손님(2P)은 자기 패들 위치·탭만 inbox로 보낸다.
+   · 두 기기 모두 경기장을 '내 쪽이 아래'로 돌려 전체 화면으로 본다.
+   · 인터넷/Firebase가 없으면 이 모듈만 조용히 쉬고,
+     한 기기 마주보기(오프라인)는 예전 그대로 100% 동작한다.
+   ============================================================ */
+const ON_FB = 'https://pokemon-quest-lim-default-rtdb.asia-southeast1.firebasedatabase.app';
+const ON_ROOT = 'family-lim-7660/onlineRooms/duo';
+const ON_FW = 1000, ON_FH = 640;      /* 온라인 경기장 논리 크기 (가로:세로) */
+
+const ONL = {
+  on: false, pendingStart: false, role: '', code: '', cid: '', seat: 1, name: '',
+  db: null, game: 'air', mode: 'mix', started: false, seq: 0, pubT: 0,
+  rem: { x: 0, y: 0, d: false, t: 0 }, myIn: { x: 0, y: 0, d: false },
+  sendT: null, lastNet: 0, hb: null, over: false, leaving: false,
+  players: [], msg: ''
+};
+
+function onCid(){ return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function onFb(){
+  if(ONL.db) return true;
+  if(!window.firebase || !firebase.initializeApp) return false;
+  try{
+    const cfg = {
+      apiKey: 'AIzaSyCy_TrcTcwRusSeQH4x3yrGv1bwzi7wBhI',
+      authDomain: 'pokemon-quest-lim.firebaseapp.com',
+      databaseURL: ON_FB,
+      projectId: 'pokemon-quest-lim',
+      storageBucket: 'pokemon-quest-lim.firebasestorage.app',
+      messagingSenderId: '186869020161',
+      appId: '1:186869020161:web:e3edcca0d1d2675d89f200'
+    };
+    const app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(cfg);
+    ONL.db = firebase.database(app);
+  }catch(e){ ONL.db = null; }
+  return !!ONL.db;
+}
+function onRef(p){ return ONL.db.ref(ON_ROOT + '/' + ONL.code + (p ? '/' + p : '')); }
+function onRefCode(c, p){ return ONL.db.ref(ON_ROOT + '/' + c + (p ? '/' + p : '')); }
+
+/* ---------------- 로비 화면 ---------------- */
+function onMsg(t){ const el = document.getElementById('onlMsg'); if(el) el.textContent = t || ''; }
+
+function onlOpen(){
+  if(!onFb()){ toast('인터넷에 연결되면 온라인 대결을 할 수 있어요'); return; }
+  if(!ONL.cid) ONL.cid = onCid();
+  const el = document.getElementById('onl');
+  el.hidden = false;
+  const nm = document.getElementById('onlName');
+  if(nm && !nm.value) nm.value = localStorage.getItem('duo.onlineName') || '';
+  onlRenderGames();
+  onlRenderLobby();
+  onMsg('');
+}
+
+function onlClose(silent){
+  ONL.leaving = true;
+  try{
+    if(ONL.db && ONL.code){
+      if(ONL.role === 'host') onRef('meta/closed').set(true);
+      else { onRef('joiners/' + ONL.cid).remove(); onRef('presence/' + ONL.cid).remove(); }
+      ONL.db.ref(ON_ROOT + '/' + ONL.code).off();
+    }
+  }catch(e){}
+  if(ONL.hb) clearInterval(ONL.hb);
+  if(ONL.sendT) clearTimeout(ONL.sendT);
+  ONL.hb = null; ONL.sendT = null;
+  ONL.on = false; ONL.pendingStart = false; ONL.role = ''; ONL.code = ''; ONL.started = false;
+  ONL.seq = 0; ONL.players = []; ONL.over = false; ONL.leaving = false;
+  const el = document.getElementById('onl');
+  if(el) el.hidden = true;
+  PTR.clear();
+  APP.mode = 'home'; APP.game = null; APP.modeSel = null;
+  resize();
+  if(!silent) toast('방에서 나왔어요');
+}
+
+function onlRenderGames(){
+  const boxes = ['onlGames','onlGames2'].map(id=>document.getElementById(id)).filter(Boolean);
+  if(!boxes.length) return;
+  boxes.forEach(box=>{ box.innerHTML = ''; });
+  GAMES.forEach(gm=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'onl-g' + (ONL.game === gm.id ? ' on' : '');
+    b.innerHTML = '<span style="font-size:17px">' + gm.emoji + '</span><span>' + gm.name.replace('아이템 스매시 ', '').replace(' 배틀', '') + '</span>';
+    b.addEventListener('click', ()=>{
+      if(ONL.role === 'guest'){ toast('게임은 방장이 골라요'); return; }
+      ONL.game = gm.id;
+      onlRenderGames();
+      if(ONL.role === 'host') writeLobby();
+    });
+    boxes.forEach(box=>box.appendChild(b.cloneNode(true)));
+  });
+  /* 복제본에도 클릭 연결 */
+  boxes.forEach(box=>{
+    [].forEach.call(box.children, (el, i)=>{
+      el.addEventListener('click', ()=>{
+        if(ONL.role === 'guest'){ toast('게임은 방장이 골라요'); return; }
+        ONL.game = GAMES[i].id;
+        onlRenderGames();
+        if(ONL.role === 'host') writeLobby();
+      });
+    });
+  });
+}
+
+function onlRenderLobby(){
+  const box = document.getElementById('onlPlayers');
+  if(!box) return;
+  box.innerHTML = '';
+  (ONL.players || []).forEach(p=>{
+    const d = document.createElement('div');
+    d.className = 'onl-p';
+    d.innerHTML = '<span>' + (p.seat === 1 ? '1P' : '2P') + '</span><span>' + esc(p.name || '친구') + '</span>' +
+      (p.cid === ONL.cid ? '<span class="me">나</span>' : '') + '<span class="dot"></span>';
+    box.appendChild(d);
+  });
+  const st = document.getElementById('onlStart');
+  if(st){
+    st.hidden = (ONL.role !== 'host');
+    st.disabled = (ONL.players || []).length < 2;
+  }
+  onlRenderGames();
+  const info = document.getElementById('onlCodeShow');
+  if(info) info.textContent = ONL.code || '';
+  const tag = document.getElementById('onlRoleTag');
+  if(tag) tag.textContent = (ONL.role === 'host' ? '방장 · 1P' : '손님 · 2P');
+  const setup = document.getElementById('onlSetup');
+  if(setup) setup.hidden = !!ONL.code;
+  const room = document.getElementById('onlRoom');
+  if(room) room.hidden = !ONL.code;
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c=>({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+/* ---------------- 방 만들기 / 들어가기 ---------------- */
+async function onlCreate(){
+  const nm = (document.getElementById('onlName').value || '').trim();
+  ONL.name = nm || '1P';
+  try{ localStorage.setItem('duo.onlineName', ONL.name); }catch(e){}
+  if(!onFb()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  if(!ONL.cid) ONL.cid = onCid();
+  onMsg('방을 만드는 중…');
+  try{
+    for(let n = 0; n < 8; n++){
+      const code = String(randI(1000, 9999));
+      const snap = await onRefCode(code, 'meta').once('value');
+      const m = snap.val();
+      const live = m && !m.closed && (Date.now() - (m.ts || 0) < 40 * 60 * 1000);
+      if(!live){ await hostRoom(code); return; }
+    }
+    onMsg('방을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요');
+  }catch(e){ onMsg('인터넷 연결을 확인해 주세요'); }
+}
+
+async function hostRoom(code){
+  ONL.on = true; ONL.pendingStart = true; ONL.role = 'host'; ONL.code = code; ONL.seat = 1;
+  ONL.started = false; ONL.over = false; ONL.seq = 0;
+  const base = onRefCode(code);
+  await base.remove();
+  ONL.players = [{ cid: ONL.cid, name: ONL.name, seat: 1 }];
+  await base.child('meta').set({ v: 1, game: 'duo', hostCid: ONL.cid, ts: Date.now(), closed: false });
+  await base.child('presence/' + ONL.cid).set(Date.now());
+  base.child('joiners').on('child_added', snap=>{
+    const j = snap.val();
+    if(!j || !j.cid) return;
+    if(!ONL.players.some(p=>p.cid === j.cid)){
+      ONL.players.push({ cid: j.cid, name: j.name || '친구', seat: 2 });
+      writeLobby(); onlRenderLobby(); toast('👋 ' + (j.name || '친구') + ' 들어왔어요');
+    }
+  });
+  base.child('joiners').on('child_removed', snap=>{
+    const j = snap.val();
+    if(!j || !j.cid) return;
+    ONL.players = ONL.players.filter(p=>p.cid !== j.cid);
+    writeLobby(); onlRenderLobby();
+    if(ONL.started) toast('상대가 방을 나갔어요');
+  });
+  base.child('inbox').on('child_added', snap=>{
+    const v = snap.val();
+    snap.ref.remove();
+    if(v) onlRemoteInput(v);
+  });
+  writeLobby();
+  onlRenderLobby();
+  onMsg('아래 코드를 상대 기기에 알려 주세요');
+  onlHeartbeat();
+  resize();
+}
+
+async function onlJoin(){
+  const nm = (document.getElementById('onlName').value || '').trim();
+  ONL.name = nm || '2P';
+  try{ localStorage.setItem('duo.onlineName', ONL.name); }catch(e){}
+  if(!onFb()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  if(!ONL.cid) ONL.cid = onCid();
+  const code = ((document.getElementById('onlCode').value || '') + '').replace(/\D/g, '').slice(0, 4);
+  if(code.length !== 4){ onMsg('방 코드 4자리를 넣어 주세요'); return; }
+  onMsg('방을 찾는 중…');
+  try{
+    const m = (await onRefCode(code, 'meta').once('value')).val();
+    if(!m || m.closed || !m.hostCid){ onMsg('그 방을 찾을 수 없어요. 코드를 다시 확인해 주세요'); return; }
+    const lb = (await onRefCode(code, 'lobby').once('value')).val();
+    if(lb && lb.started){ onMsg('이미 대결이 시작됐어요. 새 방을 만들어 주세요'); return; }
+    ONL.on = true; ONL.pendingStart = true; ONL.role = 'guest'; ONL.code = code; ONL.seat = 2;
+    ONL.started = false; ONL.over = false; ONL.seq = 0;
+    const base = onRefCode(code);
+    await base.child('joiners/' + ONL.cid).set({ cid: ONL.cid, name: ONL.name, ts: Date.now() });
+    await base.child('presence/' + ONL.cid).set(Date.now());
+    base.child('lobby').on('value', snap=>{
+      const L = snap.val();
+      if(!L) return;
+      ONL.players = L.players || [];
+      if(L.game && L.game !== ONL.game) ONL.game = L.game;
+      onlRenderGames(); onlRenderLobby();
+    });
+    base.child('state').on('value', snap=>{ const st = snap.val(); if(st) guestState(st); });
+    base.child('meta').on('value', snap=>{
+      const mm = snap.val();
+      if(mm && mm.closed && !ONL.leaving && ONL.code) { toast('방장이 방을 닫았어요'); onlClose(true); }
+    });
+    onlHeartbeat();
+    onlRenderLobby();
+    onMsg('방장이 시작하면 대결이 열려요');
+    resize();
+  }catch(e){ onMsg('인터넷 연결을 확인해 주세요'); }
+}
+
+function writeLobby(){
+  if(ONL.role !== 'host' || !ONL.on) return;
+  try{ onRef('lobby').set({ players: ONL.players, game: ONL.game, started: ONL.started, at: Date.now() }); }catch(e){}
+}
+
+function onlHeartbeat(){
+  if(ONL.hb) clearInterval(ONL.hb);
+  const beat = ()=>{
+    if(!ONL.db || !ONL.code) return;
+    try{
+      onRef('presence/' + ONL.cid).set(Date.now());
+      if(ONL.role === 'host') onRef('meta/ts').set(Date.now());
+    }catch(e){}
+  };
+  beat();
+  ONL.hb = setInterval(beat, 4000);
+}
+
+/* ---------------- 대결 시작 / 끝 ---------------- */
+function onlStart(){
+  if(ONL.role !== 'host') return;
+  if((ONL.players || []).length < 2){ toast('상대가 들어와야 시작할 수 있어요'); return; }
+  ONL.started = true; ONL.over = false;
+  writeLobby();
+  startGame(ONL.game, { mode: ONL.mode });
+  document.getElementById('onl').hidden = true;
+  ONL.pendingStart = false;
+  resize();
+  publishState();
+}
+
+function onlSetGame(id){
+  if(ONL.role !== 'host' || !ONL.started) return;
+  ONL.game = id;
+  writeLobby();
+  startGame(id, { mode: ONL.mode });
+  publishState();
+  resize();
+}
+
+function restartOnline(){
+  if(ONL.role !== 'host' || !APP.game) return;
+  ONL.over = false;
+  startGame(APP.game.id, { mode: APP.game.mode || ONL.mode });
+  publishState();
+}
+
+/* ---------------- 상태 주고받기 ---------------- */
+function snapOf(g){ try{ return JSON.parse(JSON.stringify(g)); }catch(e){ return null; } }
+function applySnap(g, snap){
+  for(const k in snap){
+    if(typeof g[k] === 'function') continue;
+    if(k === 'layout') continue;
+    g[k] = snap[k];
+  }
+}
+function publishState(){
+  if(ONL.role !== 'host' || !ONL.on || !APP.game) return;
+  const snap = snapOf(APP.game);
+  if(!snap) return;
+  try{
+    /* 문자열로 보낸다 — Firebase가 빈 배열·null을 지워 버리는 문제를 피한다 */
+    onRef('state').set({ v: 1, game: APP.game.id, mode: APP.game.mode || ONL.mode,
+      seq: ++ONL.seq, ts: Date.now(), json: JSON.stringify(snap) });
+  }catch(e){}
+}
+function guestState(st){
+  if(!st) return;
+  let snap = null;
+  try{ snap = st.json ? JSON.parse(st.json) : st.snap; }catch(e){ snap = st.snap; }
+  if(!snap) return;
+  ONL.lastNet = Date.now();
+  if(!APP.game || APP.game.id !== st.game){
+    startGame(st.game, { mode: st.mode || 'mix' });
+  }
+  const g = APP.game;
+  if(!g) return;
+  applySnap(g, snap);
+  ONL.over = !!snap.over;
+  if(!ONL.started){
+    ONL.started = true; ONL.pendingStart = false;
+    const el = document.getElementById('onl');
+    if(el) el.hidden = true;
+    resize();
+  }
+}
+
+function onlRemoteInput(v){
+  const g = APP.game;
+  if(!g || !v) return;
+  ONL.lastNet = Date.now();
+  if(g.id === 'speed'){
+    if(v.ans != null && v.r === g.round && g.phase === 'play'){
+      if(g.kind === 'green') g.answer(2, 0);
+      else if(g.q && v.ans >= 0 && v.ans < g.q.opts.length) g.answer(2, g.q.opts[v.ans]);
+    }
+    return;
+  }
+  ONL.rem = { x: +v.x || 0, y: +v.y || 0, d: !!v.d, t: Date.now() };
+  setNetPointer(2, ONL.rem.x, ONL.rem.y, ONL.rem.d);
+  if(v.tap && g.id === 'candy'){
+    const p2 = PTR.get('net2');
+    if(p2) p2.chompNext = APP.t + 0.17;
+    g.chomp(2, ONL.rem.x, ONL.rem.y);
+  }
+}
+function setNetPointer(seat, x, y, down){
+  const id = 'net' + seat;
+  let p = PTR.get(id);
+  if(!p){
+    p = { id: id, n: seat, x: x, y: y, down: !!down, seq: ++SEQ, t0: APP.t, chompNext: 0, sx: x, sy: y };
+    PTR.set(id, p);
+  }
+  p.x = x; p.y = y; p.down = !!down; p.seq = ++SEQ;
+}
+
+function sendInput(extra){
+  if(ONL.role !== 'guest' || !ONL.on) return;
+  const msg = { x: ONL.myIn.x, y: ONL.myIn.y, d: !!ONL.myIn.d, t: Date.now() };
+  if(extra) for(const k in extra) msg[k] = extra[k];
+  try{ onRef('inbox').push(msg); }catch(e){}
+}
+function queueInput(){
+  if(ONL.sendT) return;
+  ONL.sendT = setTimeout(()=>{ ONL.sendT = null; sendInput(); }, 33);
+}
+
+/* ---------------- 화면 좌표: 경기장 ↔ 기기 ---------------- */
+function onlineView(){
+  const W = V.w, H = V.h;
+  const s = Math.min(W / ON_FH, H / ON_FW);
+  const dw = ON_FH * s, dh = ON_FW * s;
+  return { W: W, H: H, s: s, dw: dw, dh: dh, ox: (W - dw) / 2, oy: (H - dh) / 2, seat: ONL.seat };
+}
+function toDevice(x, y){
+  const v = onlineView();
+  return v.seat === 1
+    ? { x: v.ox + v.s * y, y: v.oy + v.dh - v.s * x }
+    : { x: v.ox + v.dw - v.s * y, y: v.oy + v.s * x };
+}
+function fromDevice(dx, dy){
+  const v = onlineView();
+  if(v.seat === 1) return { x: (v.oy + v.dh - dy) / v.s, y: (dx - v.ox) / v.s };
+  return { x: (dy - v.oy) / v.s, y: (v.ox + v.dw - dx) / v.s };
+}
+function applyOnlineXf(){
+  const v = onlineView();
+  if(v.seat === 1){ ctx.translate(v.ox, v.oy + v.dh); ctx.rotate(-Math.PI / 2); }
+  else { ctx.translate(v.ox + v.dw, v.oy); ctx.rotate(Math.PI / 2); }
+  ctx.scale(v.s, v.s);
+  return v;
+}
+
+/* ---------------- 온라인 화면 그리기 ---------------- */
+function drawOnlineFrame(g){
+  ctx.save();
+  applyOnlineXf();
+  g.draw();
+  drawParts(APP.dt || 0.016);
+  ctx.restore();
+  drawOnlineHud(g);
+  if(g.id === 'candy') drawCandyOnline(g);
+  if(g.id === 'speed') drawSpeedOnline(g);
+  if(g.over) drawOnlineOver(g);
+}
+
+function drawOnlineHud(g){
+  const W = V.w, H = V.h;
+  const my = PLAYERS[ONL.seat - 1], you = PLAYERS[2 - ONL.seat];
+  const s1 = (g.s || [0, 0])[ONL.seat - 1] || 0;
+  const s2 = (g.s || [0, 0])[2 - ONL.seat] || 0;
+  const toWin = g.toWin || 7;
+  const pad = 12;
+  ctx.save();
+  const gr = ctx.createLinearGradient(0, 0, 0, 132);
+  gr.addColorStop(0, 'rgba(6,10,26,.94)'); gr.addColorStop(1, 'rgba(6,10,26,0)');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 132);
+
+  const opp = (ONL.players || []).find(p=>p.seat === (3 - ONL.seat)) || {};
+  txt(my.emoji + ' ' + (ONL.name || '나') + ' (나)', pad, 62, { size: 13.5, weight: 900, color: my.color });
+  txt('먼저 ' + toWin + '점', pad, 80, { size: 10.5, weight: 700, color: 'rgba(255,255,255,.45)' });
+  txt(you.emoji + ' ' + (opp.name || '상대'), W - pad, 62, { size: 13.5, weight: 900, color: you.color, align: 'right' });
+  txt('먼저 ' + toWin + '점', W - pad, 80, { size: 10.5, weight: 700, color: 'rgba(255,255,255,.45)', align: 'right' });
+
+  txt(String(s1), W / 2 - 14, 100, { size: 34, weight: 900, color: my.color, align: 'right' });
+  txt(':', W / 2, 97, { size: 22, weight: 900, color: 'rgba(255,255,255,.45)', align: 'center' });
+  txt(String(s2), W / 2 + 14, 100, { size: 34, weight: 900, color: you.color, align: 'left' });
+
+  const lag = Date.now() - (ONL.lastNet || 0);
+  const live = ONL.role === 'host' ? ((ONL.players || []).length > 1) : (lag < 2500);
+  ctx.fillStyle = live ? '#38F2C8' : '#FF6B8A';
+  ctx.beginPath(); ctx.arc(pad + 5, 118, 4, 0, Math.PI * 2); ctx.fill();
+  txt(live ? '🌐 온라인 대결' : '연결 기다리는 중…', pad + 14, 122,
+      { size: 10.5, weight: 800, color: 'rgba(255,255,255,.55)' });
+  if(g.id === 'speed') txt(g.kind === 'gugu' ? '✖️ 구구단' : '🟢 초록불', W - pad, 122,
+      { size: 10.5, weight: 800, color: 'rgba(255,255,255,.45)', align: 'right' });
+  ctx.restore();
+}
+
+function drawOnlineOver(g){
+  const W = V.w, H = V.h;
+  const who = g.winner;
+  const win = (who === ONL.seat - 1);
+  ctx.save();
+  ctx.fillStyle = 'rgba(4,7,18,.72)'; ctx.fillRect(0, 0, W, H);
+  const P = PLAYERS[who] || PLAYERS[0];
+  circle(W / 2, H / 2 - 30, Math.min(W, H) * 0.30);
+  ctx.fillStyle = 'rgba(10,16,40,.9)'; ctx.fill();
+  ctx.strokeStyle = P.color; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+  txt(win ? '🎉 이겼다!' : '😅 졌어요', W / 2, H / 2 - 46, { size: 34, weight: 900, color: '#fff', align: 'center', glow: P.color, blur: 20 });
+  txt(P.emoji + ' ' + P.name + ' 승리', W / 2, H / 2 + 4, { size: 17, weight: 800, color: P.color, align: 'center' });
+  txt(ONL.role === 'host' ? '화면을 누르면 다시!' : '방장이 다시 시작할 수 있어요', W / 2, H / 2 + 40,
+      { size: 13, weight: 700, color: 'rgba(255,255,255,.55)', align: 'center' });
+}
+
+/* ---------- 🍬 사탕 와구와구: 기기 화면에 똑바로 그린다 ---------- */
+function drawCandyOnline(g){
+  const W = V.w, H = V.h;
+  const my = ONL.seat - 1;
+  /* 내 진영 색 띠 */
+  ctx.save();
+  ctx.globalAlpha = 0.10;
+  const g1 = ctx.createLinearGradient(0, H, 0, H * 0.45);
+  g1.addColorStop(0, PLAYERS[my].color); g1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g1; ctx.fillRect(0, H * 0.45, W, H * 0.55);
+  ctx.restore();
+  /* 사탕통 */
+  const c = toDevice(ON_FW / 2, ON_FH / 2);
+  const rr2 = Math.min(W, H) * 0.10;
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  circle(c.x, c.y, rr2 * 1.35); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  em('🍭', c.x, c.y - rr2 * 0.35, rr2 * 1.1, 'center', 'middle');
+  em('🍬', c.x, c.y + rr2 * 0.55, rr2 * 0.8, 'center', 'middle');
+  /* 사탕들 */
+  const sz = Math.max(18, Math.min(W, H) * 0.055);
+  (g.items || []).forEach(it=>{
+    const p = toDevice(it.x, it.y);
+    if(p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) return;
+    ctx.save();
+    ctx.globalAlpha = 0.25; ctx.fillStyle = it.kind === 'bomb' ? '#FF5A5A' : it.kind === 'star' ? '#FFE066' : '#fff';
+    circle(p.x, p.y, sz * 0.55); ctx.fill();
+    ctx.restore();
+    em(it.kind === 'bomb' ? '💣' : it.kind === 'star' ? '⭐' : '🍬', p.x, p.y, sz, 'center', 'middle');
+  });
+  /* 와구와구 */
+  (g.chomps || []).forEach(ch=>{
+    const p = toDevice(ch.x, ch.y);
+    const k = ch.t / 0.34;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, (1 - k) * 0.5);
+    ctx.strokeStyle = PLAYERS[ch.n - 1].color; ctx.lineWidth = 3 * (1 - k);
+    circle(p.x, p.y, sz * 1.6 * (0.4 + k)); ctx.stroke();
+    ctx.restore();
+  });
+  /* 콤보 */
+  if((g.combo || [])[my] >= 3 && (g.comboT || [])[my] > 0){
+    txt('🔥 ' + g.combo[my] + '연속!', W / 2, H - 26, { size: 20, weight: 900, color: '#FFE066', align: 'center', glow: '#FF8A00', blur: 16 });
+  }
+}
+
+/* ---------- ⚡ 순발력·구구단: 기기 화면에 똑바로 ---------- */
+function speedRects(){
+  const W = V.w, H = V.h, pad = 14, gap = 9;
+  const bw = (W - pad * 2 - gap) / 2;
+  const bh = Math.max(54, Math.min((H - H * 0.52) / 2 - gap, 96));
+  const top = H * 0.54;
+  return [0, 1, 2, 3].map(i=>({
+    x: pad + (i % 2) * (bw + gap),
+    y: top + Math.floor(i / 2) * (bh + gap),
+    w: bw, h: bh
+  }));
+}
+function speedHit(dx, dy){
+  const rs = speedRects();
+  for(let i = 0; i < 4; i++){
+    const r = rs[i];
+    if(dx >= r.x && dx <= r.x + r.w && dy >= r.y && dy <= r.y + r.h) return i;
+  }
+  return -1;
+}
+function drawSpeedOnline(g){
+  const W = V.w, H = V.h;
+  const my = ONL.seat - 1, P = PLAYERS[my];
+  /* 내 쪽 경계선 */
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.strokeStyle = P.color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, H * 0.50); ctx.lineTo(W, H * 0.50); ctx.stroke();
+  ctx.restore();
+
+  if(g.phase === 'intro'){
+    txt('곧 시작!', W / 2, H * 0.40, { size: 30, weight: 900, color: 'rgba(255,255,255,.72)', align: 'center' });
+    txt(String(Math.max(1, Math.ceil(g.intro || 1))), W / 2, H * 0.44 + 62, { size: 56, weight: 900, color: '#fff', align: 'center', glow: P.color, blur: 22 });
+    return;
+  }
+  if(g.kind === 'green'){
+    const go = g.light === 'go';
+    const col = go ? '#3CFF8E' : '#FF4D5E';
+    ctx.save();
+    ctx.shadowColor = col; ctx.shadowBlur = go ? 60 : 28;
+    circle(W / 2, H * 0.33, Math.min(W, H) * (go ? 0.14 : 0.11));
+    ctx.fillStyle = col; ctx.fill();
+    ctx.restore();
+    txt(go ? '지금 눌러!' : '아직! 기다려…', W / 2, H * 0.33 + Math.min(W, H) * 0.20,
+        { size: 26, weight: 900, color: go ? '#C8FFE0' : 'rgba(255,255,255,.6)', align: 'center' });
+    txt('내 화면 아무 곳이나 눌러요', W / 2, H - 22, { size: 13, weight: 700, color: 'rgba(255,255,255,.45)', align: 'center' });
+  }else if(g.q){
+    txt('✖️ 구구단 몇 일까요?', W / 2, 92, { size: 12, weight: 800, color: 'rgba(255,255,255,.45)', align: 'center' });
+    txt(g.q.a + ' × ' + g.q.b + ' = ?', W / 2, 148, { size: Math.min(46, W / 8), weight: 900, color: '#fff', align: 'center', glow: P.color, blur: 16 });
+    const rs = speedRects();
+    rs.forEach((r, i)=>{
+      const right = g.phase === 'result' && g.q.opts[i] === g.q.ans;
+      ctx.save();
+      const cg = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      if(right){ cg.addColorStop(0, 'rgba(60,255,142,.34)'); cg.addColorStop(1, 'rgba(60,255,142,.12)'); }
+      else { cg.addColorStop(0, 'rgba(255,255,255,.13)'); cg.addColorStop(1, 'rgba(255,255,255,.05)'); }
+      rr(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = cg; ctx.fill();
+      ctx.strokeStyle = right ? '#3CFF8E' : (P.color + '55'); ctx.lineWidth = right ? 3 : 2; ctx.stroke();
+      ctx.restore();
+      txt(String(g.q.opts[i]), r.x + r.w / 2, r.y + r.h / 2 + 12,
+          { size: Math.min(34, r.h * 0.5), weight: 900, color: right ? '#8CFFC0' : '#fff', align: 'center' });
+    });
+  }
+  if(g.phase === 'result' && g.resultMsg && g.resultMsg[my]){
+    txt(g.resultMsg[my], W / 2, H - 26, { size: 19, weight: 900, color: P.color, align: 'center', glow: P.color, blur: 14 });
+  }
+}
+
+/* ---------------- 입력 연결 (온라인) ---------------- */
+function onlDown(n, f, dx, dy){
+  ONL.myIn.x = f.x; ONL.myIn.y = f.y; ONL.myIn.d = true;
+  if(ONL.role === 'guest'){
+    queueInput();
+    if(APP.game && APP.game.id === 'candy') sendInput({ tap: 1 });
+  }
+  const g = APP.game;
+  if(!g) return;
+  if(g.over){
+    if(ONL.role === 'host' && APP.t > (g.overAt || 0) + 0.8) restartOnline();
+    return;
+  }
+  if(g.id === 'speed'){
+    if(g.phase !== 'play'){
+      if(g.phase === 'result' && g.resultT > 0.5) g.resultT = 0.5;
+      return;
+    }
+    const i = (g.kind === 'green') ? -1 : speedHit(dx, dy);
+    if(g.kind !== 'green' && i < 0) return;
+    if(ONL.role === 'host'){ g.answer(1, g.kind === 'green' ? 0 : g.q.opts[i]); }
+    else sendInput({ ans: i, r: g.round });
+    return;
+  }
+  /* 에어하키·핑퐁·사탕: 손가락은 PTR로 들어가므로 따로 할 일 없음 */
+}
+function onlMove(n, f){
+  ONL.myIn.x = f.x; ONL.myIn.y = f.y;
+  if(ONL.role === 'guest') queueInput();
+}
+function onlUp(n, f){
+  ONL.myIn.x = f.x; ONL.myIn.y = f.y; ONL.myIn.d = false;
+  if(ONL.role === 'guest') queueInput();
+}
+
+/* ---------------- 프레임 훅 ---------------- */
+function onlFrame(dt){
+  if(APP.game && ONL.role === 'guest' && APP.game.id !== 'speed'){
+    /* 손님이 자기 패들을 즉시 보도록 (그리기 전에만 덮어쓴다) */
+    const g = APP.game;
+    if(g.id === 'air' && g.m && g.m[1]){
+      const r = g.m[1].r || 20;
+      g.m[1].x = clamp(ONL.myIn.x, ON_FW / 2 + r + 4, ON_FW - r - 6);
+      g.m[1].y = clamp(ONL.myIn.y, r + 6, ON_FH - r - 6);
+    }
+    if(g.id === 'ping' && g.pad && g.pad[1]){
+      const pd = g.pad[1];
+      pd.y = clamp(ONL.myIn.y, pd.h / 2 + 4, ON_FH - pd.h / 2 - 4);
+    }
+  }
+  if(ONL.role === 'host' && ONL.started && APP.game){
+    ONL.pubT += dt;
+    if(ONL.pubT >= 0.05){ ONL.pubT = 0; publishState(); }
+  }
+}
+
+/* ---------------- 홈 화면 연결 ---------------- */
+const HOME_ONLINE = { x: 34, y: 424, w: HW - 68, h: 50 };
+function homeOnlineRect(){ return HOME_ONLINE; }
+
+/* ---------------- 온라인 로비 이벤트 연결 ---------------- */
+document.getElementById('onlCreate').addEventListener('click', ()=>{ SFX.ui(); onlCreate(); });
+document.getElementById('onlJoin').addEventListener('click', ()=>{ SFX.ui(); onlJoin(); });
+document.getElementById('onlStart').addEventListener('click', ()=>{ SFX.ui(); onlStart(); });
+document.getElementById('onlLeave').addEventListener('click', ()=>{ SFX.ui(); onlClose(); });
+document.getElementById('onlX').addEventListener('click', ()=>{
+  SFX.ui();
+  if(ONL.code) onlClose();
+  else document.getElementById('onl').hidden = true;
+});
+document.getElementById('onlCode').addEventListener('input', function(){
+  this.value = (this.value || '').replace(/\D/g, '').slice(0, 4);
+});
+window.addEventListener('beforeunload', ()=>{
+  try{ if(ONL.on && ONL.db && ONL.role === 'host') onRef('meta/closed').set(true); }catch(e){}
+});
+
+/* ============================================================
    11. 도구 버튼 · 시작
    ============================================================ */
 document.getElementById('bHome').addEventListener('click', function(e){
   e.stopPropagation();
   SFX.ui();
+  if(ONL.on){ onlClose(); return; }
   if(APP.mode === 'home'){ toast('이미 홈이에요'); return; }
   gotoHome();
 });
@@ -1786,6 +2537,17 @@ setTimeout(resize, 900);
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(function(){ resize(); }).catch(function(){});
 }
+
+/* 🌐 온라인 대결용 Firebase (없으면 조용히 실패 · 오프라인 모드엔 영향 없음) */
+try{
+  ['firebase-app-compat.js','firebase-database-compat.js'].forEach(function(f){
+    const sc = document.createElement('script');
+    sc.src = 'https://www.gstatic.com/firebasejs/10.12.2/' + f;
+    sc.crossOrigin = 'anonymous';
+    sc.onerror = function(){ window.__fbFail = 1; };
+    document.body.appendChild(sc);
+  });
+}catch(e){}
 
 /* 서비스 워커 — 오프라인에서도 열리도록 */
 if('serviceWorker' in navigator){
@@ -1831,6 +2593,23 @@ window.__duo = {
   optRects: optRects,
   ptrCount: function(){ return PTR.size; },
   setMuted: setMuted,
+  online: {
+    open: onlOpen,
+    info: function(){ return { on: ONL.on, role: ONL.role, code: ONL.code, seat: ONL.seat, started: ONL.started, game: ONL.game, players: ONL.players, db: !!ONL.db }; },
+    create: onlCreate,
+    join: onlJoin,
+    start: onlStart,
+    leave: onlClose,
+    name: function(n){ ONL.name = n; const el = document.getElementById('onlName'); if(el) el.value = n; },
+    code: function(c){ const el = document.getElementById('onlCode'); if(el) el.value = c; },
+    game: onlSetGame,
+    input: function(x, y, d){ ONL.myIn = { x: x, y: y, d: !!d }; if(ONL.role === 'guest') sendInput(); },
+    remote: function(){ return ONL.rem; },
+    view: onlineView,
+    toDevice: toDevice,
+    speedRects: speedRects,
+    state: function(){ const g = APP.game; return g ? { id: g.id, phase: g.phase, over: g.over, s: g.s, puck: g.puck ? { x: g.puck.x, y: g.puck.y } : null, m: g.m ? g.m.map(q=>({ x: q.x, y: q.y })) : null, pad: g.pad ? g.pad.map(q=>({ y: q.y })) : null, items: (g.items||[]).length, round: g.round, kind: g.kind, q: g.q ? { a: g.q.a, b: g.q.b, ans: g.q.ans } : null } : null; }
+  },
   errs: function(){ return window.__errs.slice(); }
 };
 </script>

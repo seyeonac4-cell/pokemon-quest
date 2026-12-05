@@ -1844,9 +1844,7 @@ function hostCreate(code){
       var a = snap.val();
       snap.ref.remove();
       if(!a || !ON.state) return;
-      engineAct(ON.state, a);
-      publish();
-      onState(ON.state);
+      hostApply(a);
     });
     startHeartbeat();
     showLobby();
@@ -2055,15 +2053,23 @@ function animPlay(S, prev){
 /* ============================================================
    16-4. 내 차례 입력 창
    ============================================================ */
+function hostApply(a){
+  try{
+    engineAct(ON.state, a);
+    publish();
+    onState(ON.state);
+  }catch(e){ window.__onErr = String((e && e.stack) || e); }
+}
 function sendAction(a){
   if(!ON.on || !ON.state) return;
   a.by = (a.by == null) ? ON.seat : a.by;
   if(ON.role === 'host'){
-    engineAct(ON.state, a);
-    publish();
-    onState(ON.state);
+    hostApply(a);
   }else{
-    try{ roomRef('inbox').push({ cid: ON.cid, by: a.by, t: a.t, tile: a.tile, d: a.d, ts: Date.now() }); }catch(e){}
+    var msg = { cid: ON.cid, by: a.by, t: a.t, ts: Date.now() };
+    if(a.tile != null) msg.tile = a.tile;
+    if(a.d) msg.d = a.d;
+    try{ roomRef('inbox').push(msg); }catch(e){ toast('입력을 보내지 못했어요 · 연결을 확인해 주세요'); }
   }
 }
 function publish(){
