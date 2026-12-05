@@ -60,6 +60,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .bar .title{flex:1 1 auto;min-width:0;font-size:16px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar .chip{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#0A7A3B;background:#E2F7EA;border:1px solid #BFEBD0;
   padding:4px 9px;border-radius:999px;white-space:nowrap}
+.snd{width:34px;height:34px;flex:0 0 auto;border-radius:11px;background:#fff;display:grid;place-items:center;
+  font-size:15px;line-height:1;box-shadow:0 2px 0 rgba(120,140,180,.24),0 6px 14px rgba(80,110,170,.1)}
+.snd:active{transform:translateY(2px);box-shadow:none}
+.snd.off{opacity:.5}
 
 /* ---------- screens ---------- */
 .screen{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 14px calc(22px + var(--sb)); display:none}
@@ -247,6 +251,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   <section class="screen on" id="scHome">
     <div class="bar" style="padding-left:2px;padding-right:2px">
       <div class="title" style="font-size:15px;color:var(--muted);font-weight:800">Adaptive practice · All English</div>
+      <button class="snd" data-mute type="button" aria-label="Sound on" aria-pressed="true">&#128266;</button>
       <span class="chip">Offline</span>
     </div>
     <div class="brand">
@@ -266,6 +271,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     <div class="bar">
       <button class="icon-btn" id="btnBackHome" aria-label="Back">&#8592;</button>
       <div class="title" id="skillsTitle">Skills</div>
+      <button class="snd" data-mute type="button" aria-label="Sound on" aria-pressed="true">&#128266;</button>
       <span class="chip" id="skillsMedals">0 medals</span>
     </div>
     <div class="trackhead" id="trackHead"></div>
@@ -279,6 +285,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       <div class="bar">
         <button class="icon-btn" id="btnBackSkills" aria-label="Back to skills">&#8592;</button>
         <div class="title" id="practiceTitle">Practice</div>
+        <button class="snd" data-mute type="button" aria-label="Sound on" aria-pressed="true">&#128266;</button>
         <span class="chip" id="practiceGrade">Grade 3</span>
       </div>
       <div class="stats">
@@ -341,7 +348,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   var STORE = 'ixl:v2:progress';
   var state = { track: null, skill: null, score: 0, qn: 0, start: 0, timer: null,
                 decks: null, dpos: null, cur: null, answered: false, sessionCorrect: 0,
-                keyGiven: false, lastTier: 0 };
+                keyGiven: false, lastTier: 0, streak: 0, milestone: 0 };
 
   var TIERS = {
     1: { name: 'Warm-up', emoji: '\uD83C\uDF31', color: '#0A7A3B' },
@@ -416,6 +423,99 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       window.speechSynthesis.speak(u);
     } catch (e) { toast('Read aloud did not start.'); }
   }
+
+  /* ---------------- sound: Web Audio bells (offline, no audio files) ---------------- */
+  var AC = null, MASTER = null, MUTED = false;
+  try { MUTED = localStorage.getItem('ixl:mute') === '1'; } catch (e) {}
+
+  function ac() {
+    try {
+      if (!AC) {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        AC = new C();
+        MASTER = AC.createGain();
+        MASTER.gain.value = 0.9;
+        MASTER.connect(AC.destination);
+      }
+      if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+    } catch (e) { return null; }
+    return AC;
+  }
+
+  function bell(freq, delay, dur, vol, type) {
+    if (MUTED) return false;
+    var a = ac();
+    if (!a || !MASTER) return false;
+    try {
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      o.connect(g); g.connect(MASTER);
+      var t = a.currentTime + (delay || 0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.6));
+      o.start(t);
+      o.stop(t + (dur || 0.6) + 0.06);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* correct answer: clear chime over C6-E6-G6 with 2x partials; combo brightens it */
+  function sfxChime(streak) {
+    var s = Math.min(3, Math.max(0, (streak || 1) - 1));
+    var notes = [1046.5, 1318.5, 1568.0], i, f;
+    for (i = 0; i < notes.length; i++) {
+      f = notes[i];
+      bell(f, i * 0.018, 0.85, 0.085, 'sine');
+      bell(f * 2, i * 0.018, 0.3, 0.018, 'sine');
+    }
+    if (s >= 1) bell(2349.3, 0.05, 0.5, 0.042, 'sine');   /* D7 - brighter on a streak */
+    if (s >= 2) { bell(2793.8, 0.1, 0.42, 0.034, 'triangle'); bell(3520, 0.16, 0.3, 0.024, 'sine'); }
+  }
+
+  /* wrong answer: no chime, just one very low soft tone */
+  function sfxSoft() { bell(233, 0, 0.22, 0.038, 'sine'); }
+
+  /* milestone fanfare: 80 mastery · 90 challenge zone · 100 gold */
+  function sfxFanfare(level) {
+    var seq = level >= 100
+      ? [[1046.5, 0.05], [1318.5, 0.13], [1568, 0.21], [2093, 0.29], [2637, 0.37]]
+      : level >= 90 ? [[1318.5, 0.05], [1568, 0.13], [2093, 0.21]]
+      : [[1318.5, 0.05], [1568, 0.13]];
+    var i;
+    for (i = 0; i < seq.length; i++) bell(seq[i][0], 0.34 + seq[i][1], 0.6, 0.06, 'triangle');
+    if (level >= 100) {
+      [1046.5, 1318.5, 1568, 2093].forEach(function (f) { bell(f, 0.86, 1.15, 0.05, 'sine'); });
+      bell(3136, 0.9, 0.9, 0.03, 'sine');
+    }
+  }
+
+  function updateMuteUI() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mute]'), function (b) {
+      b.innerHTML = MUTED ? '&#128263;' : '&#128266;';
+      b.classList.toggle('off', MUTED);
+      b.setAttribute('aria-label', MUTED ? 'Sound off - tap to turn on' : 'Sound on - tap to mute');
+      b.setAttribute('aria-pressed', MUTED ? 'false' : 'true');
+    });
+  }
+
+  function toggleMute() {
+    MUTED = !MUTED;
+    try { localStorage.setItem('ixl:mute', MUTED ? '1' : '0'); } catch (e) {}
+    updateMuteUI();
+    if (!MUTED) sfxChime(1);
+    toast(MUTED ? 'Sound off' : 'Sound on');
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-mute]') : null;
+    if (b) { e.preventDefault(); toggleMute(); }
+  });
+  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () { ac(); }, { once: true, passive: true });
+  });
 
   /* ---------------- visuals ---------------- */
   var FILL = '#2F6BFF', LIGHT = '#E9F0FF', STROKE = '#8FB0E6';
@@ -702,6 +802,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     state.sessionCorrect = 0;
     state.answered = false;
     state.keyGiven = false;
+    state.streak = 0;
+    state.milestone = 0;
     buildDeck(sk);
     state.lastTier = 1;
     state.start = Date.now();
@@ -871,14 +973,23 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     var goldNow = false;
     if (correct) {
       state.sessionCorrect++;
+      state.streak++;
       var g = state.score < 50 ? 9 : state.score < 80 ? 7 : state.score < 90 ? 3 : 2;
       state.score = Math.min(100, state.score + g);
       if (before < 100 && Math.round(state.score) >= 100) goldNow = true;
     } else {
+      state.streak = 0;
       var l = state.score < 50 ? 5 : state.score < 80 ? 6 : state.score < 90 ? 4 : 3;
       state.score = Math.max(0, state.score - l);
     }
     updateScoreUI();
+    if (correct) {
+      sfxChime(state.streak);
+      var ms = Math.round(state.score) >= 100 ? 100 : Math.round(state.score) >= 90 ? 90 : Math.round(state.score) >= 80 ? 80 : 0;
+      if (ms > (state.milestone || 0)) { state.milestone = ms; sfxFanfare(ms); }
+    } else {
+      sfxSoft();
+    }
     var nowTier = tierFor(state.score);
     if (nowTier > state.lastTier) {
       toast(TIERS[nowTier].emoji + ' Level ' + nowTier + ' \u00B7 ' + TIERS[nowTier].name + ' unlocked!');
@@ -1012,6 +1123,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   /* ---------------- boot ---------------- */
   renderHome();
   updateScoreUI();
+  updateMuteUI();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
@@ -1019,6 +1131,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   }
   window.__ixl = {
     state: state, skills: SKILLS,
+    sound: { chime: sfxChime, soft: sfxSoft, fanfare: sfxFanfare, toggle: toggleMute,
+             isMuted: function () { return MUTED; }, ctx: ac },
     render: function (sid, idx) {
       state.skill = sid; state.track = SKILLS[sid].track; state.cur = SKILLS[sid].items[idx];
       state.answered = false; renderQuestion(state.cur);
