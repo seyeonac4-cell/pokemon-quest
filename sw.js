@@ -1,7 +1,8 @@
-/* 채씨네 가족 앱 서비스 워커 (2026-12-05 개정)
+/* 채씨네 가족 앱 서비스 워커 (2026-12-06 개정)
  *
  * 원칙: '오프라인에서도 놀 수 있는 게임'만 캐시한다.
- *  - install: 게임·코디 정적 파일(수박·핀볼·붕어빵·햄버거·초등·중학 수학·성냥개비·패션 코디·무음 셀카·2인용 오락실·지렁이·팩맨·부루마블·터치 피아노·게임 오락실·직독직해·한→영 말하기 + study-key.js + pwa-install.js + pen-pad.js)을 CACHE_NAME에 프리캐시하고 skipWaiting
+ *  - install: 게임·코디 정적 파일(수박·핀볼·붕어빵·햄버거·초등·중학 수학·성냥개비·패션 코디·무음 셀카·2인용 오락실·지렁이·팩맨·부루마블·터치 피아노·게임 오락실·직독직해·한→영 말하기 + study-key.js + pwa-install.js + pen-pad.js)과
+ *    근무표(shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
  *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
  *  - fetch: 아래 GAME_PATHS에 들어 있는 경로일 때만 respondWith.
  *           네트워크 우선(Network-First) → 성공하면 캐시 갱신, 실패하면 캐시 폴백.
@@ -9,12 +10,13 @@
  * 중요: homet-data.json·idol-data.json·shift-data.json·Firebase API·그 밖의 HTML은
  *       이 워커가 절대 가로채지 않는다(respondWith 미호출 → 지금까지처럼 그대로 네트워크).
  *       그래서 자주 바뀌는 데이터가 옛 캐시에 묶여 화면이 안 바뀌는 일은 없다.
+ *       (근무표 HTML 2개는 온라인이면 항상 네트워크에서 새 파일을 받고, 오프라인일 때만 캐시를 쓴다.)
  *
  * 참고: 2026년 기준 Android Chrome은 '앱 설치(WebAPK)'에 서비스 워커를 필수로 보지 않는다.
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v19';
+const CACHE_NAME = 'pickle-offline-games-v20';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -142,7 +144,10 @@ const GAME_FILES = [
   './assets/geometry/geometry-icon-180.png',
   './assets/geometry/geometry-icon-192.png',
   './assets/geometry/geometry-icon-512.png',
-  './assets/geometry/geometry-icon-512-maskable.png'
+  './assets/geometry/geometry-icon-512-maskable.png',
+  /* 근무표 — 온라인이면 항상 새 파일(네트워크 우선), 오프라인이면 마지막으로 본 화면 */
+  './shift.html',
+  './shift-sujin.html'
 ];
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
