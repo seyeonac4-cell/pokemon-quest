@@ -1213,7 +1213,7 @@ window.CHUNK_BANK = {
       2,
       3
      ],
-     "note": "that은 the phone을 받아요. give는 'give 사람 물건' 순서라서 '나에게 준'이 아니라 '나를 준'으로 읽지 않도록 조심!"
+     "note": "that my mom gave me = '엄마가 내게 준'. give는 'give + 사람 + 물건' 순서라서 me를 '나를'이 아니라 '내게'로 읽어요."
     },
     {
      "id": "L2-1-07",
