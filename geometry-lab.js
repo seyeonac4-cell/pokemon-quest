@@ -896,7 +896,7 @@
       var done = S6.pour > (i + 1) / 3 - 0.02;
       T(px - 26 + i * 30, 164, done ? '✔' : '○', 'lbl sm', g);
     }
-    T(200, 16, '기둥 ' + Math.round(lvl * 3) + '/3', 'lbl', g);
+    T(64, 22, '기둥 ' + Math.round(lvl * 3) + '/3', 'lbl', g);
   }
   function s6PourRun() {
     if (S6.pourAnim) return;
