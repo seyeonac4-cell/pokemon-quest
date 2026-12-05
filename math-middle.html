@@ -1001,6 +1001,12 @@ function rootsLabel(rs){
 }
 function rootSetTxt(rs){ return rs.slice().sort(function(a,b){ return a-b; }).join(','); }
 function ptLabel(p, q){ return '(' + fmt(p) + ', ' + fmt(q) + ')'; }
+/* 숫자 뒤 조사: 받침 유무 (을/를, 와/과) */
+function josa(n, withB, withoutB){
+  var d = Math.abs(Number(n)) % 10;
+  var has = [0,1,3,6,7,8].indexOf(d) >= 0;   /* 영·일·삼·육·칠·팔은 받침 있음 */
+  return has ? withB : withoutB;
+}
 
 /* ① 소인수분해 */
 var N_LIST = [12,16,18,20,24,27,28,30,32,36,40,42,44,45,48,50,52,54,56,60,63,64,66,68,70,75,76,78,80,81,84,88,90,92,96,98,99,100,104,105,108,110,112,117,120,124,126,132,135,140,144,147,148,150,156,160,162,164,165,168,172,175,176,180,182,184,188,192,195,196,198,200,204,207,208,212,216,220,224,225,228,232,234,236,240,242,243,244,245,248,250,252,255,260,261,264,270,272,275,276,280,288,294,296,297,300];
@@ -1048,7 +1054,7 @@ function factorDistractors(n, ansText){
 function genPrime(){
   var n = pick(N_OK), ans = factorText(n);
   var opts = [ans].concat(factorDistractors(n, ans));
-  return choice(n + '을 소인수분해하면?', ans, opts,
+  return choice(n + josa(n,'을','를') + ' 소인수분해하면?', ans, opts,
     n + ' = ' + ans + ' — 소수들만의 곱으로 나타냈어요.',
     factorTreeSVG(n, { blank:true }), '소인수분해 ' + n);
 }
@@ -1057,11 +1063,11 @@ function genGcdLcm(){
   var p = pick(pairs), a = p[0], b = p[1], g = gcd(a,b), l = lcm(a,b);
   if(Math.random() < 0.5){
     var opts = numPick4(g, [g*2, g*3, g+2, l, a+b, g+1, Math.max(1, Math.round(g/2))]);
-    return choice(a + '와 ' + b + '의 최대공약수는?', String(g), opts,
+    return choice(a + josa(a,'과','와') + ' ' + b + '의 최대공약수는?', String(g), opts,
       '공통인 소인수를 모두 곱하면 최대공약수 ' + g + '!', '', '최대공약수');
   }
   var opts2 = numPick4(l, [g, a*b, l*2, a+b, l+g, Math.round(l/2)]);
-  return choice(a + '와 ' + b + '의 최소공배수는?', String(l), opts2,
+  return choice(a + josa(a,'과','와') + ' ' + b + '의 최소공배수는?', String(l), opts2,
     '공통인 것과 공통이 아닌 것을 모두 곱하면 최소공배수 ' + l + '!', '', '최소공배수');
 }
 
@@ -1343,14 +1349,14 @@ function genInequality(){
   if(Math.random() < 0.5){
     var c = k*m + b;
     var mid = (b === 0 ? '' : (b > 0 ? ' + ' + b : ' − ' + Math.abs(b)));
-    return choice(k + 'x' + mid + ' < ' + c + ' 를 만족하는 x의 범위는?', 'x < ' + fmt(m),
+    return choice(k + 'x' + mid + ' < ' + fmt(c) + ' 를 만족하는 x의 범위는?', 'x < ' + fmt(m),
       ['x < ' + fmt(m), 'x > ' + fmt(m), 'x < ' + fmt(m+1), 'x ≤ ' + fmt(m)],
       '양변에서 ' + fmt(b) + '를 빼고 ' + k + '로 나누면 x < ' + fmt(m) + '. 나누는 수가 양수라 부등호는 그대로!',
       numberLineSVG(-5, 6, m, '#2F6BFF', { open:true, dir:'left' }), '일차부등식');
   }
   var c2 = b - k*m;
   var mid2 = (b === 0 ? '' : (b > 0 ? ' + ' + b : ' − ' + Math.abs(b)));
-  return choice('−' + k + 'x' + mid2 + ' > ' + c2 + ' 를 만족하는 x의 범위는?', 'x < ' + fmt(m),
+  return choice('−' + k + 'x' + mid2 + ' > ' + fmt(c2) + ' 를 만족하는 x의 범위는?', 'x < ' + fmt(m),
     ['x < ' + fmt(m), 'x > ' + fmt(m), 'x > ' + fmt(m-1), 'x ≤ ' + fmt(m)],
     '음수로 나누면 부등호가 뒤집혀요 → x < ' + fmt(m) + '!',
     numberLineSVG(-5, 6, m, '#E5356B', { open:true, dir:'left' }), '일차부등식');
