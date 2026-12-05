@@ -67,8 +67,11 @@ body{
 .hero .who{
   margin-top:13px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);
   border-radius:14px;padding:7px 11px;font-size:13px;font-weight:900;position:relative;z-index:1;backdrop-filter:blur(4px);
+  flex-wrap:wrap;
 }
-.hero .who .sp{margin-left:auto;font-size:12px;font-weight:900;background:#fff;color:#4B2FD1;border-radius:10px;padding:5px 9px}
+.hero .who .spwrap{margin-left:auto;display:flex;gap:6px;align-items:center}
+.hero .who .sp{font-size:12px;font-weight:900;background:#fff;color:#4B2FD1;border-radius:10px;padding:5px 9px;white-space:nowrap}
+.hero .who .sp.lockbtn{background:#FFD84D;color:#4A2B00}
 
 /* 누구세요 */
 .pickwho{margin-top:12px;background:#fff;border-radius:24px;padding:16px;box-shadow:var(--shadow);text-align:center}
@@ -179,6 +182,10 @@ footer a{color:#7B6FB0}
 }
 .pinmsg{min-height:17px;font-size:12.5px;font-weight:900;color:#D63C3C;margin-top:6px}
 .pintip{font-size:11.5px;color:var(--muted);font-weight:800;margin-top:4px}
+@keyframes pshake{0%,100%{transform:translateX(0)}18%{transform:translateX(-9px)}36%{transform:translateX(8px)}54%{transform:translateX(-6px)}72%{transform:translateX(4px)}88%{transform:translateX(-2px)}}
+.shake{animation:pshake .42s cubic-bezier(.36,.07,.19,.97)}
+.pinin.bad{box-shadow:0 0 0 2.4px #F09C9C inset;background:#FFF6F6}
+.keybox .kacts .lock{flex:0 0 auto;background:#2C2338;color:#fff;box-shadow:none;font-size:12.5px;padding:11px 12px}
 
 .toast{
   position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,18px);
@@ -203,17 +210,17 @@ footer a{color:#7B6FB0}
       <span id="whoEmoji">🦊</span>
       <span id="whoName">윤진</span>
       <span id="whoState"></span>
-      <button class="sp" id="changeWho" type="button">바꾸기</button>
+      <span class="spwrap"><button class="sp lockbtn" id="lockNow" type="button">🔒 잠그기</button><button class="sp" id="changeWho" type="button">바꾸기</button></span>
     </div>
   </header>
 
   <!-- 누구로 놀까요 -->
   <section class="pickwho" id="pickWho">
     <h2>🕹️ 누구로 놀까요?</h2>
-    <p>엄마·아빠는 바로, 윤진·형원은 오늘의 공부 미션을 끝내면 열려요</p>
+    <p>엄마·아빠는 가족 PIN으로 열고, 윤진·형원은 오늘의 공부 미션을 끝내면 열려요</p>
     <div class="whogrid">
-      <button type="button" data-who="mom"><span class="e">👩</span><span class="n">엄마</span><span class="s">바로 입장</span></button>
-      <button type="button" data-who="dad"><span class="e">👨</span><span class="n">아빠</span><span class="s">바로 입장</span></button>
+      <button type="button" data-who="mom"><span class="e">👩</span><span class="n">엄마</span><span class="s">🔐 PIN</span></button>
+      <button type="button" data-who="dad"><span class="e">👨</span><span class="n">아빠</span><span class="s">🔐 PIN</span></button>
       <button type="button" data-who="yunjin"><span class="e">🦊</span><span class="n">윤진</span><span class="s">초3 · 열쇠</span></button>
       <button type="button" data-who="hyungwon"><span class="e">🐥</span><span class="n">형원</span><span class="s">7세 · 열쇠</span></button>
     </div>
@@ -230,7 +237,7 @@ footer a{color:#7B6FB0}
     <div class="rows">
       <div class="row"><span class="e">🦊</span><span><b>윤진</b> — 중학 수학 1단원(3문제)이나 영단어 1세트를 끝내면 열려요.</span></div>
       <div class="row"><span class="e">🐥</span><span><b>형원</b> — 초등 수학 문제 5개를 맞히거나 1단원을 끝내면 열려요.</span></div>
-      <div class="row"><span class="e">👩</span><span><b>엄마·아빠</b> — 열쇠 없이 모든 게임을 바로 할 수 있어요.</span></div>
+      <div class="row"><span class="e">👩</span><span><b>엄마·아빠</b> — 가족 PIN 4자리를 넣으면 열쇠 없이 모든 게임을 할 수 있어요.</span></div>
       <div class="row"><span class="e">🌙</span><span>열쇠는 <b>매일 자정</b>에 새로 시작돼요. 오늘 공부한 만큼만 열려요.</span></div>
       <div class="row"><span class="e">📴</span><span>모든 게임은 <b>인터넷 없이</b>도 즐길 수 있어요. 한 번 열어 두면 다음부터 바로 돼요.</span></div>
     </div>
@@ -287,14 +294,18 @@ var GROUPS = [
 /* ============================================================
    2. 상태
    ============================================================ */
-var S = { who: null, done: false, pin: '0000' };
+var S = { who: null, done: false, pin: '1212' };
 try { S.who = localStorage.getItem('lim:gamesWho') || null; } catch(e) {}
 var PIN_CACHE = 'lim:familyPin';
-try { S.pin = localStorage.getItem(PIN_CACHE) || '0000'; } catch(e) {}
+var PIN_FALLBACK = '1212';   /* 가족 PIN(Firebase settings/pin)을 못 불러왔을 때만 쓰는 값 */
+try { S.pin = localStorage.getItem(PIN_CACHE) || PIN_FALLBACK; } catch(e) { S.pin = PIN_FALLBACK; }
+var pendingWho = null;       /* PIN을 기다리는 엄마/아빠 프로필 */
 
 function key(k, v){ try { if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){} return null; }
 function isParent(w){ return w === 'mom' || w === 'dad'; }
 function kidOf(w){ return KID[w] ? w : null; }
+function pinOk(v){ return String(v || '').trim() === String(S.pin || PIN_FALLBACK); }
+function parentName(w){ return w === 'dad' ? '아빠' : '엄마'; }
 
 function unlocked(){
   if(!S.who) return false;
@@ -330,7 +341,8 @@ function paintKey(){
       '<div class="kb"><div class="kico">🔓</div><div class="ktx">' +
       '<b>바로 입장! 모든 게임이 열려 있어요</b>' +
       '<span>' + (S.who==='mom'?'엄마':'아빠') + '는 열쇠 없이 게임을 할 수 있어요</span></div></div>' +
-      '<div class="kacts"><a class="go" href="#games" id="toGames">🎮 게임 고르러 가기</a></div>';
+      '<div class="kacts"><a class="go" href="#games" id="toGames">🎮 게임 고르러 가기</a>' +
+      '<button class="lock" type="button" id="lockNow2">🔒 잠그기</button></div>';
     return;
   }
 
@@ -471,21 +483,31 @@ function lockedSheet(it){
   acts.appendChild(sheetBtn('닫기', 'ghost2', closeSheet));
   $('sheet').appendChild(acts);
 }
+function shakeSheet(){
+  var sh = $('sheet'); if(!sh) return;
+  sh.classList.remove('shake'); void sh.offsetWidth; sh.classList.add('shake');
+  clearTimeout(shakeSheet._t);
+  shakeSheet._t = setTimeout(function(){ sh.classList.remove('shake'); }, 520);
+}
+/* 아이들 프로필은 그대로 두고, 엄마·아빠가 PIN으로 오늘 열쇠를 열어주는 시트 */
 function pinSheet(){
   var kid = kidOf(S.who);
+  if(!kid) return;
   openSheet(
     '<div class="big">👩</div><h2>엄마가 열어줄게요</h2>' +
     '<p>' + KID[kid].emoji + ' ' + KID[kid].name + '의 오늘 놀이 열쇠를 지금 열어 줍니다.<br>' +
     '<small style="color:#8B84A3">가족 PIN 4자리를 넣어 주세요</small></p>' +
     '<input class="pinin" id="pinIn" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">' +
     '<div class="pinmsg" id="pinMsg"></div>' +
-    '<div class="pintip">PIN은 가족 설정에서 바꿀 수 있어요 (기본 0000)</div>'
+    '<div class="pintip">가족 PIN은 가족 대시보드 설정과 같아요</div>'
   );
   var acts = document.createElement('div'); acts.className = 'acts';
   acts.appendChild(sheetBtn('🔓 열어주기', 'primary', function(){
-    var v = ($('pinIn').value || '').trim();
-    if(v.length !== 4){ $('pinMsg').textContent = '4자리를 넣어 주세요'; return; }
-    if(v === S.pin || v === '0000'){
+    var inp = $('pinIn'); if(!inp) return;
+    var v = (inp.value || '').replace(/\D/g, '');
+    if(!v){ $('pinMsg').textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+    if(v.length !== 4){ $('pinMsg').textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+    if(pinOk(v)){
       StudyKey.markDone(kid, 'mom', true);
       S.done = true;
       closeSheet();
@@ -493,12 +515,73 @@ function pinSheet(){
       toast('🔓 ' + KID[kid].name + ' 오늘 놀이 열쇠를 열었어요!');
     }else{
       $('pinMsg').textContent = 'PIN이 맞지 않아요. 다시 해볼까요?';
-      $('pinIn').value = '';
+      inp.value = ''; inp.classList.add('bad'); shakeSheet(); inp.focus();
     }
   }));
   acts.appendChild(sheetBtn('닫기', 'ghost2', closeSheet));
   $('sheet').appendChild(acts);
+  var inp = $('pinIn');
+  if(inp){
+    inp.addEventListener('input', function(){
+      inp.value = (inp.value || '').replace(/\D/g, '').slice(0, 4);
+      inp.classList.remove('bad'); var m = $('pinMsg'); if(m) m.textContent = '';
+    });
+  }
   setTimeout(function(){ var i = $('pinIn'); if(i) i.focus(); }, 80);
+}
+
+/* ============================================================
+   5-b. 부모 모드 PIN 잠금
+   엄마·아빠를 고르면 반드시 가족 PIN 4자리를 거쳐야 입장
+   ============================================================ */
+function askParentPin(w){
+  pendingWho = w;
+  var em = w === 'dad' ? '👨' : '👩';
+  var nm = parentName(w);
+  openSheet(
+    '<div class="big">' + em + '</div><h2>' + nm + ' 모드 열기</h2>' +
+    '<p>' + em + ' <b>' + nm + '</b>는 <b>가족 PIN 4자리</b>를 넣어야 모든 게임이 열려요.<br>' +
+    '<small style="color:#8B84A3">아이들이 몰래 바꾸지 못하게 잠가 두었어요</small></p>' +
+    '<input class="pinin" id="pinIn" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">' +
+    '<div class="pinmsg" id="pinMsg"></div>' +
+    '<div class="pintip">가족 PIN은 가족 대시보드 설정과 같아요</div>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  acts.appendChild(sheetBtn('🔓 ' + nm + '로 열기', 'primary', function(){ tryParentPin(); }));
+  acts.appendChild(sheetBtn('🦊 윤진·형원으로 놀기', 'ghost2', function(){
+    pendingWho = null; closeSheet();
+    toast('이름을 다시 골라 주세요');
+  }));
+  $('sheet').appendChild(acts);
+  var inp = $('pinIn');
+  if(inp){
+    inp.addEventListener('input', function(){
+      inp.value = (inp.value || '').replace(/\D/g, '').slice(0, 4);
+      inp.classList.remove('bad'); var m = $('pinMsg'); if(m) m.textContent = '';
+      if(inp.value.length === 4){ clearTimeout(askParentPin._t); askParentPin._t = setTimeout(tryParentPin, 120); }
+    });
+  }
+  setTimeout(function(){ var i = $('pinIn'); if(i) i.focus(); }, 80);
+}
+function tryParentPin(){
+  var inp = $('pinIn'); if(!inp) return;
+  var msg = $('pinMsg');
+  var v = (inp.value || '').replace(/\D/g, '');
+  if(!v){ if(msg && !msg.textContent) msg.textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+  if(v.length !== 4){ if(msg) msg.textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
+  if(pinOk(v)){
+    var w = pendingWho;
+    pendingWho = null;
+    closeSheet();
+    enterWho(w);
+    toast('🔓 ' + parentName(w) + '로 입장! 모든 게임이 열려 있어요');
+    return;
+  }
+  if(msg) msg.textContent = 'PIN이 맞지 않아요. 다시 해볼까요?';
+  inp.value = '';
+  inp.classList.add('bad');
+  shakeSheet();
+  inp.focus();
 }
 
 /* ============================================================
@@ -510,16 +593,30 @@ function paintAll(){
   renderGroups();
 }
 function chooseWho(w){
+  /* 엄마·아빠는 PIN을 거쳐야만 입장 (아이들이 눌러서 봉인 해제하지 못하게) */
+  if(isParent(w)){ askParentPin(w); return; }
+  enterWho(w);
+}
+function enterWho(w){
+  if(!w) return;
   S.who = w;
   try { localStorage.setItem('lim:gamesWho', w); } catch(e){}
-  S.done = isParent(w);
+  S.done = isParent(w) ? true : StudyKey.isDone(w);
   paintAll();
-  if(isParent(w)){
-    toast('🔓 ' + (w === 'mom' ? '엄마' : '아빠') + '로 입장! 모든 게임이 열려 있어요');
-  }else{
-    refreshKey(true);
-  }
+  if(!isParent(w)) refreshKey(true);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+/* 이름 고르기 화면으로 돌아가기 = 잠그기 */
+function backToPicker(msg){
+  pendingWho = null;
+  S.who = null; S.done = false;
+  try { localStorage.removeItem('lim:gamesWho'); } catch(e){}
+  closeSheet();
+  paintWho(); paintKey();
+  $('pickWho').hidden = false;
+  renderGroups();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if(msg) toast(msg);
 }
 function refreshKey(quiet){
   var kid = kidOf(S.who);
@@ -541,16 +638,11 @@ function refreshKey(quiet){
 document.querySelectorAll('.whogrid button').forEach(function(b){
   b.addEventListener('click', function(){ chooseWho(b.dataset.who); });
 });
-$('changeWho').addEventListener('click', function(){
-  S.who = null; S.done = false;
-  try { localStorage.removeItem('lim:gamesWho'); } catch(e){}
-  paintWho(); paintKey();
-  $('pickWho').hidden = false;
-  renderGroups();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-});
+$('changeWho').addEventListener('click', function(){ backToPicker(); });
+$('lockNow').addEventListener('click', function(){ backToPicker('🔒 잠갔어요. 이름을 다시 골라 주세요'); });
 document.addEventListener('click', function(e){
   if(e.target && e.target.id === 'momOpen'){ pinSheet(); }
+  if(e.target && e.target.id === 'lockNow2'){ backToPicker('🔒 잠갔어요. 이름을 다시 골라 주세요'); }
   if(e.target && e.target.id === 'refreshKey'){ refreshKey(); }
   if(e.target && e.target.id === 'toGames'){ e.preventDefault(); var g = document.querySelector('.group'); if(g) g.scrollIntoView({behavior:'smooth'}); }
 });
@@ -570,12 +662,18 @@ $('ov').addEventListener('click', function(e){ if(e.target === $('ov')) closeShe
 })();
 
 /* 시작 */
-if(S.who && (isParent(S.who) || KID[S.who])){
-  S.done = isParent(S.who) ? true : StudyKey.isDone(S.who);
+if(S.who && KID[S.who]){
+  S.done = StudyKey.isDone(S.who);
+} else if(S.who && isParent(S.who)){
+  /* 저장된 부모 프로필도 다시 PIN을 받는다 (아이 기기에 엄마로 남아 있지 않게) */
+  pendingWho = S.who;
+  S.who = null;
+  S.done = false;
 } else {
   S.who = null;
 }
 paintAll();
+if(pendingWho){ askParentPin(pendingWho); }
 if(S.who && kidOf(S.who) && !S.done) refreshKey(true);
 
 /* 자정이 지나 앱을 다시 열면 열쇠를 새로 확인 (하루 지난 열림이 남지 않게) */
@@ -593,7 +691,7 @@ if(navigator.serviceWorker){ navigator.serviceWorker.register('./sw.js', { scope
 
 /* 테스트/확인용 */
 window.__gh = {
-  state: function(){ return { who:S.who, done:S.done, unlocked:unlocked(), pin:S.pin, errs:window.__errs.slice(0,5) }; },
+  state: function(){ return { who:S.who, done:S.done, unlocked:unlocked(), pin:S.pin, pending:pendingWho, errs:window.__errs.slice(0,5) }; },
   choose: chooseWho,
   key: StudyKey
 };
