@@ -14,7 +14,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v12';
+const CACHE_NAME = 'pickle-offline-games-v13';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -44,6 +44,13 @@ const GAME_FILES = [
   './assets/math-elementary/math-elementary-icon-192.png',
   './assets/math-elementary/math-elementary-icon-512.png',
   './assets/math-elementary/math-elementary-icon-512-maskable.png',
+  './ixl-english.html',
+  './ixl-bank.js',
+  './manifest-ixl.json',
+  './assets/ixl/ixl-icon-180.png',
+  './assets/ixl/ixl-icon-192.png',
+  './assets/ixl/ixl-icon-512.png',
+  './assets/ixl/ixl-icon-512-maskable.png',
   './math-middle.html',
   './manifest-math-middle.json',
   './assets/math-middle/math-middle-icon-180.png',
