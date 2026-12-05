@@ -1107,8 +1107,10 @@ function genLike(){
   var a = ri(3, 7), b = ri(1, a-1), k1 = ri(1, 9), k2 = ri(1, 9);
   var co = (a-b) === 1 ? 'x' : ((a-b) + 'x');
   var ans = co + ' + ' + (k1+k2);
-  var opts = [ans, (a+b) + 'x + ' + (k1+k2), co + ' + ' + (k1-k2), co + ' + ' + k1, co + ' + ' + (k1+k2)*2];
-  return choice(a + 'x + ' + k1 + ' − ' + b + 'x + ' + k2 + ' 는?', ans, opts,
+  var sgn = function(n){ return n < 0 ? ' − ' + Math.abs(n) : ' + ' + n; };
+  var opts = [ans, (a+b) + 'x + ' + (k1+k2), co + sgn(k1-k2), co + ' + ' + k1, co + ' + ' + (k1+k2)*2];
+  var bT = (b === 1 ? 'x' : b + 'x');
+  return choice(a + 'x + ' + k1 + ' − ' + bT + ' + ' + k2 + ' 는?', ans, opts,
     'x가 붙은 항끼리, 수끼리 모아요 → ' + ans, '', '동류항');
 }
 function genLinear(){
@@ -1324,7 +1326,7 @@ function genPolyCalc(){
     var m = ri(2, 5), a = ri(2, 4), b = ri(1, 6);
     var ans = (m*a) + 'x² − ' + (m*b) + 'x';
     return choice(m + 'x(' + a + 'x − ' + b + ') 는?', ans,
-      strPick4(ans, [(m*a) + 'x² + ' + (m*b) + 'x', (m*a) + 'x − ' + (m*b) + 'x', (m*a) + 'x² − ' + b + 'x', (m*a) + 'x² − ' + (m*b), (m+a) + 'x² − ' + (m*b) + 'x']),
+      strPick4(ans, [(m*a) + 'x² + ' + (m*b) + 'x', (m*a) + 'x − ' + (m*b) + 'x', (m*a) + 'x² − ' + (b === 1 ? 'x' : b + 'x'), (m*a) + 'x² − ' + (m*b), (m+a) + 'x² − ' + (m*b) + 'x']),
       '분배법칙: ' + m + 'x × ' + a + 'x = ' + (m*a) + 'x², ' + m + 'x × (−' + b + ') = −' + (m*b) + 'x',
       '', '다항식 곱셈');
   }
@@ -1377,7 +1379,8 @@ function genSystem(){
 function genLinearFunc(){
   var a = pick([2,3,-2,1,4,-1]), b = ri(-4,5), x1 = ri(1,3);
   var y1 = a*x1 + b;
-  var eq = 'y = ' + fmt(a) + 'x ' + (b === 0 ? '' : (b > 0 ? '+ ' + b : '− ' + Math.abs(b)));
+  var aT = (a === 1 ? 'x' : (a === -1 ? '−x' : fmt(a) + 'x'));
+  var eq = 'y = ' + aT + ' ' + (b === 0 ? '' : (b > 0 ? '+ ' + b : '− ' + Math.abs(b)));
   var kind = ri(1, 3);
   var art = graphSVG(null, { w:250, h:250, xmin:-5, xmax:5, ymin:-6, ymax:8,
     points:[{x:0,y:b,label:'(0, '+fmt(b)+')'},{x:x1,y:y1,label:'('+x1+', '+fmt(y1)+')'}] });
@@ -1525,7 +1528,8 @@ function areaModelSVG(p,q){
 function quadExpr(r1, r2){
   /* (x − r1)(x − r2) = x² − (r1+r2)x + r1r2 */
   var S = -(r1 + r2), prod = r1*r2;
-  return 'x²' + (S === 0 ? '' : (S > 0 ? ' + ' + S + 'x' : ' − ' + Math.abs(S) + 'x'))
+  var Coef = function(n){ return Math.abs(n) === 1 ? 'x' : Math.abs(n) + 'x'; };
+  return 'x²' + (S === 0 ? '' : (S > 0 ? ' + ' + Coef(S) : ' − ' + Coef(S)))
     + (prod === 0 ? '' : (prod > 0 ? ' + ' + prod : ' − ' + Math.abs(prod))) + ' = 0';
 }
 function genQuadEq(){
