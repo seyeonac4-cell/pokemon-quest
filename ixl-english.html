@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="IXL English - an all-English adaptive practice app. SmartScore 0-100, instant explanations, read-aloud, two learners: Sophia (Grades 3-5) and Hyungwon (Pre-K to Grade 1). Works offline.">
+<meta name="description" content="IXL English - an all-English adaptive practice app. SmartScore 0-100 with three levels (Starter Pre-K-1, Standard Grades 3-5, Challenge Grades 6-9), instant explanations, read-aloud, and questions that get harder as the score rises. Works offline.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -87,6 +87,22 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .lcard .go{margin-left:auto;flex:0 0 auto;width:34px;height:34px;border-radius:12px;background:#F1F5FE;display:grid;place-items:center;font-weight:900;color:#5A6C8C}
 .medals{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
 .medal{font-size:11px;font-weight:900;color:#8A6300;background:var(--gold2);border:1px solid #F2D98C;padding:2px 7px;border-radius:999px}
+.leveltabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 0}
+.leveltab{background:#fff;border:2px solid #fff;border-radius:16px;padding:9px 3px 8px;text-align:center;
+  box-shadow:0 8px 18px rgba(40,70,130,.08);opacity:.7;transition:.15s}
+.leveltab .le{display:block;font-size:19px;line-height:1.1}
+.leveltab .ln{display:block;font-size:12px;font-weight:900;margin-top:2px;letter-spacing:-.01em}
+.leveltab .lg{display:block;font-size:9.5px;font-weight:800;color:var(--muted);margin-top:1px}
+.leveltab.on{opacity:1;border-color:var(--blue);background:#F3F7FF}
+.leveltab.challenge.on{border-color:#7C3AED;background:#F6F1FF}
+.leveltab.starter.on{border-color:#E4567A;background:#FFF3F7}
+.leveltab:active{transform:scale(.97)}
+.lcard.adv .ava{background:linear-gradient(160deg,#F3EBFF,#DFCBFF)}
+.tierbadge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;letter-spacing:.04em;
+  text-transform:uppercase;padding:4px 10px;border-radius:999px;margin:0 2px 9px}
+.tierbadge.t1{color:#0A7A3B;background:#E4F7EC;border:1px solid #BFEBD0}
+.tierbadge.t2{color:#1250B8;background:#E7EFFF;border:1px solid #C9DBFF}
+.tierbadge.t3{color:#5B21B6;background:#F1E8FF;border:1px solid #D9C2FF}
 .homefoot{margin:20px 4px 0;font-size:12px;color:var(--muted);text-align:center;line-height:1.7}
 .homefoot b{color:var(--ink2)}
 
@@ -236,10 +252,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     <div class="brand">
       <div class="k">Welcome back</div>
       <h1>IXL <em>English</em></h1>
-      <p>Pick a learner. Every answer changes the SmartScore.</p>
+      <p>Pick a level. Every answer changes the SmartScore.</p>
     </div>
+    <div class="leveltabs" id="levelTabsHome"></div>
     <div class="learners" id="learnerList"></div>
-    <p class="homefoot"><b>SmartScore 80</b> = Mastery · <b>90</b> = Challenge Zone · <b>100</b> = Gold Medal<br>
+    <p class="homefoot">Levels rise with your score: <b>0-49</b> warm-up · <b>50-79</b> practice · <b>80-100</b> challenge<br>
+      <b>SmartScore 80</b> = Mastery · <b>90</b> = Challenge Zone · <b>100</b> = Gold Medal<br>
       Works without internet after the first visit.</p>
   </section>
 
@@ -251,6 +269,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       <span class="chip" id="skillsMedals">0 medals</span>
     </div>
     <div class="trackhead" id="trackHead"></div>
+    <div class="leveltabs" id="levelTabsSkills"></div>
     <div id="skillList"></div>
   </section>
 
@@ -321,7 +340,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 
   var STORE = 'ixl:v2:progress';
   var state = { track: null, skill: null, score: 0, qn: 0, start: 0, timer: null,
-                deck: [], pos: 0, cur: null, answered: false, sessionCorrect: 0, keyGiven: false };
+                decks: null, dpos: null, cur: null, answered: false, sessionCorrect: 0,
+                keyGiven: false, lastTier: 0 };
+
+  var TIERS = {
+    1: { name: 'Warm-up', emoji: '\uD83C\uDF31', color: '#0A7A3B' },
+    2: { name: 'Practice', emoji: '\uD83E\uDD8A', color: '#1250B8' },
+    3: { name: 'Challenge', emoji: '\uD83D\uDE80', color: '#5B21B6' }
+  };
+  function tierFor(score) { return score < 50 ? 1 : score < 80 ? 2 : 3; }
 
   var $ = function (id) { return document.getElementById(id); };
   var app = $('app');
@@ -526,6 +553,31 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       220, 164, 'clock');
   }
 
+  function visTri(v) {
+    var b = v.b, h = v.h;
+    var x0 = 40, x1 = 240, yb = 140, yt = 140 - Math.min(92, Math.max(34, h * 14));
+    var inner = '<polygon points="' + x0 + ',' + yb + ' ' + x1 + ',' + yb + ' ' + ((x0 + x1) / 2) + ',' + yt +
+      '" fill="#EEF4FF" stroke="#2F6BFF" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<line x1="' + ((x0 + x1) / 2) + '" y1="' + yt + '" x2="' + ((x0 + x1) / 2) + '" y2="' + yb +
+      '" stroke="#8FB0E6" stroke-width="1.8" stroke-dasharray="5 4"/>' +
+      '<text x="' + ((x0 + x1) / 2) + '" y="' + (yb + 22) + '" font-size="14" font-weight="800" fill="#3C4B67" text-anchor="middle">base = ' + b + ' cm</text>' +
+      '<text x="' + ((x0 + x1) / 2 + 7) + '" y="' + ((yt + yb) / 2 + 5) + '" font-size="14" font-weight="800" fill="#3C4B67">height = ' + h + ' cm</text>';
+    return svgWrap(inner, 280, 176, 'triangle');
+  }
+
+  function visRtri(v) {
+    var a = v.a, b = v.b, c = v.c;
+    var x0 = 46, y0 = 148, W = 190, H = 104;
+    var inner = '<polygon points="' + x0 + ',' + y0 + ' ' + (x0 + W) + ',' + y0 + ' ' + x0 + ',' + (y0 - H) +
+      '" fill="#F1F7FF" stroke="#2F6BFF" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<polyline points="' + x0 + ',' + (y0 - 16) + ' ' + (x0 + 16) + ',' + (y0 - 16) + ' ' + (x0 + 16) + ',' + y0 +
+      '" fill="none" stroke="#8FB0E6" stroke-width="2"/>' +
+      '<text x="' + (x0 + W / 2) + '" y="' + (y0 + 22) + '" font-size="14" font-weight="800" fill="#3C4B67" text-anchor="middle">' + a + ' cm</text>' +
+      '<text x="' + (x0 - 8) + '" y="' + (y0 - H / 2) + '" font-size="14" font-weight="800" fill="#3C4B67" text-anchor="end">' + b + '</text>' +
+      '<text x="' + (x0 + W / 2 + 18) + '" y="' + (y0 - H / 2 - 4) + '" font-size="14" font-weight="800" fill="#3C4B67">' + c + '</text>';
+    return svgWrap(inner, 280, 186, 'right triangle');
+  }
+
   function renderVisual(v) {
     if (!v) return '';
     switch (v.kind) {
@@ -538,6 +590,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       case 'frac2': return '<div class="visual">' + visFrac2(v) + '</div>';
       case 'rect': return '<div class="visual">' + visRect(v) + '</div>';
       case 'clock': return '<div class="visual">' + visClock(v) + '</div>';
+      case 'tri': return '<div class="visual">' + visTri(v) + '</div>';
+      case 'rtri': return '<div class="visual">' + visRtri(v) + '</div>';
       default: return '';
     }
   }
@@ -546,6 +600,22 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   function show(id) {
     ['scHome', 'scSkills', 'scPractice'].forEach(function (s) {
       $(s).classList.toggle('on', s === id);
+    });
+  }
+
+  function levelTabsHtml(active) {
+    return B.tracks.map(function (t) {
+      return '<button class="leveltab ' + esc(t.level || '') + (active === t.id ? ' on' : '') + '" data-lt="' + t.id + '" type="button">' +
+        '<span class="le">' + t.emoji + '</span><span class="ln">' + esc(t.levelName || t.name) + '</span>' +
+        '<span class="lg">' + esc(t.levelShort || t.grade) + '</span></button>';
+    }).join('');
+  }
+
+  function wireLevelTabs(el, active) {
+    if (!el) return;
+    el.innerHTML = levelTabsHtml(active);
+    Array.prototype.forEach.call(el.querySelectorAll('[data-lt]'), function (b) {
+      b.addEventListener('click', function () { openTrack(b.getAttribute('data-lt')); });
     });
   }
 
@@ -559,7 +629,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
         if (r && r.gold) golds++;
         if (r && r.best > 0) tried++;
       });
-      return '<button class="lcard' + (t.id === 'hyungwon' ? ' hw' : '') + '" data-track="' + t.id + '">' +
+      return '<button class="lcard' + (t.id === 'hyungwon' ? ' hw' : (t.id === 'adv' ? ' adv' : '')) + '" data-track="' + t.id + '">' +
         '<span class="ava">' + t.emoji + '</span>' +
         '<span style="min-width:0">' +
         '<span class="nm">' + esc(t.name) + '</span>' +
@@ -570,6 +640,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
         '</span><span class="go">&#8250;</span></button>';
     }).join('');
     $('learnerList').innerHTML = html;
+    wireLevelTabs($('levelTabsHome'), state.track);
     Array.prototype.forEach.call(document.querySelectorAll('[data-track]'), function (b) {
       b.addEventListener('click', function () { openTrack(b.getAttribute('data-track')); });
     });
@@ -604,6 +675,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       });
     });
     $('skillList').innerHTML = html;
+    wireLevelTabs($('levelTabsSkills'), tid);
     Array.prototype.forEach.call(document.querySelectorAll('[data-skill]'), function (b) {
       b.addEventListener('click', function () { startSkill(b.getAttribute('data-skill')); });
     });
@@ -627,8 +699,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     state.sessionCorrect = 0;
     state.answered = false;
     state.keyGiven = false;
-    state.deck = shuffled(sk.items.map(function (_, i) { return i; }));
-    state.pos = 0;
+    buildDeck(sk);
+    state.lastTier = 1;
     state.start = Date.now();
     $('practiceTitle').textContent = sk.name;
     $('practiceGrade').textContent = sk.grade || '';
@@ -665,25 +737,46 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     setZone(s);
   }
 
+  function buildDeck(sk) {
+    var byTier = { 1: [], 2: [], 3: [] };
+    sk.items.forEach(function (it, i) { (byTier[it.tier] || byTier[1]).push(i); });
+    state.decks = { 1: shuffled(byTier[1]), 2: shuffled(byTier[2]), 3: shuffled(byTier[3]) };
+    state.dpos = { 1: 0, 2: 0, 3: 0 };
+  }
+
+  function pickIndex(want) {
+    var order = want === 1 ? [1, 2, 3] : want === 2 ? [2, 1, 3] : [3, 2, 1];
+    for (var k = 0; k < order.length; k++) {
+      var t = order[k], q = state.decks[t];
+      if (!q || !q.length) continue;
+      if (state.dpos[t] >= q.length) {
+        state.decks[t] = shuffled(q);
+        state.dpos[t] = 0;
+      }
+      return state.decks[t][state.dpos[t]++];
+    }
+    return 0;
+  }
+
   function nextQuestion() {
     var sk = SKILLS[state.skill];
-    if (state.pos >= state.deck.length) {
-      state.deck = shuffled(state.deck);
-      state.pos = 0;
-    }
-    var item = sk.items[state.deck[state.pos]];
-    state.pos++;
+    var item = sk.items[pickIndex(tierFor(state.score))];
     state.cur = item;
     state.answered = false;
     $('sheet').classList.remove('on');
-    renderQuestion(item);
+    renderQuestion(item, item.tier || 1);
     $('qScroll').scrollTop = 0;
   }
 
-  function renderQuestion(it) {
+  function tierBadge(t) {
+    var d = TIERS[t] || TIERS[1];
+    return '<div class="tierbadge t' + (t || 1) + '">' + d.emoji + ' Level ' + (t || 1) + ' \u00B7 ' + d.name + '</div>';
+  }
+
+  function renderQuestion(it, tier) {
     var h = '';
     if (it.p) h += '<div class="passage"><button class="pspk" id="btnReadPassage" type="button">&#128264; Read</button>' + md(it.p) + '</div>';
-    h += '<div class="qcard"><div class="prompt">' + md(it.q) + '</div>';
+    h += '<div class="qcard">' + tierBadge(tier) + '<div class="prompt">' + md(it.q) + '</div>';
     if (it.v) h += renderVisual(it.v);
     if (it.d) h += '<div class="disp">' + md(it.d) + '</div>';
     h += '<button class="listen" id="btnListen" type="button">&#128264; Listen</button></div>';
@@ -783,6 +876,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       state.score = Math.max(0, state.score - l);
     }
     updateScoreUI();
+    var nowTier = tierFor(state.score);
+    if (nowTier > state.lastTier) {
+      toast(TIERS[nowTier].emoji + ' Level ' + nowTier + ' \u00B7 ' + TIERS[nowTier].name + ' unlocked!');
+    }
+    state.lastTier = nowTier;
     saveBest();
     if (correct) showGood(it, goldNow); else showBad(it, pick);
     maybeStudyKey();
@@ -802,7 +900,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
     if (state.keyGiven) return;
     if (state.sessionCorrect < 5 && Math.round(state.score) < 80) return;
     state.keyGiven = true;
-    var kid = state.track === 'sophia' ? 'yunjin' : 'hyungwon';
+    var kid = state.track === 'hyungwon' ? 'hyungwon' : 'yunjin';
     try {
       if (window.StudyKey && window.StudyKey.markDone) window.StudyKey.markDone(kid, 'ixl', true);
     } catch (e) {}
@@ -922,7 +1020,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
       state.skill = sid; state.track = SKILLS[sid].track; state.cur = SKILLS[sid].items[idx];
       state.answered = false; renderQuestion(state.cur);
     },
-    answer: answer, speak: speak, md: md, renderVisual: renderVisual
+    answer: answer, speak: speak, md: md, renderVisual: renderVisual,
+    tierFor: tierFor, nextQuestion: nextQuestion, buildDeck: buildDeck, pickIndex: pickIndex
   };
 })();
 </script>
