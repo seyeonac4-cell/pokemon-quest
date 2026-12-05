@@ -1075,6 +1075,8 @@
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
     }
     labChips(lab);
+    /* 새 문제로 바뀌면 펜 필기도 새 종이처럼 지운다 (모듈의 자동지우기 설정을 따른다) */
+    if (window.PenPad) PenPad.onNewQuestion();
   }
   function wrong(q) {
     var fb = $('#fb-' + q.id); if (!fb) return;
@@ -1108,6 +1110,8 @@
     $$('.lab').forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-lab') === String(lab)); });
     /* 실험실을 바꾸면 그 실험실 처음부터 보이게 */
     try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+    /* 실험실이 바뀌면 다른 도형이라 지난 필기는 남기지 않는다 */
+    if (window.PenPad) PenPad.onNewQuestion();
   }
   function initTabs() {
     $$('#tabs button').forEach(function (b) {

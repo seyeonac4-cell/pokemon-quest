@@ -74,10 +74,17 @@ a{color:inherit}
 .top .key{margin-left:auto; font-size:11.5px; font-weight:900; color:#7A5600; background:#FFF4D6; border:1px solid #F3DFA8; padding:6px 9px; border-radius:11px; white-space:nowrap}
 
 /* ---------- 탭 ---------- */
-.tabs{
-  position:sticky; top:0; z-index:30; display:flex; gap:6px; overflow-x:auto; padding:7px 2px 9px;
-  scrollbar-width:none; backdrop-filter:blur(8px);
+.tabbar{
+  position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:6px; padding:7px 0 9px;
+  backdrop-filter:blur(8px);
   background:linear-gradient(180deg,rgba(251,251,254,.96),rgba(251,251,254,.86) 70%,rgba(251,251,254,0));
+}
+.tabs{
+  flex:1 1 auto; min-width:0; display:flex; gap:6px; overflow-x:auto; padding:0 2px;
+  scrollbar-width:none;
+  /* 오른쪽 끝은 '더 넘길 수 있어요' 느낌으로 부드럽게 사라지게 */
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 14px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 14px),rgba(0,0,0,0) 100%);
 }
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{
@@ -89,6 +96,8 @@ a{color:inherit}
 .tabs button .dot{width:6px;height:6px;border-radius:50%;background:#CBD2E8}
 .tabs button.on{color:#fff; background:linear-gradient(160deg,#41528F,#232C56); box-shadow:0 8px 18px rgba(30,40,90,.24)}
 .tabs button.on .dot{background:#8CFFC9}
+/* ✏️ 펜 필기 버튼 — 탭 바 오른쪽에 붙박이(탭을 가리지 않게 자리를 따로 차지) */
+.penslot{flex:0 0 auto; display:flex; align-items:center; padding:0 2px 0 2px}
 
 /* ---------- 실험실 공통 ---------- */
 .lab{display:none; animation:fade .22s ease}
@@ -210,14 +219,17 @@ a{color:inherit}
     <div class="key" id="keyBadge">🔑 0 / 5</div>
   </div>
 
-  <nav class="tabs" id="tabs">
-    <button class="on" data-tab="1"><span class="n">①</span>내각 <span class="dot"></span></button>
-    <button data-tab="2"><span class="n">②</span>이등변·합동 <span class="dot"></span></button>
-    <button data-tab="3"><span class="n">③</span>외심·내심 <span class="dot"></span></button>
-    <button data-tab="4"><span class="n">④</span>피타고라스 <span class="dot"></span></button>
-    <button data-tab="5"><span class="n">⑤</span>원의 성질 <span class="dot"></span></button>
-    <button data-tab="6"><span class="n">⑥</span>입체도형 <span class="dot"></span></button>
-  </nav>
+  <div class="tabbar" id="tabbar">
+    <nav class="tabs" id="tabs">
+      <button class="on" data-tab="1"><span class="n">①</span>내각 <span class="dot"></span></button>
+      <button data-tab="2"><span class="n">②</span>이등변·합동 <span class="dot"></span></button>
+      <button data-tab="3"><span class="n">③</span>외심·내심 <span class="dot"></span></button>
+      <button data-tab="4"><span class="n">④</span>피타고라스 <span class="dot"></span></button>
+      <button data-tab="5"><span class="n">⑤</span>원의 성질 <span class="dot"></span></button>
+      <button data-tab="6"><span class="n">⑥</span>입체도형 <span class="dot"></span></button>
+    </nav>
+    <div class="penslot" id="penMount"></div>
+  </div>
 
   <main id="main">
     <!-- ① 내각 -->
@@ -583,5 +595,27 @@ a{color:inherit}
 
 <script src="./geometry-figs.js"></script>
 <script src="./geometry-lab.js"></script>
+<script src="./pen-pad.js"></script>
+<script>
+/* ✏️ 펜 필기 — 도형·문제 위에 S펜·애플펜슬·손가락으로 바로 긋기 */
+(function () {
+  var CSS = [
+    /* 펜으로 쓰는 동안에는 맨 아래 진행 막대가 공구줄에 가리지 않게 자리 비우기 */
+    'body.pp-draw-on{padding-bottom:calc(86px + var(--sb))}',
+    /* 도형 위에 직접 그리는 앱이라 오른쪽 연습장은 쓰지 않는다(태블릿에서 화면을 가림) */
+    '#ppBar [data-act="split"]{display:none!important}'
+  ].join('\n');
+  function boot() {
+    if (!window.PenPad) return;
+    PenPad.init({ container: '#main', mount: '#penMount' });
+    var st = document.createElement('style');
+    st.id = 'geomPenCss';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 </body>
 </html>
