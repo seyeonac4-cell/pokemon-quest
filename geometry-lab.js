@@ -570,7 +570,7 @@
     S4.a = clamp(a, 3, 12); S4.b = clamp(b, 3, 12);
     $('#s4ar').value = S4.a; $('#s4br').value = S4.b;
     S4.fill = 0; s4Draw();
-    if (S4.mode === 'pyth') $('#s4cap').textContent = 'a² + b² = c² → ' + (S4.a * S4.a) + ' + ' + (S4.b * S4.b) + ' = ' + (S4.a * S4.a + S4.b * S4.b) + ', c = ' + fmt(Math.hypot(S4.a, S4.b), 2) + 'cm';
+    if (S4.mode === 'pyth') $('#s4cap').textContent = 'a² + b² = c² → ' + (S4.a * S4.a) + ' + ' + (S4.b * S4.b) + ' = ' + (S4.a * S4.a + S4.b * S4.b) + ', c = ' + (+(Math.hypot(S4.a, S4.b).toFixed(2))) + 'cm';
   }
   function s4Init() {
     s4Draw();
@@ -581,7 +581,7 @@
         var v = b.getAttribute('data-tri').split(',');
         S4.mode = 'pyth';
         s4Set(+v[0], +v[1]);
-        $('#s4cap').textContent = v[0] + ' : ' + v[1] + ' : ' + fmt(Math.hypot(+v[0], +v[1]), 2) + ' — 피타고라스 세 쌍이에요!';
+        $('#s4cap').textContent = v[0] + ' : ' + v[1] + ' : ' + (+(Math.hypot(+v[0], +v[1]).toFixed(2))) + ' — 피타고라스 세 쌍이에요!';
       });
     });
     $('#s4fill').addEventListener('click', s4FillRun);
@@ -786,7 +786,7 @@
   }
   function drawModel(g, model, W, H, t, extraPts) {
     var all = modelPts(model).concat(extraPts || []);
-    var cam = camMaker(all, W, H, 34, 34, t === undefined ? 1 : t);
+    var cam = camMaker(all, W, H, 26, 26, t === undefined ? 1 : t);
     var B = cam.B;
     var avg = function (f) { var s = 0; f.p.forEach(function (p) { s += p[0] * B.d.x + p[1] * B.d.y + p[2] * B.d.z; }); return s / f.p.length; };
     var all2 = model.faces.concat(model.caps.map(function (c) { return { p: c.p, fill: c.fill, op: c.op, stroke: c.stroke, w: c.w, cap: true }; }));
@@ -939,6 +939,8 @@
     });
     $('#s6t').addEventListener('input', function () {
       S6.t = +this.value / 100; s6Draw();
+      $('#s6cap').textContent = S6.t < 0.03 ? '전개도 상태예요. [▶ 접어 보기]를 눌러 보세요.'
+        : (S6.t > 0.97 ? '입체 완성! 면이 맞닿았어요.' : '접는 중… 슬라이더를 끝까지 밀어 보세요.');
     });
     $('#s6go').addEventListener('click', s6Go);
     $('#s6pour').addEventListener('click', s6PourRun);
