@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141A38">
+<meta name="robots" content="noindex, nofollow">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="description" content="📐 도형 원리 연구소 — 윤진이 도형 공식을 외우지 않고 손으로 움직이고 자르고 보조선을 그으며 원리를 깨우치는 인터랙티브 기하 학습 앱. 내각 180°·이등변삼각형·합동·외심·내심·피타고라스·원주각·접선·전개도 접기 6개 실험실과 36문항, 오프라인 지원.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="도형 원리 연구소">
+<meta name="application-name" content="도형 원리 연구소">
+<title>📐 도형 원리 연구소 — 손으로 깨우는 기하</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/geometry/geometry-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./assets/geometry/geometry-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/geometry/geometry-icon-180.png">
+<link rel="manifest" href="./manifest-geometry.json">
+<script src="./study-key.js"></script>
+<script>
+window.__errs = [];
+addEventListener('error', function(e){ try{ __errs.push(String(e.message || (e.error && e.error.message) || e.type) + ' @' + (e.filename||'') + ':' + (e.lineno||'')); }catch(_){} });
+addEventListener('unhandledrejection', function(e){ try{ __errs.push('rejection: ' + String(e.reason && e.reason.message || e.reason)); }catch(_){} });
+</script>
+<style>
+/* ============================================================
+   📐 도형 원리 연구소 (geometry-lab.html)
+   · 6개 실험실: 내각 / 이등변·합동 / 외심·내심 / 피타고라스·닮음 / 원 / 입체도형
+   · 모든 도형은 JS가 수치에서 계산해 그린다 (좌표·각도·넓이 손으로 안 찍음)
+   · 오프라인: 외부 CDN 없음, sw.js 프리캐시
+   ============================================================ */
+:root{
+  --ink:#18203C; --ink2:#3B4569; --ink3:#5E6788; --muted:#8A92AE;
+  --line:#E4E7F4; --paper:#FFFFFF;
+  --l1:#3D6BFF; --l1s:#E9EFFF;
+  --l2:#E0477F; --l2s:#FFEDF4;
+  --l3:#0E9E71; --l3s:#E3FAF1;
+  --l4:#E4820A; --l4s:#FFF3E0;
+  --l5:#7448E0; --l5s:#F1EAFF;
+  --l6:#0F86C4; --l6s:#E4F5FF;
+  --good:#0E9E71; --bad:#E03E3E;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  --r:20px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); line-height:1.5; word-break:keep-all;
+  font-family:-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+  background:
+    radial-gradient(560px 380px at 4% -6%, #E7ECFF 0%, rgba(231,236,255,0) 62%),
+    radial-gradient(520px 360px at 104% 0%, #FFE9F3 0%, rgba(255,233,243,0) 60%),
+    linear-gradient(180deg,#FBFBFE 0%,#F2F4FC 52%,#EEF7F6 100%);
+  background-attachment:fixed;
+  padding:calc(10px + var(--st)) 12px calc(40px + var(--sb));
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:contain;
+}
+button{font-family:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; touch-action:manipulation}
+a{color:inherit}
+.wrap{max-width:600px; margin:0 auto}
+
+/* ---------- 머리 ---------- */
+.top{display:flex; align-items:center; gap:10px; padding:4px 2px 10px}
+.top .logo{
+  width:42px;height:42px;border-radius:13px;flex:0 0 auto;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(150deg,#5B7BFF,#7B4DE8 70%,#B44DE8);
+  box-shadow:0 8px 18px rgba(80,70,220,.28), 0 0 0 3px #fff inset;
+}
+.top .tt{font-size:19px; font-weight:900; letter-spacing:-.03em; line-height:1.15}
+.top .ss{font-size:12px; font-weight:700; color:var(--ink3); margin-top:1px}
+.top .key{margin-left:auto; font-size:11.5px; font-weight:900; color:#7A5600; background:#FFF4D6; border:1px solid #F3DFA8; padding:6px 9px; border-radius:11px; white-space:nowrap}
+
+/* ---------- 탭 ---------- */
+.tabs{
+  position:sticky; top:0; z-index:30; display:flex; gap:6px; overflow-x:auto; padding:7px 2px 9px;
+  scrollbar-width:none; backdrop-filter:blur(8px);
+  background:linear-gradient(180deg,rgba(251,251,254,.96),rgba(251,251,254,.86) 70%,rgba(251,251,254,0));
+}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{
+  flex:0 0 auto; display:flex; align-items:center; gap:6px; padding:9px 13px; border-radius:14px;
+  font-size:13px; font-weight:800; color:var(--ink3); background:#fff; box-shadow:0 2px 8px rgba(30,40,90,.07), 0 0 0 1px var(--line) inset;
+  white-space:nowrap; transition:.16s;
+}
+.tabs button .n{font-size:14px}
+.tabs button .dot{width:6px;height:6px;border-radius:50%;background:#CBD2E8}
+.tabs button.on{color:#fff; background:linear-gradient(160deg,#41528F,#232C56); box-shadow:0 8px 18px rgba(30,40,90,.24)}
+.tabs button.on .dot{background:#8CFFC9}
+
+/* ---------- 실험실 공통 ---------- */
+.lab{display:none; animation:fade .22s ease}
+.lab.on{display:block}
+@keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.labhead{padding:2px 4px 10px}
+.labhead .n{
+  display:inline-grid; place-items:center; width:26px;height:26px;border-radius:9px; font-size:14px; font-weight:900;
+  color:#fff; margin-right:7px; vertical-align:2px;
+}
+.labhead h2{display:inline; font-size:19.5px; font-weight:900; letter-spacing:-.03em}
+.labhead p{margin:5px 0 0; font-size:13px; font-weight:700; color:var(--ink3); line-height:1.45}
+.card{background:var(--paper); border-radius:var(--r); box-shadow:0 10px 26px rgba(30,40,90,.08), 0 0 0 1px rgba(228,231,244,.9) inset; padding:12px}
+.board{display:block; width:100%; max-width:460px; height:auto; margin:0 auto; border-radius:16px; touch-action:none; overflow:visible}
+.stage{position:relative}
+.row{display:flex; gap:7px; flex-wrap:wrap; margin-top:10px}
+.btn{
+  display:inline-flex; align-items:center; gap:5px; padding:10px 13px; border-radius:13px; font-size:13px; font-weight:900;
+  background:#F2F4FB; color:var(--ink2); box-shadow:0 0 0 1px #E1E5F2 inset; transition:.15s;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{color:#fff; background:linear-gradient(160deg,#4B63E8,#3A46B8); box-shadow:0 4px 0 #2C3488}
+.btn.small{padding:8px 11px; font-size:12.5px}
+.btn.ghost{background:#fff}
+.btn.on{color:#fff; background:linear-gradient(160deg,#2E3D6E,#1D2545); box-shadow:0 4px 0 #131833}
+.cap{margin:9px 2px 0; font-size:12.5px; font-weight:800; color:var(--ink3); line-height:1.5; min-height:19px}
+.cap b{color:var(--ink)}
+.badgebox{
+  margin-top:9px; display:flex; gap:8px; flex-wrap:wrap;
+}
+.pill{
+  font-size:12.5px; font-weight:900; padding:7px 11px; border-radius:11px; background:#F4F6FD; color:var(--ink2);
+  box-shadow:0 0 0 1px #E3E7F5 inset; font-variant-numeric:tabular-nums;
+}
+.pill b{font-size:14px; color:var(--ink)}
+.pill.acc{color:#7A5600; background:#FFF6DC; box-shadow:0 0 0 1px #F1DFA6 inset}
+.pill.ok{color:#065F46; background:#E2FAF0; box-shadow:0 0 0 1px #BDEBD8 inset}
+
+/* ---------- 문제 패널 ---------- */
+.qwrap{margin-top:14px}
+.qhead{display:flex; align-items:center; gap:8px; padding:0 4px 8px}
+.qhead h3{font-size:15px; font-weight:900; margin:0; letter-spacing:-.02em}
+.qhead .sub{font-size:11.5px; font-weight:800; color:var(--muted); margin-left:auto}
+.chips{display:flex; gap:6px; flex-wrap:wrap; padding:0 2px 10px}
+.chips button{
+  width:36px;height:36px;border-radius:12px; font-size:13px; font-weight:900; color:var(--ink3);
+  background:#fff; box-shadow:0 2px 6px rgba(30,40,90,.06), 0 0 0 1px var(--line) inset;
+}
+.chips button.cur{color:#fff; background:linear-gradient(160deg,#42528E,#252E58); box-shadow:0 6px 14px rgba(30,40,90,.22)}
+.chips button.done{background:#E4FBF1; color:#07724F; box-shadow:0 0 0 1.5px #B9EBD6 inset}
+.chips button.cur.done{background:linear-gradient(160deg,#0E9E71,#0A7A57); color:#fff}
+.qcard{position:relative; overflow:hidden}
+.qcard .qt{font-size:15px; font-weight:800; line-height:1.55; letter-spacing:-.01em; margin:0 0 4px}
+.qcard .qfig{display:block; width:100%; max-width:300px; margin:6px auto 0; height:auto; touch-action:none}
+.qcard .figwrap{position:relative; display:flex; justify-content:center}
+.hintCap{
+  margin:8px 2px 0; font-size:12.5px; font-weight:800; color:#6B4B00; background:#FFF8E3; border:1px dashed #F0D79B;
+  border-radius:12px; padding:9px 11px; line-height:1.5;
+}
+.qrow{display:flex; gap:7px; align-items:center; margin-top:11px; flex-wrap:wrap}
+.ansbox{
+  display:flex; align-items:center; gap:5px; background:#F6F7FD; border-radius:13px; padding:8px 10px;
+  box-shadow:0 0 0 1.5px #E1E5F2 inset;
+}
+.ansbox input{
+  width:92px; border:0; background:none; outline:none; font-family:inherit; font-size:19px; font-weight:900;
+  color:var(--ink); text-align:right; font-variant-numeric:tabular-nums;
+}
+.ansbox .unit{font-size:14px; font-weight:900; color:var(--ink2)}
+.ansbox.bad{box-shadow:0 0 0 2px #F3B3B3 inset; background:#FFF2F2}
+.ansbox.good{box-shadow:0 0 0 2px #9FE3C8 inset; background:#F0FFF9}
+.choices{display:grid; gap:7px; margin-top:9px}
+.choices button{
+  text-align:left; padding:11px 12px; border-radius:13px; font-size:13.5px; font-weight:800; color:var(--ink2);
+  background:#F7F8FD; box-shadow:0 0 0 1px #E4E8F6 inset;
+}
+.choices button.good{background:#E7FBF2; box-shadow:0 0 0 2px #9FE3C8 inset; color:#07654A}
+.choices button.bad{background:#FFF2F2; box-shadow:0 0 0 2px #F3B3B3 inset; color:#9C2B2B}
+.fb{margin-top:9px; font-size:13px; font-weight:900; line-height:1.5}
+.fb.good{color:#07724F}
+.fb.bad{color:#B33A3A}
+.solvedNote{font-size:12px; font-weight:900; color:#0E9E71; background:#E7FBF2; border-radius:10px; padding:6px 9px}
+
+/* ---------- 진행 ---------- */
+.progress{
+  margin:18px 0 0; display:flex; align-items:center; gap:10px; font-size:12.5px; font-weight:900; color:var(--ink3);
+  background:#fff; border-radius:16px; padding:11px 13px; box-shadow:0 8px 20px rgba(30,40,90,.06), 0 0 0 1px var(--line) inset;
+}
+.progress .bar{flex:1; height:9px; border-radius:99px; background:#EDF0FA; overflow:hidden}
+.progress .bar i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#3D6BFF,#7448E0 55%,#E0477F); transition:width .3s}
+.help{margin:14px 2px 0; font-size:11.5px; font-weight:700; color:var(--muted); line-height:1.6; text-align:center}
+
+/* svg 공통 */
+.gb{fill:#FBFCFF; stroke:none}
+.axis{stroke:#C9D1E8; stroke-width:1.2}
+.dash{stroke:#7D6BFF; stroke-width:2; stroke-dasharray:6 5; fill:none; stroke-linecap:round}
+.hintline{stroke:#E04A8C; stroke-width:2.4; stroke-dasharray:7 5; fill:none; stroke-linecap:round; animation:hintIn .35s ease}
+@keyframes hintIn{from{opacity:0} to{opacity:1}}
+.shape{stroke-width:2.6; stroke-linejoin:round; fill:none}
+.lbl{font-size:11.5px; font-weight:900; fill:#2B3355; font-family:inherit}
+.lbl.sm{font-size:10.5px}
+.lbl.q{font-size:15px; fill:#C2410C}
+.lbl.w{fill:#fff}
+.pt{fill:#fff; stroke:#2B3355; stroke-width:2.4}
+.handle{fill:#fff; stroke:#3D6BFF; stroke-width:3; cursor:grab}
+.handle:active{cursor:grabbing}
+.center-dot{fill:#E0477F; stroke:#fff; stroke-width:2.2}
+.hit{fill:transparent; cursor:grab}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">📐</div>
+    <div>
+      <div class="tt">도형 원리 연구소</div>
+      <div class="ss">손으로 움직이며 원리를 깨우는 6개 실험실</div>
+    </div>
+    <div class="key" id="keyBadge">🔑 0 / 5</div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="on" data-tab="1"><span class="n">①</span>내각 <span class="dot"></span></button>
+    <button data-tab="2"><span class="n">②</span>이등변·합동 <span class="dot"></span></button>
+    <button data-tab="3"><span class="n">③</span>외심·내심 <span class="dot"></span></button>
+    <button data-tab="4"><span class="n">④</span>피타고라스 <span class="dot"></span></button>
+    <button data-tab="5"><span class="n">⑤</span>원의 성질 <span class="dot"></span></button>
+    <button data-tab="6"><span class="n">⑥</span>입체도형 <span class="dot"></span></button>
+  </nav>
+
+  <main id="main">
+    <!-- ① 내각 -->
+    <section class="lab on" id="lab-1" data-lab="1">
+      <div class="labhead">
+        <span class="n" style="background:linear-gradient(150deg,#5B7BFF,#3D6BFF)">1</span><h2>삼각형 세 각의 합 = 180°</h2>
+        <p>꼭짓점을 손가락으로 끌어 보세요. 모양을 아무리 바꿔도 세 각의 합은 180°에서 움직이지 않아요.</p>
+      </div>
+      <div class="card stage">
+        <svg id="s1" class="board" viewBox="0 0 340 300" aria-label="드래그할 수 있는 삼각형"></svg>
+        <div class="badgebox">
+          <span class="pill">∠A <b id="s1a">60.0°</b></span>
+          <span class="pill">∠B <b id="s1b">60.0°</b></span>
+          <span class="pill">∠C <b id="s1c">60.0°</b></span>
+          <span class="pill acc">합 = <b id="s1sum">180.0°</b></span>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="s1tear">✂️ 세 각 떼어 붙이기</button>
+          <button class="btn" id="s1ext">🔎 외각 보기</button>
+          <button class="btn ghost" id="s1reset">↺ 처음</button>
+        </div>
+        <p class="cap" id="s1cap">꼭짓점 3개를 움직여 보세요.</p>
+      </div>
+      <div class="qwrap" id="q-1"></div>
+    </section>
+
+    <!-- ② 이등변·합동 -->
+    <section class="lab" id="lab-2" data-lab="2">
+      <div class="labhead">
+        <span class="n" style="background:linear-gradient(150deg,#F268A0,#E0477F)">2</span><h2>이등변삼각형 &amp; 합동</h2>
+        <p>꼭짓점을 올리고 내리면 두 밑각이 같이 움직여요. 수선을 내리고 반을 접으면 왜 같은지 보여요.</p>
+      </div>
+      <div class="card stage">
+        <svg id="s2" class="board" viewBox="0 0 340 300" aria-label="이등변삼각형 실험대"></svg>
+        <div class="badgebox">
+          <span class="pill">꼭지각 <b id="s2apex">40.0°</b></span>
+          <span class="pill ok">밑각 <b id="s2b1">70.0°</b></span>
+          <span class="pill ok">밑각 <b id="s2b2">70.0°</b></span>
+        </div>
+        <div class="row">
+          <button class="btn" id="s2alt">📏 수선 내리기</button>
+          <button class="btn primary" id="s2fold">🪞 반 접어 보기</button>
+          <button class="btn ghost" id="s2reset">↺ 처음</button>
+        </div>
+        <p class="cap" id="s2cap">꼭짓점을 위아래로 끌어 보세요. 밑각 두 개는 언제나 똑같아요.</p>
+      </div>
+      <div class="card stage" style="margin-top:12px">
+        <div class="row" style="margin:0 0 4px">
+          <button class="btn on" data-cong="SSS">SSS 세 변</button>
+          <button class="btn" data-cong="SAS">SAS 두 변+끼인각</button>
+          <button class="btn" data-cong="ASA">ASA 한 변+양 끝각</button>
+        </div>
+        <svg id="s2c" class="board" viewBox="0 0 340 240" aria-label="합동 조건 실험대"></svg>
+        <div class="row">
+          <button class="btn primary" id="s2slide">🔁 겹쳐 보기</button>
+        </div>
+        <p class="cap" id="s2ccap"></p>
+      </div>
+      <div class="qwrap" id="q-2"></div>
+    </section>
+
+    <!-- ③ 외심·내심 -->
+    <section class="lab" id="lab-3" data-lab="3">
+      <div class="labhead">
+        <span class="n" style="background:linear-gradient(150deg,#2BC795,#0E9E71)">3</span><h2>외심 · 내심</h2>
+        <p>삼각형을 예각·직각·둔각으로 바꿔 보세요. 외심(외접원 중심)이 안·밖으로 움직여요.</p>
+      </div>
+      <div class="card stage">
+        <svg id="s3" class="board" viewBox="0 0 340 300" aria-label="외심 내심 실험대"></svg>
+        <div class="badgebox">
+          <span class="pill" id="s3type">예각삼각형</span>
+          <span class="pill ok" id="s3circ">외접원 r = 0</span>
+          <span class="pill" id="s3in" hidden>내접원 r = 0</span>
+        </div>
+        <div class="row">
+          <button class="btn on" id="s3cbtn">🔵 외심(외접원)</button>
+          <button class="btn" id="s3ibtn">🟠 내심(내접원)</button>
+          <button class="btn ghost" id="s3ac">예각</button>
+          <button class="btn ghost" id="s3rt">직각</button>
+          <button class="btn ghost" id="s3ob">둔각</button>
+        </div>
+        <p class="cap" id="s3cap">꼭짓점을 끌거나 위 버튼으로 모양을 바꿔 보세요.</p>
+      </div>
+      <div class="qwrap" id="q-3"></div>
+    </section>
+
+    <!-- ④ 피타고라스·닮음 -->
+    <section class="lab" id="lab-4" data-lab="4">
+      <div class="labhead">
+        <span class="n" style="background:linear-gradient(150deg,#FFA23A,#E4820A)">4</span><h2>피타고라스 &amp; 닮음</h2>
+        <p>직각을 낀 두 변의 정사각형 넓이를 더하면 빗변 정사각형 넓이와 정확히 같아요.</p>
+      </div>
+      <div class="card stage">
+        <svg id="s4" class="board" viewBox="0 0 360 360" aria-label="피타고라스 실험대"></svg>
+        <div class="badgebox">
+          <span class="pill">a <b id="s4a">3</b></span>
+          <span class="pill">b <b id="s4b">4</b></span>
+          <span class="pill acc">a²+b² = <b id="s4l">9 + 16 = 25</b></span>
+          <span class="pill ok">c² = <b id="s4c">25</b></span>
+        </div>
+        <div class="row">
+          <label class="pill" style="display:flex;align-items:center;gap:7px">a <input id="s4ar" type="range" min="3" max="12" step="1" value="3" style="width:96px"></label>
+          <label class="pill" style="display:flex;align-items:center;gap:7px">b <input id="s4br" type="range" min="3" max="12" step="1" value="4" style="width:96px"></label>
+        </div>
+        <div class="row">
+          <button class="btn small ghost" data-tri="3,4">3 : 4 : 5</button>
+          <button class="btn small ghost" data-tri="6,8">6 : 8 : 10</button>
+          <button class="btn small ghost" data-tri="5,12">5 : 12 : 13</button>
+          <button class="btn small ghost" data-tri="9,12">9 : 12 : 15</button>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="s4fill">💧 넓이 채워 보기</button>
+          <button class="btn" id="s4sim">🔍 닮음 보기</button>
+        </div>
+        <div class="row" id="s4kwrap" hidden>
+          <label class="pill" style="display:flex;align-items:center;gap:8px">닮음비 1 : <b id="s4kv">2.0</b>
+            <input id="s4k" type="range" min="12" max="30" step="1" value="20" style="width:110px"></label>
+        </div>
+        <p class="cap" id="s4cap">a·b 슬라이더를 움직여 보세요. c는 저절로 따라와요.</p>
+      </div>
+      <div class="qwrap" id="q-4"></div>
+    </section>
+
+    <!-- ⑤ 원 -->
+    <section class="lab" id="lab-5" data-lab="5">
+      <div class="labhead">
+        <span class="n" style="background:linear-gradient(150deg,#9B6BFF,#7448E0)">5</span><h2>원주각 &amp; 접선</h2>
+        <p>원 위의 점 P를 360° 돌려 보세요. 원주각은 중심각의 딱 절반이에요.</p>
+      </div>
+      <div class="card stage">
+        <svg id="s5" class="board" viewBox="0 0 340 320" aria-label="원주각 접선 실험대"></svg>
+        <div class="badgebox">
+          <span class="pill">중심각 <b id="s5c">100.0°</b></span>
+          <span class="pill acc">원주각 <b id="s5i">50.0°</b></span>
+          <span class="pill ok" id="s5rel">원주각 = 중심각 ÷ 2</span>
+        </div>
+        <div class="row">
+          <label class="pill" style="display:flex;align-items:center;gap:7px">중심각 <input id="s5r" type="range" min="30" max="170" step="5" value="100" style="width:104px"></label>
+          <button class="btn" id="s5pmove">🙌 P를 큰 호로</button>
+        </div>
+        <div class="row">
+          <button class="btn on" id="s5m1">⊙ 원주각</button>
+          <button class="btn" id="s5m2">📏 접선</button>
+          <label class="pill" id="s5dwrap" hidden style="display:flex;align-items:center;gap:7px">OP <input id="s5d" type="range" min="130" max="190" step="5" value="160" style="width:96px"></label>
+        </div>
+        <p class="cap" id="s5cap">원 위의 보라색 점 P를 끌어 보세요.</p>
+      </div>
+      <div class="qwrap" id="q-5"></div>
+    </section>
+
+    <!-- ⑥ 입체 -->
+    <section class="lab" id="lab-6" data-lab="6">
+      <div class="labhead">
+        <span class="n" style="background:linear-gradient(150deg,#35B4EA,#0F86C4)">6</span><h2>입체도형 — 전개도 접기</h2>
+        <p>슬라이더를 0에서 1로 밀면 종이 전개도가 진짜로 접혀서 입체가 돼요.</p>
+      </div>
+      <div class="card stage">
+        <svg id="s6" class="board" viewBox="0 0 360 320" aria-label="전개도 접기 실험대"></svg>
+        <div class="badgebox">
+          <span class="pill" id="s6p1">가로 3</span>
+          <span class="pill" id="s6p2">세로 4</span>
+          <span class="pill" id="s6p3">높이 5</span>
+          <span class="pill acc" id="s6vol">부피 = 60</span>
+          <span class="pill ok" id="s6area">겉넓이 = 94</span>
+        </div>
+        <div class="row">
+          <button class="btn on" data-solid="cuboid">📦 직육면체</button>
+          <button class="btn" data-solid="cylinder">🥫 원기둥</button>
+          <button class="btn" data-solid="cone">🍦 원뿔</button>
+        </div>
+        <div class="row">
+          <label class="pill" style="display:flex;align-items:center;gap:7px;flex:1;min-width:180px">접기 <input id="s6t" type="range" min="0" max="100" step="1" value="0" style="flex:1"></label>
+          <button class="btn primary" id="s6go">▶ 접어 보기</button>
+        </div>
+        <div class="row" id="s6dims"></div>
+        <p class="cap" id="s6cap">전개도 상태예요. [▶ 접어 보기]를 눌러 보세요.</p>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="qt" style="font-size:14px;margin:0 0 6px">🍦 왜 뿔의 부피는 기둥의 <b>1/3</b>일까?</div>
+        <svg id="s6v" class="board" viewBox="0 0 320 170" aria-label="뿔 3개가 기둥 1개"></svg>
+        <div class="row"><button class="btn primary" id="s6pour">🫗 뿔로 물 3번 붓기</button></div>
+        <p class="cap" id="s6vcap">같은 밑면·같은 높이의 뿔로 물을 부으면 기둥이 딱 3번에 가득 차요.</p>
+      </div>
+      <div class="qwrap" id="q-6"></div>
+    </section>
+  </main>
+
+  <div class="progress">
+    <span>진도</span>
+    <span class="bar"><i id="pbar"></i></span>
+    <span id="ptext">0 / 36</span>
+  </div>
+  <p class="help">문제 5개를 맞히면 <b>오늘의 놀이 열쇠</b>가 열려요 🔑<br>모든 계산은 화면에서 직접 계산하고, 문제의 정답도 도형에서 다시 검산했어요.</p>
+</div>
+
+<script src="./pwa-install.js"></script>
+
+<!-- ============================================================
+     문제 데이터 (36문항) — 정답은 도형 수치에서 다시 계산해 검산한다.
+     · ans: 정답 수치 (tol 이내면 정답) · choices 가 있으면 ans 는 보기 번호
+     · fig: 도형 사양 (geometry-figs.js 가 그린다) · hint.k: 보조선 종류
+     ============================================================ -->
+<script id="geo-q" type="application/json">
+[
+ {"id":"1-1","lab":1,"no":1,"q":"삼각형의 두 각이 65°와 48°예요. 남은 한 각은 몇 도일까요?","unit":"°","ans":67,"tol":0.01,
+  "fig":{"t":"triAB","b":65,"c":48,"ask":"apex"},
+  "hint":{"k":"sum","cap":"꼭짓점을 지나 밑변과 평행한 점선을 그어 보세요. 엇각 두 개가 삼각형의 두 밑각과 같아서, 세 각이 한 직선 위에 모여 180°가 돼요."},
+  "sol":"180° − 65° − 48° = 67°"},
+ {"id":"1-2","lab":1,"no":2,"q":"삼각형의 두 각이 90°와 35°예요. 남은 한 각은 몇 도일까요?","unit":"°","ans":55,"tol":0.01,
+  "fig":{"t":"triAB","b":90,"c":35,"ask":"apex"},
+  "hint":{"k":"sum","cap":"직각이 있어도 규칙은 같아요. 180°에서 아는 두 각을 빼면 남은 각이 나와요."},
+  "sol":"180° − 90° − 35° = 55°"},
+ {"id":"1-3","lab":1,"no":3,"q":"삼각형의 한 외각이 125°이고, 이웃하지 않은 한 내각이 48°예요. 나머지 내각은 몇 도일까요?","unit":"°","ans":77,"tol":0.01,
+  "fig":{"t":"triExt","a":48,"ext":125},
+  "hint":{"k":"ext","cap":"한 변을 점선으로 길게 늘여 보세요. 외각(125°)은 이웃하지 않은 두 내각(48°와 ?)의 합이에요."},
+  "sol":"외각 = 이웃하지 않은 두 내각의 합 → 125° − 48° = 77°"},
+ {"id":"1-4","lab":1,"no":4,"q":"두 평행선을 직선이 가로질러요. 표시한 각이 68°일 때, 엇각인 각은 몇 도일까요?","unit":"°","ans":68,"tol":0.01,
+  "fig":{"t":"parallel","given":68,"givenQ":"ll","askQ":"ur"},
+  "hint":{"k":"z","cap":"엇각은 점선처럼 Z자 모양으로 마주 보는 각이에요. 평행하면 두 각은 언제나 같아요."},
+  "sol":"평행선의 엇각은 같아요 → 68°"},
+ {"id":"1-5","lab":1,"no":5,"q":"같은 그림에서 68°의 동측내각(같은 쪽 안쪽에 있는 각)은 몇 도일까요?","unit":"°","ans":112,"tol":0.01,
+  "fig":{"t":"parallel","given":68,"givenQ":"ll","askQ":"ul"},
+  "hint":{"k":"z","cap":"동측내각은 점선처럼 ㄷ자로 같은 쪽에 모여 있어요. 두 각을 더하면 180°가 돼요."},
+  "sol":"평행선의 동측내각의 합은 180° → 180° − 68° = 112°"},
+ {"id":"1-6","lab":1,"no":6,"q":"삼각형 세 각의 비가 2 : 3 : 4예요. 가장 큰 각은 몇 도일까요?","unit":"°","ans":80,"tol":0.01,
+  "fig":{"t":"triRatio","ratio":[2,3,4]},
+  "hint":{"k":"ratio","cap":"180°를 2+3+4 = 9칸으로 똑같이 나누면 한 칸은 20°예요. 가장 큰 각은 4칸이에요."},
+  "sol":"180° ÷ (2+3+4) = 20°, 가장 큰 각 = 20° × 4 = 80°"},
+
+ {"id":"2-1","lab":2,"no":1,"q":"이등변삼각형의 꼭지각이 40°예요. 밑각 한 개는 몇 도일까요?","unit":"°","ans":70,"tol":0.01,
+  "fig":{"t":"iso","apex":40,"ask":"base"},
+  "hint":{"k":"alt","cap":"꼭짓점에서 밑변에 수선을 내리면 삼각형이 똑같은 반쪽 두 개로 나뉘어요. 그래서 두 밑각은 언제나 같아요."},
+  "sol":"(180° − 40°) ÷ 2 = 70°"},
+ {"id":"2-2","lab":2,"no":2,"q":"이등변삼각형의 밑각이 55°예요. 꼭지각은 몇 도일까요?","unit":"°","ans":70,"tol":0.01,
+  "fig":{"t":"iso","base":55,"ask":"apex"},
+  "hint":{"k":"alt","cap":"밑각이 두 개니까 55° × 2 = 110°를 먼저 빼 보세요."},
+  "sol":"180° − 55° × 2 = 70°"},
+ {"id":"2-3","lab":2,"no":3,"q":"밑각이 62°인 이등변삼각형의 꼭지각은 몇 도일까요?","unit":"°","ans":56,"tol":0.01,
+  "fig":{"t":"iso","base":62,"ask":"apex"},
+  "hint":{"k":"alt","cap":"두 밑각은 크기가 같아요. 62°를 두 번 빼면 꼭지각이 남아요."},
+  "sol":"180° − 62° × 2 = 56°"},
+ {"id":"2-4","lab":2,"no":4,"q":"두 변의 길이와 그 사이의 끼인각이 같으면 삼각형이 하나로 정해져요. 이 합동 조건의 이름은?","unit":"","ans":1,"tol":0,
+  "choices":["SSS","SAS","ASA","SSA (합동 조건이 아니에요)"],"ansText":"SAS",
+  "fig":{"t":"cong","cond":"SAS"},
+  "hint":{"k":"marks","cap":"S는 Side(변), A는 Angle(각)이에요. 표시된 순서를 읽어 보세요 — 변, 끼인각, 변."},
+  "sol":"변(Side)–끼인각(Angle)–변(Side) → SAS 합동"},
+ {"id":"2-5","lab":2,"no":5,"q":"한 변의 길이와 그 양 끝 두 각이 같을 때의 합동 조건은?","unit":"","ans":2,"tol":0,
+  "choices":["SSS","SAS","ASA","SSA (합동 조건이 아니에요)"],"ansText":"ASA",
+  "fig":{"t":"cong","cond":"ASA"},
+  "hint":{"k":"marks","cap":"변 하나를 사이에 두고 양 끝에 각이 하나씩 붙어 있어요 — 각, 변, 각 순서예요."},
+  "sol":"각(Angle)–변(Side)–각(Angle) → ASA 합동"},
+ {"id":"2-6","lab":2,"no":6,"q":"세 변의 길이가 모두 같을 때의 합동 조건은?","unit":"","ans":0,"tol":0,
+  "choices":["SSS","SAS","ASA","SSA (합동 조건이 아니에요)"],"ansText":"SSS",
+  "fig":{"t":"cong","cond":"SSS"},
+  "hint":{"k":"marks","cap":"세 변에 표시가 모두 붙어 있어요. 각은 하나도 몰라도 모양이 하나로 정해져요."},
+  "sol":"변(Side)–변(Side)–변(Side) → SSS 합동"},
+
+ {"id":"3-1","lab":3,"no":1,"q":"직각삼각형의 외심(외접원의 중심)은 어디에 있을까요?","unit":"","ans":0,"tol":0,
+  "choices":["빗변의 중점","삼각형 안이지만 빗변 위는 아님","삼각형 밖"],"ansText":"빗변의 중점",
+  "fig":{"t":"triKind","kind":"right"},
+  "hint":{"k":"circum","cap":"세 꼭짓점을 모두 지나는 원을 그려 보세요. 직각인 꼭짓점의 맞은편(빗변)이 지름이 돼요."},
+  "sol":"직각삼각형의 외심 = 빗변의 중점 (빗변이 외접원의 지름)"},
+ {"id":"3-2","lab":3,"no":2,"q":"둔각삼각형의 외심은 어디에 있을까요?","unit":"","ans":2,"tol":0,
+  "choices":["삼각형 안","빗변의 중점","삼각형 밖"],"ansText":"삼각형 밖",
+  "fig":{"t":"triKind","kind":"obtuse"},
+  "hint":{"k":"circum","cap":"세 꼭짓점을 지나는 원을 그리면, 외심이 삼각형 밖으로 밀려나요. 둔각이 클수록 더 멀어져요."},
+  "sol":"둔각삼각형의 외심은 삼각형 밖에 있어요"},
+ {"id":"3-3","lab":3,"no":3,"q":"예각삼각형의 외심은 어디에 있을까요?","unit":"","ans":0,"tol":0,
+  "choices":["삼각형 안","삼각형 밖","한 꼭짓점 위"],"ansText":"삼각형 안",
+  "fig":{"t":"triKind","kind":"acute"},
+  "hint":{"k":"circum","cap":"예각삼각형은 외접원이 삼각형을 품어요. 그래서 외심이 안에 있어요."},
+  "sol":"예각삼각형의 외심은 삼각형 안에 있어요"},
+ {"id":"3-4","lab":3,"no":4,"q":"외접원의 반지름이 7cm예요. 외심에서 꼭짓점까지의 거리는 몇 cm일까요?","unit":"cm","ans":7,"tol":0.01,
+  "fig":{"t":"circum","r":7},
+  "hint":{"k":"circum","cap":"외심은 세 꼭짓점에서 똑같이 떨어진 점이에요. 그 거리가 바로 외접원의 반지름이에요."},
+  "sol":"외심 → 꼭짓점 = 외접원의 반지름 = 7cm"},
+ {"id":"3-5","lab":3,"no":5,"q":"내접원의 반지름이 3cm예요. 내심에서 세 변까지의 거리는 몇 cm일까요?","unit":"cm","ans":3,"tol":0.01,
+  "fig":{"t":"incenterR","r":3},
+  "hint":{"k":"bisector","cap":"내심은 세 각의 이등분선이 만나는 점이에요. 세 변에 수직으로 내린 거리가 모두 같고, 그게 내접원의 반지름이에요."},
+  "sol":"내심 → 세 변 = 내접원의 반지름 = 3cm"},
+ {"id":"3-6","lab":3,"no":6,"q":"∠A = 70°인 삼각형에서 내심을 I라고 해요. ∠BIC는 몇 도일까요?","unit":"°","ans":125,"tol":0.01,
+  "fig":{"t":"incenterAngle","A":70},
+  "hint":{"k":"bisector","cap":"∠IBC = ∠B/2, ∠ICB = ∠C/2 예요. 삼각형 IBC의 세 각을 더하면 180°가 되니, ∠BIC = 90° + ∠A/2 가 돼요."},
+  "sol":"∠BIC = 90° + 70°/2 = 90° + 35° = 125°"},
+
+ {"id":"4-1","lab":4,"no":1,"q":"직각을 낀 두 변이 3cm, 4cm예요. 빗변은 몇 cm일까요?","unit":"cm","ans":5,"tol":0.01,
+  "fig":{"t":"rightTri","a":3,"b":4,"ask":"c"},
+  "hint":{"k":"pyth","cap":"빗변에 정사각형을 그려 보세요. 3² + 4² = 9 + 16 = 25, 넓이가 25인 정사각형의 한 변이 빗변이에요."},
+  "sol":"3² + 4² = 9 + 16 = 25 = 5² → 5cm"},
+ {"id":"4-2","lab":4,"no":2,"q":"직각을 낀 두 변이 6cm, 8cm예요. 빗변은 몇 cm일까요?","unit":"cm","ans":10,"tol":0.01,
+  "fig":{"t":"rightTri","a":6,"b":8,"ask":"c"},
+  "hint":{"k":"pyth","cap":"3 : 4 : 5를 2배 한 모양이에요. 6² + 8² = 36 + 64 = 100."},
+  "sol":"6² + 8² = 36 + 64 = 100 = 10² → 10cm"},
+ {"id":"4-3","lab":4,"no":3,"q":"직각을 낀 두 변이 5cm, 12cm예요. 빗변은 몇 cm일까요?","unit":"cm","ans":13,"tol":0.01,
+  "fig":{"t":"rightTri","a":5,"b":12,"ask":"c"},
+  "hint":{"k":"pyth","cap":"5² = 25, 12² = 144. 두 넓이를 더한 정사각형의 한 변을 찾아보세요."},
+  "sol":"5² + 12² = 25 + 144 = 169 = 13² → 13cm"},
+ {"id":"4-4","lab":4,"no":4,"q":"빗변이 17cm, 한 변이 8cm인 직각삼각형이에요. 나머지 한 변은 몇 cm일까요?","unit":"cm","ans":15,"tol":0.01,
+  "fig":{"t":"rightTri","a":8,"c":17,"ask":"b"},
+  "hint":{"k":"pyth","cap":"이번엔 빗변에서 빼요. 17² − 8² = 289 − 64 = 225."},
+  "sol":"17² − 8² = 289 − 64 = 225 = 15² → 15cm"},
+ {"id":"4-5","lab":4,"no":5,"q":"닮음비가 1 : 2인 두 삼각형이 있어요. 작은 삼각형의 넓이가 20cm²일 때, 큰 삼각형의 넓이는 몇 cm²일까요?","unit":"cm²","ans":80,"tol":0.01,
+  "fig":{"t":"similar","k":2,"area":20},
+  "hint":{"k":"scale","cap":"닮음비가 1 : 2면 가로도 2배, 세로도 2배예요. 넓이는 2 × 2 = 4배가 돼요."},
+  "sol":"넓이는 닮음비의 제곱 → 20cm² × 2² = 80cm²"},
+ {"id":"4-6","lab":4,"no":6,"q":"닮음비가 1 : 3인 두 도형이 있어요. 큰 도형의 넓이는 작은 도형의 몇 배일까요?","unit":"배","ans":9,"tol":0.01,
+  "fig":{"t":"similar","k":3,"ask":"ratio"},
+  "hint":{"k":"scale","cap":"가로 3배, 세로 3배 → 넓이는 3 × 3 = 9배예요."},
+  "sol":"넓이의 비 = 닮음비의 제곱 → 3² = 9배"},
+
+ {"id":"5-1","lab":5,"no":1,"q":"중심각 AOB가 100°예요. 원 위의 점 P에서 본 원주각 APB는 몇 도일까요?","unit":"°","ans":50,"tol":0.01,
+  "fig":{"t":"circleAng","given":100,"ask":"inscribed"},
+  "hint":{"k":"half","cap":"점 P에서 중심 O를 지나는 지름을 점선으로 그어 보세요. 삼각형 두 개가 이등변이어서, 원주각이 중심각의 절반이 돼요."},
+  "sol":"원주각 = 중심각 ÷ 2 → 100° ÷ 2 = 50°"},
+ {"id":"5-2","lab":5,"no":2,"q":"중심각이 140°일 때, 같은 호에 대한 원주각은 몇 도일까요?","unit":"°","ans":70,"tol":0.01,
+  "fig":{"t":"circleAng","given":140,"ask":"inscribed"},
+  "hint":{"k":"half","cap":"중심각 140°의 절반만큼이 원주각이에요."},
+  "sol":"140° ÷ 2 = 70°"},
+ {"id":"5-3","lab":5,"no":3,"q":"원주각이 35°예요. 같은 호에 대한 중심각은 몇 도일까요?","unit":"°","ans":70,"tol":0.01,
+  "fig":{"t":"circleAng","given":35,"ask":"central"},
+  "hint":{"k":"half","cap":"거꾸로 계산해요 — 원주각의 두 배가 중심각이에요."},
+  "sol":"중심각 = 원주각 × 2 → 35° × 2 = 70°"},
+ {"id":"5-4","lab":5,"no":4,"q":"반지름이 6cm인 원 밖의 점 P에서 중심까지 거리가 10cm예요. P에서 원에 그은 접선의 길이는 몇 cm일까요?","unit":"cm","ans":8,"tol":0.01,
+  "fig":{"t":"tangentLen","r":6,"d":10},
+  "hint":{"k":"radius","cap":"접점에 반지름을 그으면 직각이 생겨요. 반지름 6, 빗변 10인 직각삼각형이 보여요."},
+  "sol":"접선² = 10² − 6² = 100 − 36 = 64 = 8² → 8cm"},
+ {"id":"5-5","lab":5,"no":5,"q":"원의 접선과 그 접점에 그은 반지름이 이루는 각은 몇 도일까요?","unit":"°","ans":90,"tol":0.01,
+  "fig":{"t":"tangent90"},
+  "hint":{"k":"radius","cap":"접점에 반지름을 그으면, 접선과 반지름은 서로 수직이에요."},
+  "sol":"접선 ⊥ 반지름 → 90°"},
+ {"id":"5-6","lab":5,"no":6,"q":"지름 AB가 만드는 원주각 APB는 몇 도일까요? (P는 원 위의 점)","unit":"°","ans":90,"tol":0.01,
+  "fig":{"t":"semiCircle"},
+  "hint":{"k":"half","cap":"지름이 만드는 중심각은 180°예요. 원주각은 그 절반이에요."},
+  "sol":"중심각 180° ÷ 2 = 90° (탈레스의 정리)"},
+
+ {"id":"6-1","lab":6,"no":1,"q":"가로 3cm, 세로 4cm, 높이 5cm인 직육면체의 부피는 몇 cm³일까요?","unit":"cm³","ans":60,"tol":0.01,
+  "fig":{"t":"cuboid","a":3,"b":4,"c":5,"ask":"V"},
+  "hint":{"k":"net","cap":"부피 = 가로 × 세로 × 높이. 모서리 길이를 전개도에 적어 보세요."},
+  "sol":"3 × 4 × 5 = 60cm³"},
+ {"id":"6-2","lab":6,"no":2,"q":"같은 직육면체(3cm × 4cm × 5cm)의 겉넓이는 몇 cm²일까요?","unit":"cm²","ans":94,"tol":0.01,
+  "fig":{"t":"cuboid","a":3,"b":4,"c":5,"ask":"S"},
+  "hint":{"k":"net","cap":"전개도에는 같은 면이 두 개씩 있어요. 3×4 두 장 + 4×5 두 장 + 3×5 두 장."},
+  "sol":"2 × (3×4 + 4×5 + 3×5) = 2 × (12 + 20 + 15) = 94cm²"},
+ {"id":"6-3","lab":6,"no":3,"q":"밑면 반지름이 2cm, 높이가 5cm인 원기둥의 부피는 몇 π cm³일까요?","unit":"π cm³","ans":20,"tol":0.01,
+  "fig":{"t":"cylinder","r":2,"h":5,"ask":"V"},
+  "hint":{"k":"net","cap":"원기둥 부피 = 밑넓이 × 높이 = π × 반지름² × 높이."},
+  "sol":"π × 2² × 5 = 20π cm³"},
+ {"id":"6-4","lab":6,"no":4,"q":"밑면 반지름이 3cm, 높이가 4cm인 원뿔의 부피는 몇 π cm³일까요?","unit":"π cm³","ans":12,"tol":0.01,
+  "fig":{"t":"cone","r":3,"h":4,"ask":"V"},
+  "hint":{"k":"third","cap":"원뿔은 같은 밑면·같은 높이의 기둥의 1/3이에요. 먼저 기둥 부피(π × 3² × 4 = 36π)를 구하고 3으로 나눠요."},
+  "sol":"π × 3² × 4 ÷ 3 = 12π cm³"},
+ {"id":"6-5","lab":6,"no":5,"q":"같은 밑면·같은 높이의 원뿔 부피는 기둥 부피의 몇 분의 1일까요?","unit":"","ans":1,"tol":0,
+  "choices":["1/2","1/3","1/4","똑같아요"],"ansText":"1/3",
+  "fig":{"t":"cone","r":3,"h":4,"ask":"ratio"},
+  "hint":{"k":"third","cap":"뿔에 물을 가득 담아 기둥에 부어 보세요. 세 번 부으면 딱 가득 차요."},
+  "sol":"원뿔 = 기둥 × 1/3"},
+ {"id":"6-6","lab":6,"no":6,"q":"한 모서리가 6cm인 정육면체의 겉넓이는 몇 cm²일까요?","unit":"cm²","ans":216,"tol":0.01,
+  "fig":{"t":"cuboid","a":6,"b":6,"c":6,"ask":"S"},
+  "hint":{"k":"net","cap":"정육면체는 똑같은 정사각형 6장으로 만들어져요. 6×6 = 36cm² 한 장이 여섯 개예요."},
+  "sol":"6 × 6² = 6 × 36 = 216cm²"}
+]
+</script>
+
+<script src="./geometry-figs.js"></script>
+<script src="./geometry-lab.js"></script>
+</body>
+</html>

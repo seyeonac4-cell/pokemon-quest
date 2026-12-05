@@ -14,7 +14,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v18';
+const CACHE_NAME = 'pickle-offline-games-v19';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -134,7 +134,15 @@ const GAME_FILES = [
   './assets/kte/kte-icon-192.png',
   './assets/kte/kte-icon-512.png',
   './assets/kte/kte-icon-512-maskable.png',
-  './study-key.js'
+  './study-key.js',
+  './geometry-lab.html',
+  './geometry-figs.js',
+  './geometry-lab.js',
+  './manifest-geometry.json',
+  './assets/geometry/geometry-icon-180.png',
+  './assets/geometry/geometry-icon-192.png',
+  './assets/geometry/geometry-icon-512.png',
+  './assets/geometry/geometry-icon-512-maskable.png'
 ];
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
