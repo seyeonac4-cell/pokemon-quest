@@ -238,7 +238,7 @@
       var s = S2.fold;
       var f = function (p) { return { x: 170 + s * (p.x - 170), y: p.y }; };
       var tri = [f(A), f(B), f(M)];
-      poly(tri, { fill: 'rgba(116,72,224,.28)', stroke: '#7448E0', w: 2.4 }, g);
+      poly(tri, { fill: 'rgba(116,72,224,.4)', stroke: '#7448E0', w: 2.4 }, g);
       if (s < -0.94) T(170, 276, '두 밑각이 정확히 포개졌어요!', 'lbl', g);
     }
     // 손잡이
@@ -271,7 +271,10 @@
       var el = now - t0;
       if (S2.phase === 1) {
         S2.fold = 1 - 2 * Math.min(1, el / 800);
-        if (el >= 800) { S2.phase = 2; t0 = now; }
+        if (el >= 800) {
+          S2.phase = 2; t0 = now;
+          $('#s2cap').textContent = '왼쪽 반을 접었더니 오른쪽 반과 정확히 겹쳐요 → 두 밑각이 같아요!';
+        }
       } else if (S2.phase === 2) {
         if (el >= 1400) { S2.phase = 3; t0 = now; }
       } else {
