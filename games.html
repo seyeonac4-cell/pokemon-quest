@@ -187,6 +187,19 @@ footer a{color:#7B6FB0}
 .pinin.bad{box-shadow:0 0 0 2.4px #F09C9C inset;background:#FFF6F6}
 .keybox .kacts .lock{flex:0 0 auto;background:#2C2338;color:#fff;box-shadow:none;font-size:12.5px;padding:11px 12px}
 
+/* ⏱️ 놀이 시간 타이머 */
+.keybox .ptime{margin-top:11px;background:rgba(255,255,255,.78);border-radius:15px;padding:11px 12px;text-align:left;box-shadow:0 0 0 1.5px #E8E2FA inset}
+.keybox .ptime b{display:block;font-size:13.5px;font-weight:900;color:#3A2B6B;letter-spacing:-.02em}
+.keybox .ptime span{display:block;font-size:11.5px;font-weight:800;color:#6B5A9C;margin-top:2px;line-height:1.4}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.chips button{padding:8px 11px;border:0;border-radius:11px;background:#fff;color:#5B3FD1;font-weight:900;font-size:12.5px;font-family:inherit;box-shadow:0 0 0 1.6px #E3DBFF inset;transition:transform .1s ease}
+.chips button:active{transform:scale(.95)}
+.chips button.on{background:linear-gradient(180deg,#8B6BFF,#6D4AFF);color:#fff;box-shadow:0 3px 0 #4A2BD6}
+.ptline{display:flex;align-items:center;gap:8px;margin-top:11px;font-size:12.5px;font-weight:900;color:#1C6B44;background:rgba(255,255,255,.72);border-radius:13px;padding:9px 11px}
+.ptline b{font-size:15.5px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ptline .bar2{flex:1;height:8px;border-radius:99px;background:#fff;box-shadow:0 0 0 1.5px #A9E9C7 inset;overflow:hidden;min-width:40px}
+.ptline .bar2 i{display:block;height:100%;background:linear-gradient(90deg,#3ED598,#12A05F);border-radius:99px;transition:width .4s ease}
+
 .toast{
   position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,18px);
   background:#221A38;color:#fff;font-weight:900;font-size:13.5px;padding:12px 17px;border-radius:14px;
@@ -239,6 +252,7 @@ footer a{color:#7B6FB0}
       <div class="row"><span class="e">🐥</span><span><b>형원</b> — 초등 수학 문제 5개를 맞히거나 1단원을 끝내면 열려요.</span></div>
       <div class="row"><span class="e">👩</span><span><b>엄마·아빠</b> — 가족 PIN 4자리를 넣으면 열쇠 없이 모든 게임을 할 수 있어요.</span></div>
       <div class="row"><span class="e">🎹</span><span><b>터치 피아노</b> — 음악은 열쇠 없이 <b>언제든 바로</b> 열려요. 맞는 건반이 반짝이며 동요를 가르쳐 줘요.</span></div>
+      <div class="row"><span class="e">⏱️</span><span><b>놀이 시간</b> — 열쇠를 열면 <b>15분</b>씩 놀 수 있어요. 시간을 다 쓰면 <b>퀘스트 3문제</b>를 더 풀어야 다시 열려요. 엄마·아빠는 부모 모드에서 간격(10·15·20·30분·무제한)을 바꿀 수 있어요.</span></div>
       <div class="row"><span class="e">🌙</span><span>열쇠는 <b>매일 자정</b>에 새로 시작돼요. 오늘 공부한 만큼만 열려요.</span></div>
       <div class="row"><span class="e">📴</span><span>모든 게임은 <b>인터넷 없이</b>도 즐길 수 있어요. 한 번 열어 두면 다음부터 바로 돼요.</span></div>
     </div>
@@ -300,6 +314,7 @@ var GROUPS = [
    2. 상태
    ============================================================ */
 var S = { who: null, done: false, pin: '1212' };
+var PARENT_SPAN = 3 * 60 * 60 * 1000;   /* 부모 모드는 3시간까지만 (게임 페이지가 이어서 인정) */
 try { S.who = localStorage.getItem('lim:gamesWho') || null; } catch(e) {}
 var PIN_CACHE = 'lim:familyPin';
 var PIN_FALLBACK = '1212';   /* 가족 PIN(Firebase settings/pin)을 못 불러왔을 때만 쓰는 값 */
@@ -312,10 +327,16 @@ function kidOf(w){ return KID[w] ? w : null; }
 function pinOk(v){ return String(v || '').trim() === String(S.pin || PIN_FALLBACK); }
 function parentName(w){ return w === 'dad' ? '아빠' : '엄마'; }
 
+function playLocked(){
+  if(!S.who || isParent(S.who)) return false;
+  var kid = kidOf(S.who); if(!kid) return false;
+  return StudyKey.isPlayLocked(kid);
+}
 function unlocked(){
   if(!S.who) return false;
   if(isParent(S.who)) return true;
-  return S.done;
+  if(!S.done) return false;
+  return !playLocked();
 }
 
 function paintWho(){
@@ -326,7 +347,8 @@ function paintWho(){
   var nm = S.who === 'mom' ? '엄마' : S.who === 'dad' ? '아빠' : KID[S.who].name;
   $('whoEmoji').textContent = em;
   $('whoName').textContent = nm;
-  $('whoState').textContent = isParent(S.who) ? '🔓 부모 모드' : (S.done ? '🔓 열쇠 완료' : '🔒 열쇠 필요');
+  $('whoState').textContent = isParent(S.who) ? '🔓 부모 모드'
+    : (S.done ? (playLocked() ? '⏰ 퀘스트 필요' : '🔓 열쇠 완료') : '🔒 열쇠 필요');
   $('pickWho').hidden = true;
 }
 
@@ -346,6 +368,7 @@ function paintKey(){
       '<div class="kb"><div class="kico">🔓</div><div class="ktx">' +
       '<b>바로 입장! 모든 게임이 열려 있어요</b>' +
       '<span>' + (S.who==='mom'?'엄마':'아빠') + '는 열쇠 없이 게임을 할 수 있어요</span></div></div>' +
+      playChipsHtml() +
       '<div class="kacts"><a class="go" href="#games" id="toGames">🎮 게임 고르러 가기</a>' +
       '<button class="lock" type="button" id="lockNow2">🔒 잠그기</button></div>';
     return;
@@ -353,12 +376,36 @@ function paintKey(){
 
   var kid = kidOf(S.who);
   var k = KID[kid];
+  var ps = StudyKey.playState(kid) || {};
+  var minTxt = StudyKey.minLabel(ps.minutes || 15);
+
+  /* ⏱️ 시간을 다 써서 다시 잠긴 상태 */
+  if(S.done && ps.locked){
+    var qn = ps.quest || 0, qneed = ps.questNeed || 3;
+    box.className = 'keybox lock';
+    box.innerHTML =
+      '<div class="kb"><div class="kico">⏰</div><div class="ktx">' +
+      '<b>' + k.emoji + ' ' + k.name + ', ' + minTxt + ' 놀이 시간이 끝났어요!</b>' +
+      '<span>퀘스트 ' + (qneed - qn) + '문제만 더 풀면 다시 ' + minTxt + ' 열려요</span></div></div>' +
+      '<div class="prog"><div class="bar"><i style="width:' + Math.round(qn/qneed*100) + '%"></i></div><b>퀘스트 ' + qn + ' / ' + qneed + '문제</b></div>' +
+      '<div class="kacts"><a class="go" href="' + StudyKey.KIDS[kid].math + '">🧮 ' + StudyKey.KIDS[kid].mathName + ' 풀러 가기</a>' +
+        (kid === 'yunjin' ? '<a class="soft" href="vocab.html">📖 영단어</a>' : '') + '</div>' +
+      '<div class="kacts"><button class="pin" type="button" id="momOpen">👩 엄마 PIN으로 ' + minTxt + ' 더 열어주기</button>' +
+        '<button class="soft" type="button" id="refreshKey">🔄 새로 확인</button></div>';
+    return;
+  }
+
   if(S.done){
     box.className = 'keybox ok';
     box.innerHTML =
       '<div class="kb"><div class="kico">🔑</div><div class="ktx">' +
       '<b>' + k.emoji + ' ' + k.name + ', 오늘의 놀이 열쇠 완성!</b>' +
-      '<span>모든 게임이 오늘 하루 열려 있어요. 마음껏 놀아요!</span></div></div>' +
+      '<span>모든 게임이 열려 있어요. 마음껏 놀아요!</span></div></div>' +
+      (ps.unlimited
+        ? '<div class="ptline">⏱️ 놀이 시간 <b>무제한</b></div>'
+        : '<div class="ptline">⏱️ 남은 놀이 시간 <b id="playLeft">' + StudyKey.fmt(ps.rest || 0) + '</b>' +
+          '<div class="bar2"><i id="playBar" style="width:' + Math.min(100, Math.round((ps.rest||0)/((ps.minutes||15)*60)*100)) + '%"></i></div></div>' +
+          '<div class="mission">시간을 다 쓰면 <b>퀘스트 ' + (ps.questNeed||3) + '문제</b>를 더 풀어야 다시 열려요.</div>') +
       '<div class="kacts"><a class="go" href="#games" id="toGames">🎮 게임 고르러 가기</a>' +
       '<button class="soft" type="button" id="refreshKey">🔄 새로 확인</button></div>';
     return;
@@ -383,6 +430,52 @@ function paintKey(){
     '</div>' +
     '<div class="kacts"><button class="pin" type="button" id="momOpen">👩 엄마가 바로 열어주기</button>' +
       '<button class="soft" type="button" id="refreshKey">🔄 다른 기기에서 했어요</button></div>';
+}
+
+/* ============================================================
+   3-b. ⏱️ 놀이 시간 (부모 모드 설정 · 남은 시간 표시)
+   ============================================================ */
+function playChipsHtml(){
+  var cur = StudyKey.playMinutes();
+  var opts = [[10,'10분'],[15,'15분'],[20,'20분'],[30,'30분'],[0,'무제한']];
+  var chips = opts.map(function(o){
+    return '<button type="button" data-pmin="' + o[0] + '"' + (cur === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
+  }).join('');
+  return '<div class="ptime"><b>⏱️ 놀이 시간 간격</b>' +
+    '<span>이 시간을 다 쓰면 아이는 퀘스트 3문제를 더 풀어야 다시 열려요</span>' +
+    '<div class="chips">' + chips + '</div></div>';
+}
+function setPlayChips(n){
+  n = Number(n);
+  if(!isFinite(n)) return;
+  StudyKey.setPlayMinutes(n);
+  var kid = kidOf(S.who);
+  if(kid && S.done && n > 0 && !StudyKey.playState(kid).started) StudyKey.ensurePlay(kid);
+  paintAll();
+  timerSync(true);
+  toast(n > 0 ? '⏱️ 놀이 시간을 ' + n + '분으로 바꿨어요' : '⏱️ 놀이 시간 제한을 없앴어요');
+}
+/* 1초마다 남은 시간만 갱신, 잠금 상태가 바뀌면 화면 전체를 다시 그린다 */
+var lastLocked = null;
+function timerSync(force){
+  if(!S.who || isParent(S.who)){ lastLocked = null; return; }
+  var kid = kidOf(S.who); if(!kid) return;
+  var ps = StudyKey.playState(kid); if(!ps) return;
+  var nowLocked = !!ps.locked;
+  if(lastLocked !== null && nowLocked !== lastLocked){
+    lastLocked = nowLocked;
+    paintAll();
+    return;
+  }
+  lastLocked = nowLocked;
+  if(force) return;
+  if(ps.unlimited || ps.locked) return;
+  var el = $('playLeft');
+  if(el){
+    el.textContent = StudyKey.fmt(ps.rest);
+    var bar = $('playBar');
+    if(bar && ps.minutes) bar.style.width = Math.max(0, Math.min(100, Math.round(ps.rest/(ps.minutes*60)*100))) + '%';
+  }
 }
 
 /* ============================================================
@@ -443,7 +536,32 @@ function makeCard(it){
 function openGame(href, it){
   if(unlocked() || (it && it.free)){ location.href = href; return; }
   if(!S.who){ needWhoSheet(); return; }
+  if(S.done && playLocked()){ questSheet(it); return; }
   lockedSheet(it);
+}
+
+/* ⏱️ 시간을 다 쓴 뒤 게임을 고를 때 */
+function questSheet(it){
+  var kid = kidOf(S.who), k = KID[kid];
+  var ps = StudyKey.playState(kid) || {};
+  var qn = ps.quest || 0, qneed = ps.questNeed || 3, minTxt = StudyKey.minLabel(ps.minutes || 15);
+  openSheet(
+    '<div class="big">⏰</div>' +
+    '<h2>' + minTxt + ' 놀이 시간이 끝났어요!</h2>' +
+    '<p>' + k.emoji + ' ' + k.name + '은(는) 퀘스트를 <b>' + qn + ' / ' + qneed + '</b>문제 맞혔어요.<br>' +
+    (qneed - qn) + '문제만 더 풀면 <b>' + minTxt + '</b>이 다시 열려요!</p>'
+  );
+  var acts = document.createElement('div'); acts.className = 'acts';
+  var a1 = document.createElement('a'); a1.className = 'gold'; a1.href = StudyKey.KIDS[kid].math;
+  a1.textContent = '🧮 ' + StudyKey.KIDS[kid].mathName + ' 풀러 가기';
+  acts.appendChild(a1);
+  if(kid === 'yunjin'){
+    var a2 = document.createElement('a'); a2.className = 'primary'; a2.href = 'vocab.html';
+    a2.textContent = '📖 영단어 1세트 시험 보기'; acts.appendChild(a2);
+  }
+  acts.appendChild(sheetBtn('👩 엄마 PIN으로 ' + minTxt + ' 더 열어주기', '', pinSheet));
+  acts.appendChild(sheetBtn('닫기', 'ghost2', closeSheet));
+  $('sheet').appendChild(acts);
 }
 
 /* ============================================================
@@ -515,9 +633,11 @@ function pinSheet(){
     if(v.length !== 4){ $('pinMsg').textContent = '4자리를 넣어 주세요'; shakeSheet(); return; }
     if(pinOk(v)){
       StudyKey.markDone(kid, 'mom', true);
+      if(StudyKey.isPlayLocked(kid) || !StudyKey.playState(kid).started) StudyKey.grantPlay(kid, 'mom');
       S.done = true;
       closeSheet();
       paintAll();
+      timerSync(true);
       toast('🔓 ' + KID[kid].name + ' 오늘 놀이 열쇠를 열었어요!');
     }else{
       $('pinMsg').textContent = 'PIN이 맞지 않아요. 다시 해볼까요?';
@@ -607,9 +727,16 @@ function enterWho(w){
   if(!w) return;
   S.who = w;
   try { localStorage.setItem('lim:gamesWho', w); } catch(e){}
+  if(isParent(w)){
+    try { localStorage.setItem('lim:parentUntil', String(Date.now() + PARENT_SPAN)); } catch(e){}
+  }else{
+    try { localStorage.removeItem('lim:parentUntil'); } catch(e){}
+  }
   S.done = isParent(w) ? true : StudyKey.isDone(w);
+  if(!isParent(w) && S.done) StudyKey.ensurePlay(w);   /* ⏱️ 놀이 시간 시작 */
   paintAll();
   if(!isParent(w)) refreshKey(true);
+  timerSync(true);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 /* 이름 고르기 화면으로 돌아가기 = 잠그기 */
@@ -617,10 +744,12 @@ function backToPicker(msg){
   pendingWho = null;
   S.who = null; S.done = false;
   try { localStorage.removeItem('lim:gamesWho'); } catch(e){}
+  try { localStorage.removeItem('lim:parentUntil'); } catch(e){}
   closeSheet();
   paintWho(); paintKey();
   $('pickWho').hidden = false;
   renderGroups();
+  lastLocked = null;
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if(msg) toast(msg);
 }
@@ -647,6 +776,8 @@ document.querySelectorAll('.whogrid button').forEach(function(b){
 $('changeWho').addEventListener('click', function(){ backToPicker(); });
 $('lockNow').addEventListener('click', function(){ backToPicker('🔒 잠갔어요. 이름을 다시 골라 주세요'); });
 document.addEventListener('click', function(e){
+  var chip = (e.target && e.target.closest) ? e.target.closest('[data-pmin]') : null;
+  if(chip){ setPlayChips(chip.getAttribute('data-pmin')); return; }
   if(e.target && e.target.id === 'momOpen'){ pinSheet(); }
   if(e.target && e.target.id === 'lockNow2'){ backToPicker('🔒 잠갔어요. 이름을 다시 골라 주세요'); }
   if(e.target && e.target.id === 'refreshKey'){ refreshKey(); }
@@ -670,17 +801,24 @@ $('ov').addEventListener('click', function(e){ if(e.target === $('ov')) closeShe
 /* 시작 */
 if(S.who && KID[S.who]){
   S.done = StudyKey.isDone(S.who);
+  if(S.done) StudyKey.ensurePlay(S.who);   /* ⏱️ 새로 열어도 놀이 시간은 이어진다 */
 } else if(S.who && isParent(S.who)){
   /* 저장된 부모 프로필도 다시 PIN을 받는다 (아이 기기에 엄마로 남아 있지 않게) */
   pendingWho = S.who;
   S.who = null;
   S.done = false;
+  try { localStorage.removeItem('lim:gamesWho'); } catch(e){}
+  try { localStorage.removeItem('lim:parentUntil'); } catch(e){}
 } else {
   S.who = null;
 }
 paintAll();
 if(pendingWho){ askParentPin(pendingWho); }
 if(S.who && kidOf(S.who) && !S.done) refreshKey(true);
+timerSync(true);
+setInterval(function(){ timerSync(); }, 1000);
+/* 부모 모드에서 바꾼 놀이 시간 간격을 다른 기기에서도 받아 온다 */
+StudyKey.pullPlayMinutes().then(function(){ if(S.who) paintAll(); });
 
 /* 자정이 지나 앱을 다시 열면 열쇠를 새로 확인 (하루 지난 열림이 남지 않게) */
 var dayAtLoad = StudyKey.today();
@@ -699,7 +837,9 @@ if(navigator.serviceWorker){ navigator.serviceWorker.register('./sw.js', { scope
 window.__gh = {
   state: function(){ return { who:S.who, done:S.done, unlocked:unlocked(), pin:S.pin, pending:pendingWho, errs:window.__errs.slice(0,5) }; },
   choose: chooseWho,
-  key: StudyKey
+  key: StudyKey,
+  play: function(){ var k = S.who && kidOf(S.who); return k ? StudyKey.playState(k) : null; },
+  playSet: setPlayChips
 };
 </script>
 <script src="./pwa-install.js"></script>
