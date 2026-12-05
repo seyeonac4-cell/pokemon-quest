@@ -1898,10 +1898,27 @@ function onRefCode(c, p){ return ONL.db.ref(ON_ROOT + '/' + c + (p ? '/' + p : '
 /* ---------------- 로비 화면 ---------------- */
 function onMsg(t){ const el = document.getElementById('onlMsg'); if(el) el.textContent = t || ''; }
 
+function onlWaitFb(cb){
+  let n = 0;
+  (function tick(){
+    if(onFb()){ cb(true); return; }
+    if(n++ > 40){ cb(false); return; }
+    setTimeout(tick, 150);
+  })();
+}
 function onlOpen(){
-  if(!onFb()){ toast('인터넷에 연결되면 온라인 대결을 할 수 있어요'); return; }
-  if(!ONL.cid) ONL.cid = onCid();
   const el = document.getElementById('onl');
+  if(!onFb()){
+    el.hidden = false;
+    const gs = document.getElementById('onlGames'); if(gs) gs.innerHTML = '';
+    onMsg('인터넷 연결을 확인하는 중…');
+    onlWaitFb(ok=>{
+      if(!ok){ toast('인터넷에 연결되면 온라인 대결을 할 수 있어요'); onMsg('인터넷에 연결되면 온라인 대결을 할 수 있어요'); return; }
+      onlOpen();
+    });
+    return;
+  }
+  if(!ONL.cid) ONL.cid = onCid();
   el.hidden = false;
   const nm = document.getElementById('onlName');
   if(nm && !nm.value) nm.value = localStorage.getItem('duo.onlineName') || '';
@@ -1995,7 +2012,7 @@ async function onlCreate(){
   const nm = (document.getElementById('onlName').value || '').trim();
   ONL.name = nm || '1P';
   try{ localStorage.setItem('duo.onlineName', ONL.name); }catch(e){}
-  if(!onFb()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  if(!onFb()){ onMsg('인터넷 연결을 확인하는 중…'); onlWaitFb(ok=>{ if(ok) onlCreate(); else onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); }); return; }
   if(!ONL.cid) ONL.cid = onCid();
   onMsg('방을 만드는 중…');
   try{
@@ -2049,7 +2066,7 @@ async function onlJoin(){
   const nm = (document.getElementById('onlName').value || '').trim();
   ONL.name = nm || '2P';
   try{ localStorage.setItem('duo.onlineName', ONL.name); }catch(e){}
-  if(!onFb()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  if(!onFb()){ onMsg('인터넷 연결을 확인하는 중…'); onlWaitFb(ok=>{ if(ok) onlJoin(); else onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); }); return; }
   if(!ONL.cid) ONL.cid = onCid();
   const code = ((document.getElementById('onlCode').value || '') + '').replace(/\D/g, '').slice(0, 4);
   if(code.length !== 4){ onMsg('방 코드 4자리를 넣어 주세요'); return; }
@@ -2538,15 +2555,22 @@ if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(function(){ resize(); }).catch(function(){});
 }
 
-/* 🌐 온라인 대결용 Firebase (없으면 조용히 실패 · 오프라인 모드엔 영향 없음) */
+/* 🌐 온라인 대결용 Firebase (없으면 조용히 실패 · 오프라인 모드엔 영향 없음)
+   ※ 반드시 app → database 순서로 불러야 한다 (순서가 바뀌면 database가 INTERNAL 오류) */
 try{
-  ['firebase-app-compat.js','firebase-database-compat.js'].forEach(function(f){
-    const sc = document.createElement('script');
-    sc.src = 'https://www.gstatic.com/firebasejs/10.12.2/' + f;
-    sc.crossOrigin = 'anonymous';
-    sc.onerror = function(){ window.__fbFail = 1; };
-    document.body.appendChild(sc);
-  });
+  const FB_JS = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  const fbLoad = function(f){
+    return new Promise(function(res){
+      const sc = document.createElement('script');
+      sc.src = FB_JS + f;
+      sc.crossOrigin = 'anonymous';
+      sc.onload = function(){ res(true); };
+      sc.onerror = function(){ window.__fbFail = 1; res(false); };
+      document.head.appendChild(sc);
+    });
+  };
+  window.__fbReadyP = fbLoad('firebase-app-compat.js')
+    .then(function(ok){ return ok ? fbLoad('firebase-database-compat.js') : false; });
 }catch(e){}
 
 /* 서비스 워커 — 오프라인에서도 열리도록 */

@@ -1793,12 +1793,20 @@ function engineAct(S, a){
    16-2. 방 만들기 · 들어가기
    ============================================================ */
 function onMsg(msg){ var el = $('onMsg'); if(el) el.textContent = msg; }
+function waitFb(cb, tries){
+  var n = 0;
+  (function tick(){
+    if(fbReady()){ cb(true); return; }
+    if(n++ > 40){ cb(false); return; }
+    setTimeout(tick, 150);
+  })();
+}
 
 function startOnlineCreate(){
   ON.char = ON.char || 'mom';
   ON.name = (($('onName') && $('onName').value) || '').trim() || CHARS[ON.char].name;
   if(!ON.cid) ON.cid = onNewCid();
-  if(!fbReady()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  if(!fbReady()){ onMsg('인터넷 연결을 확인하는 중…'); waitFb(function(ok){ if(ok) startOnlineCreate(); else onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); }); return; }
   onMsg('방을 만드는 중…');
   var attempt = function(n){
     var code = String(ri(1000, 9999));
@@ -1871,7 +1879,7 @@ function startOnlineJoin(code){
   ON.name = (($('onName') && $('onName').value) || '').trim() || CHARS[ON.char].name;
   if(!ON.cid) ON.cid = onNewCid();
   if(!code || !/^\d{4}$/.test(code)){ onMsg('방 코드 4자리를 넣어 주세요'); return; }
-  if(!fbReady()){ onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); return; }
+  if(!fbReady()){ onMsg('인터넷 연결을 확인하는 중…'); waitFb(function(ok){ if(ok) startOnlineJoin(code); else onMsg('인터넷 연결이 없어 온라인 대결을 켤 수 없어요'); }); return; }
   onMsg('방을 찾는 중…');
   var base = roomRefCode(code);
   base.child('meta').once('value').then(function(snap){
@@ -2356,7 +2364,10 @@ function setMode(m){
   });
   if(online){
     renderOnlineSetup();
-    if(!fbReady()) onMsg('인터넷에 연결되면 온라인 대결을 할 수 있어요');
+    if(!fbReady()){
+      onMsg('인터넷 연결을 확인하는 중…');
+      waitFb(function(ok){ if(ok) onMsg('각자 자기 기기에서 접속해요 · 인터넷만 있으면 OK'); else onMsg('인터넷에 연결되면 온라인 대결을 할 수 있어요'); });
+    }
   }
 }
 
