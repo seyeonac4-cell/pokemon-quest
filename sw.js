@@ -119,6 +119,13 @@ const GAME_FILES = [
   './assets/games/games-icon-192.png',
   './assets/games/games-icon-512.png',
   './assets/games/games-icon-512-maskable.png',
+  './chunk-reading.html',
+  './chunk-data.js',
+  './manifest-chunk-reading.json',
+  './assets/chunk-reading/chunk-icon-180.png',
+  './assets/chunk-reading/chunk-icon-192.png',
+  './assets/chunk-reading/chunk-icon-512.png',
+  './assets/chunk-reading/chunk-icon-512-maskable.png',
   './study-key.js'
 ];
 
