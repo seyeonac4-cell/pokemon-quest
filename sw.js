@@ -2,7 +2,7 @@
  *
  * 원칙: '오프라인에서도 놀 수 있는 게임'만 캐시한다.
  *  - install: 게임·코디 정적 파일(수박·핀볼·붕어빵·햄버거·초등·중학 수학·성냥개비·패션 코디·무음 셀카·2인용 오락실·지렁이·팩맨·부루마블·터치 피아노·게임 오락실·직독직해·한→영 말하기 + study-key.js + pwa-install.js + pen-pad.js)과
- *    근무표(shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
+ *    근무표(shift-seyeon.html·shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
  *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
  *  - fetch: 아래 GAME_PATHS에 들어 있는 경로일 때만 respondWith.
  *           네트워크 우선(Network-First) → 성공하면 캐시 갱신, 실패하면 캐시 폴백.
@@ -16,7 +16,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v20';
+const CACHE_NAME = 'pickle-offline-games-v21';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -146,6 +146,7 @@ const GAME_FILES = [
   './assets/geometry/geometry-icon-512.png',
   './assets/geometry/geometry-icon-512-maskable.png',
   /* 근무표 — 온라인이면 항상 새 파일(네트워크 우선), 오프라인이면 마지막으로 본 화면 */
+  './shift-seyeon.html',
   './shift.html',
   './shift-sujin.html'
 ];
