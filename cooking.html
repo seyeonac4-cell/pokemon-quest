@@ -1,0 +1,1696 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FBF7F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="냉장고 · 요리">
+<meta name="description" content="냉장고 재료를 넣으면 오늘 만들 수 있는 요리를 골라 주는 채씨네 요리 레시피">
+<title>냉장고 · 요리 레시피</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/cooking/cooking-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/cooking/cooking-icon-180.png">
+<link rel="manifest" href="./manifest-cooking.json">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* ============================================================
+   냉장고 · 요리 레시피
+   design: utility (DESIGN.md C. Pro Utility 기반)
+   · 따뜻한 크림 바탕 + 테라코타 액션 1색 + 세이지 보조색
+   · 카드 clutter 없이, 조리 단계 글씨는 크게(17px)
+   ============================================================ */
+:root{
+  --canvas:#FBF7F1;
+  --card:#FFFFFF;
+  --ink:#241F1A;
+  --ink2:#6E665C;
+  --ink3:#9A9186;
+  --line:#EBE3D7;
+  --terra:#C2532E;
+  --terra-d:#A34424;
+  --terra-soft:#FBEADF;
+  --sage:#4F7355;
+  --sage-soft:#EBF2E9;
+  --ok:#2F7D4F;
+  --ok-soft:#E8F3EC;
+  --warn:#A8540E;
+  --warn-soft:#FCF1E0;
+  --r:18px;
+  --r-s:12px;
+  --shadow:0 1px 2px rgba(60,42,24,.05), 0 8px 22px rgba(60,42,24,.06);
+  --tab-h:62px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--canvas); color:var(--ink);
+  font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.5; letter-spacing:-.2px;
+  word-break:keep-all; overflow-wrap:anywhere;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);
+}
+body.lock{overflow:hidden}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{list-style:none;padding:0}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+.view{display:none}
+.view.on{display:block}
+
+/* ---------- 상단 바 ---------- */
+.topbar{
+  position:sticky; top:0; z-index:30;
+  height:56px; display:flex; align-items:center; gap:10px;
+  padding:0 10px 0 6px;
+  background:rgba(251,247,241,.95); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topbar .back{
+  width:44px;height:44px;display:grid;place-items:center;
+  font-size:22px;line-height:1;color:var(--ink);border-radius:12px;
+}
+.topbar .back:active{background:var(--terra-soft)}
+.tb-title{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.tb-title b{font-size:16px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title small{font-size:11px;color:var(--ink3);display:flex;align-items:center;gap:4px;margin-top:1px}
+.dot{width:7px;height:7px;border-radius:50%;background:#C9C1B5;display:inline-block}
+.dot.on{background:var(--ok)}
+
+/* ---------- 홈 히어로 ---------- */
+.hero{
+  margin:12px 0 4px; padding:16px 16px 14px; border-radius:var(--r);
+  background:linear-gradient(150deg,#FFF9F3 0%,#FBEEE4 100%);
+  border:1px solid #F0DFD2;
+}
+.hero h1{font-size:20px;font-weight:900;letter-spacing:-.6px;line-height:1.35}
+.hero h1 em{color:var(--terra);font-style:normal}
+.hero p{font-size:13.5px;color:var(--ink2);margin-top:5px;line-height:1.5}
+.hero-stats{display:flex;gap:8px;margin-top:12px}
+.stat{
+  flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;
+  padding:9px 10px;text-align:center;
+}
+.stat b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.2}
+.stat span{font-size:11px;color:var(--ink2);font-weight:700}
+.stat.terra b{color:var(--terra)}
+.stat.sage b{color:var(--sage)}
+
+/* ---------- 화제 레시피 ---------- */
+.sec-h{display:flex;align-items:center;gap:8px;margin:18px 2px 8px}
+.sec-h h2{font-size:15px;font-weight:900;letter-spacing:-.3px}
+.sec-h .cnt{font-size:12px;color:var(--ink3);font-weight:700}
+.sec-h .more{margin-left:auto;font-size:12.5px;font-weight:800;color:var(--terra)}
+.hot{
+  display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:11px 13px;margin-bottom:9px;box-shadow:var(--shadow);
+  transition:transform .12s ease;
+}
+.hot:active{transform:scale(.99)}
+.hot-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10.5px;font-weight:900;color:#8C3A17;background:#FFEBDD;
+  border-radius:999px;padding:3px 9px;letter-spacing:-.2px;
+}
+.hot-row{display:flex;align-items:center;gap:11px;margin-top:8px}
+.hot-e{font-size:27px;line-height:1;width:36px;text-align:center;flex:0 0 36px}
+.hot-tx{flex:1;min-width:0}
+.hot-tx b{display:block;font-size:16px;font-weight:900;letter-spacing:-.4px;line-height:1.3}
+.hot-tx em{display:block;font-style:normal;font-size:12px;color:var(--ink2);margin-top:3px;font-weight:600}
+.hot-go{color:var(--ink3);font-size:20px;flex:0 0 auto}
+.hot-why{font-size:12px;color:var(--ink2);line-height:1.5;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+
+/* ---------- 필터 칩 ---------- */
+.chips{
+  display:flex;gap:7px;overflow-x:auto;padding:4px 2px 6px;
+  scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-overflow-scrolling:touch;
+}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;height:44px;padding:0 15px;border-radius:999px;
+  border:1px solid var(--line);background:#fff;color:var(--ink2);
+  font-size:13px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.chip.on{background:var(--terra);border-color:var(--terra);color:#fff}
+.chip .n{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+
+/* ---------- 레시피 카드 ---------- */
+.rc{
+  display:flex;align-items:flex-start;gap:11px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px 12px 12px 13px;margin-bottom:9px;box-shadow:var(--shadow);
+}
+.rc:active{background:#FFFCF8}
+.rc-e{font-size:26px;line-height:1;flex:0 0 34px;text-align:center;margin-top:2px}
+.rc-b{flex:1;min-width:0}
+.rc-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rc-t b{font-size:15.5px;font-weight:900;letter-spacing:-.4px;line-height:1.3}
+.rc-m{font-size:12px;color:var(--ink2);font-weight:600;margin-top:4px;display:flex;gap:7px;flex-wrap:wrap}
+.rc-m i{font-style:normal;color:var(--ink3)}
+.miss{font-size:12.5px;margin-top:6px;display:flex;align-items:center;gap:5px;font-weight:800}
+.miss.ok{color:var(--ok)}
+.miss.one{color:var(--warn)}
+.miss.many{color:var(--ink2);font-weight:700}
+.bar{height:5px;border-radius:99px;background:#F1EAE0;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--sage);transition:width .25s ease}
+.bar.low i{background:#C9A38E}
+.pill{font-size:10px;font-weight:900;border-radius:999px;padding:2px 7px;letter-spacing:-.2px}
+.pill.new{background:var(--sage-soft);color:#37543C}
+.pill.hot{background:#FFEBDD;color:#8C3A17}
+.pill.my{background:#EEF0FB;color:#3B4390}
+
+/* ---------- 빈 상태 ---------- */
+.empty{
+  background:var(--card);border:1px dashed #DCCFBE;border-radius:var(--r);
+  padding:22px 18px;text-align:center;margin:6px 0 4px;
+}
+.empty .em{font-size:32px;line-height:1}
+.empty b{display:block;font-size:15.5px;font-weight:900;margin-top:8px}
+.empty p{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.55}
+.empty .go{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:46px;padding:0 18px;margin-top:12px;border-radius:13px;
+  background:var(--terra);color:#fff;font-weight:900;font-size:14.5px;
+}
+
+/* ---------- 버튼 ---------- */
+.btn{
+  min-height:48px;padding:0 16px;border-radius:13px;font-weight:900;font-size:14.5px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid transparent;letter-spacing:-.2px;
+}
+.btn-main{background:var(--terra);color:#fff}
+.btn-main:active{background:var(--terra-d)}
+.btn-soft{background:var(--terra-soft);color:#8C3A17}
+.btn-line{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn-sage{background:var(--sage);color:#fff}
+.btn-wide{width:100%}
+.btn:disabled{opacity:.5}
+
+/* ---------- 냉장고 ---------- */
+.addbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px;box-shadow:var(--shadow)}
+.addbox h2{font-size:13px;font-weight:900;color:var(--ink2);margin-bottom:8px}
+.addrow{display:flex;gap:7px}
+.addrow input{
+  flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:12px;
+  padding:0 12px;font-size:15px;background:#FFFDFA;
+}
+.addrow input:focus{outline:2px solid #E8C8B6;border-color:#E0B69E}
+.addrow select{
+  height:48px;border:1px solid var(--line);border-radius:12px;background:#FFFDFA;
+  padding:0 8px;font-size:13px;font-weight:800;color:var(--ink2);
+}
+.addrow .btn{min-height:48px;padding:0 14px}
+.cat-h{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;color:var(--ink2);margin:14px 2px 6px}
+.cat-h .c{font-weight:700;color:var(--ink3)}
+.qgrid{display:flex;flex-wrap:wrap;gap:7px}
+.qchip{
+  min-height:44px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;font-size:13.5px;font-weight:800;color:var(--ink2);
+  display:inline-flex;align-items:center;gap:5px;
+}
+.qchip.added{background:var(--sage-soft);border-color:#BFD5C0;color:#2E5135}
+.qchip.added::after{content:"✓";font-size:11px;font-weight:900}
+.flist{margin-top:6px}
+.fitem{
+  display:flex;align-items:center;gap:9px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:10px 11px;margin-bottom:7px;
+}
+.fitem.low{background:#FEFAF3;border-color:#EBD9BE}
+.fitem .nm{flex:1;min-width:0}
+.fitem .nm b{font-size:15px;font-weight:800;display:block;line-height:1.3}
+.fitem .nm span{font-size:11.5px;color:var(--ink3);font-weight:700}
+.fitem .lowbtn{
+  min-height:40px;padding:0 10px;border-radius:11px;border:1px solid var(--line);
+  background:#fff;font-size:11.5px;font-weight:900;color:var(--ink2);white-space:nowrap;
+}
+.fitem .lowbtn.on{background:var(--warn-soft);border-color:#E8CEA4;color:var(--warn)}
+.fitem .del{width:40px;height:40px;display:grid;place-items:center;font-size:17px;color:var(--ink3);border-radius:11px}
+.fitem .del:active{background:#FBEDE6}
+
+/* ---------- 검색 ---------- */
+.searchbox{position:sticky;top:56px;z-index:20;background:var(--canvas);padding:10px 0 6px}
+.searchbox .in{position:relative}
+.searchbox input{
+  width:100%;height:50px;border:1px solid var(--line);border-radius:14px;
+  padding:0 42px 0 40px;font-size:15.5px;background:#fff;box-shadow:var(--shadow);
+}
+.searchbox input:focus{outline:2px solid #E8C8B6;border-color:#E0B69E}
+.searchbox .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:16px;opacity:.55}
+.searchbox .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink3);font-size:16px}
+.fallback{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px;margin:6px 0 10px;box-shadow:var(--shadow);
+}
+.fallback h3{font-size:14.5px;font-weight:900}
+.fallback p{font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.55}
+.fallback .bcol{display:flex;flex-direction:column;gap:8px;margin-top:11px}
+.ext{display:flex;flex-direction:column;gap:8px;margin:8px 0 2px}
+.ext a,.ext button{
+  min-height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  gap:7px;font-weight:900;font-size:14px;border:1px solid var(--line);background:#fff;
+}
+.ext a.primary{background:#F7F1E8;border-color:#E7D8C4;color:#5E4426}
+.ext a.yt{background:#FDECEA;border-color:#F3D2CD;color:#B02A20}
+
+/* ---------- 하단 탭 ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  height:calc(var(--tab-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+}
+.tabbar button{
+  flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:var(--ink3);font-size:10.5px;font-weight:800;letter-spacing:-.2px;
+}
+.tabbar button .ti{font-size:20px;line-height:1}
+.tabbar button.on{color:var(--terra)}
+.tabbar button .bdg{
+  position:absolute;top:5px;left:50%;margin-left:1px;min-width:16px;height:16px;border-radius:99px;
+  background:var(--terra);color:#fff;font-size:9.5px;font-weight:900;display:grid;place-items:center;padding:0 4px;
+}
+
+/* ---------- 레시피 상세 ---------- */
+.detail{
+  position:fixed;inset:0;z-index:60;background:var(--canvas);
+  display:flex;flex-direction:column;
+}
+.detail[hidden]{display:none}
+.d-top{
+  height:56px;flex:0 0 56px;display:flex;align-items:center;gap:8px;
+  padding:0 8px;background:rgba(251,247,241,.97);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.d-top .back{width:44px;height:44px;display:grid;place-items:center;font-size:22px;border-radius:12px}
+.d-top .ttl{flex:1;font-size:14px;font-weight:800;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-top .fav{width:46px;height:46px;display:grid;place-items:center;font-size:21px;border-radius:12px;color:var(--ink3)}
+.d-top .fav.on{color:#D98600}
+.d-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+.d-head{display:flex;gap:12px;align-items:flex-start}
+.d-e{font-size:42px;line-height:1}
+.d-head h1{font-size:23px;font-weight:900;letter-spacing:-.7px;line-height:1.3;margin-top:2px}
+.d-meta{font-size:12.5px;color:var(--ink2);font-weight:700;margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}
+.d-meta .sep{color:var(--ink3)}
+.d-badge{margin-top:9px}
+.d-sec{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-top:12px;box-shadow:var(--shadow)}
+.d-sec > h2{font-size:14.5px;font-weight:900;display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.d-sec > h2 .sub{margin-left:auto;font-size:12px;color:var(--ink3);font-weight:800}
+.ings li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #F2EBE1;font-size:14.5px}
+.ings li:last-child{border-bottom:0}
+.ings .ck{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:900;flex:0 0 22px}
+.ings li.has .ck{background:var(--ok-soft);color:var(--ok)}
+.ings li.low .ck{background:var(--warn-soft);color:var(--warn)}
+.ings li.miss .ck{background:#F7F2EA;color:#A1937F}
+.ings li.base .ck{background:#F4F2ED;color:#A1937F}
+.ings b{font-weight:800;font-size:14.5px}
+.ings .q{margin-left:auto;color:var(--ink2);font-size:13px;font-weight:700;white-space:nowrap}
+.ings .tag{font-size:10.5px;font-weight:900;border-radius:6px;padding:2px 5px;flex:0 0 auto}
+.ings li.has .tag{background:var(--ok-soft);color:var(--ok)}
+.ings li.low .tag{background:var(--warn-soft);color:var(--warn)}
+.ings li.miss .tag{background:#F7F2EA;color:#8A7C69}
+.ings li.base .tag{background:#F4F2ED;color:#8A7C69}
+.ings li.miss b{color:var(--ink)}
+.d-hint{
+  margin-top:10px;background:var(--warn-soft);border:1px solid #F0DFC4;
+  border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:#7A4208;line-height:1.5;
+}
+.d-hint.good{background:var(--ok-soft);border-color:#CFE5D6;color:#28613F}
+
+/* 유튜브 */
+.ytcard{display:block;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.ytthumb{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#3A2A22,#6B4B3A);display:grid;place-items:center}
+.ytthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ytthumb .play{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:rgba(0,0,0,.14);
+}
+.ytthumb .play span{
+  width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.94);
+  display:grid;place-items:center;font-size:20px;color:#C4302B;box-shadow:0 4px 14px rgba(0,0,0,.28);
+}
+.ytcap{padding:10px 12px;font-size:13px;font-weight:800;color:var(--ink);line-height:1.45}
+.ytcap em{display:block;font-style:normal;font-size:11.5px;color:var(--ink3);font-weight:700;margin-top:2px}
+.ytbtn{
+  display:flex;align-items:center;gap:11px;min-height:64px;padding:11px 13px;border-radius:14px;
+  background:#FDECEA;border:1px solid #F3D2CD;
+}
+.ytb-ico{
+  flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#C4302B;color:#fff;
+  display:grid;place-items:center;font-size:14px;
+}
+.ytb-tx{min-width:0}
+.ytb-tx b{display:block;font-size:14px;font-weight:900;color:#8E221B;line-height:1.35}
+.ytb-tx em{display:block;font-style:normal;font-size:11.5px;color:#A4554D;font-weight:700;margin-top:2px}
+
+/* 단계 */
+.steps li{
+  display:flex;gap:10px;padding:12px 0;border-bottom:1px solid #F4EEE5;
+}
+.steps li:last-child{border-bottom:0}
+.steps .no{
+  flex:0 0 26px;width:26px;height:26px;border-radius:9px;background:var(--terra-soft);color:#98401F;
+  font-size:13px;font-weight:900;display:grid;place-items:center;margin-top:1px;
+}
+.steps .tx{flex:1;min-width:0;font-size:16.5px;line-height:1.7;font-weight:600;letter-spacing:-.3px}
+.steps li.done .no{background:var(--ok);color:#fff}
+.steps li.done .tx{color:var(--ink3);text-decoration:line-through;text-decoration-color:#CFC5B6}
+.steps .tm{
+  flex:0 0 auto;align-self:flex-start;min-height:38px;padding:0 10px;border-radius:10px;
+  border:1px solid var(--line);background:#FFFDFA;font-size:12px;font-weight:900;color:#8C4A22;white-space:nowrap;
+}
+.steps .tm:active{background:var(--terra-soft)}
+.steps li .chk{
+  width:22px;height:22px;flex:0 0 22px;border-radius:7px;border:1.5px solid #DCCFBE;background:#fff;
+  display:grid;place-items:center;font-size:12px;color:transparent;margin-top:3px;
+}
+.steps li.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.d-tip{
+  margin-top:12px;background:#FFFBF2;border:1px solid #F0E3C9;border-radius:var(--r);
+  padding:13px 14px;font-size:13.5px;line-height:1.65;color:#5C4A2E;
+}
+.d-tip b{color:#8A5A12}
+.d-foot{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.d-foot .row{display:flex;gap:8px}
+.d-foot .row .btn{flex:1}
+.src{display:block;text-align:center;font-size:11.5px;color:var(--ink3);margin-top:10px;text-decoration:underline}
+
+/* ---------- 타이머 ---------- */
+.tbar{
+  position:fixed;left:10px;right:10px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);
+  z-index:70;background:#2C241C;color:#fff;border-radius:16px;
+  padding:10px 12px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 10px 28px rgba(40,28,18,.34);
+}
+.tbar[hidden]{display:none}
+.tbar .tt{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1}
+.tbar .tl{flex:1;min-width:0;font-size:11.5px;color:#E4D8C8;font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar button{
+  min-height:40px;padding:0 11px;border-radius:11px;font-size:12.5px;font-weight:900;
+  background:rgba(255,255,255,.14);color:#fff;white-space:nowrap;
+}
+.tbar.done{background:#1F5C3B;animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{transform:scale(1.015)}}
+
+/* ---------- 모달 ---------- */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(36,31,26,.5);display:none;padding:14px;overflow-y:auto}
+.modal.show{display:flex;align-items:flex-start;justify-content:center}
+.modal .box{
+  background:#fff;border-radius:20px;padding:16px;width:100%;max-width:540px;margin:auto 0;
+  box-shadow:0 20px 50px rgba(40,28,18,.3);
+}
+.modal h3{font-size:17px;font-weight:900;letter-spacing:-.4px}
+.modal .sub{font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.5}
+.field{margin-top:12px}
+.field label{display:block;font-size:12px;font-weight:900;color:var(--ink2);margin-bottom:5px}
+.field input,.field textarea,.field select{
+  width:100%;border:1px solid var(--line);border-radius:12px;background:#FFFDFA;
+  padding:11px 12px;font-size:14.5px;line-height:1.5;
+}
+.field textarea{min-height:104px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:2px solid #E8C8B6;border-color:#E0B69E}
+.field .hint{font-size:11px;color:var(--ink3);margin-top:4px;line-height:1.45}
+.mbtns{display:flex;gap:8px;margin-top:16px}
+.mbtns .btn{flex:1}
+
+/* ---------- 토스트 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
+  transform:translate(-50%,14px);z-index:90;
+  background:#2C241C;color:#fff;font-size:13.5px;font-weight:800;
+  padding:11px 15px;border-radius:14px;box-shadow:0 12px 30px rgba(40,28,18,.3);
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;
+  max-width:min(92vw,480px);display:flex;align-items:center;gap:10px;
+}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:#FFC9A6;font-weight:900;font-size:13px;text-decoration:underline;white-space:nowrap}
+
+@media (min-width:600px){
+  .hot{padding:14px 16px}
+  .rc{padding:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="back" href="./apps.html" aria-label="앱 모음으로 돌아가기">←</a>
+  <div class="tb-title">
+    <b>🍳 냉장고 · 요리 레시피</b>
+    <small><span class="dot" id="syncDot"></span><span id="syncTxt">이 기기에만 저장 중</span></small>
+  </div>
+</header>
+
+<main>
+  <!-- ============ 홈 : 오늘 뭐 먹지 ============ -->
+  <section class="view on" id="v-home">
+    <div class="wrap">
+      <div class="hero">
+        <h1>냉장고에 있는 걸로<br><em>오늘 뭐 해 먹지?</em></h1>
+        <p id="heroLine">냉장고 재료를 넣으면 지금 바로 만들 수 있는 요리를 골라 드려요.</p>
+        <div class="hero-stats">
+          <div class="stat"><b id="stIng">0</b><span>냉장고 재료</span></div>
+          <div class="stat terra"><b id="stNow">0</b><span>지금 바로 가능</span></div>
+          <div class="stat sage"><b id="stOne">0</b><span>하나만 더</span></div>
+        </div>
+      </div>
+
+      <div class="sec-h"><h2>🔥 요새 핫한 인기 레시피 TOP 3</h2></div>
+      <div id="hotList"></div>
+
+      <div class="sec-h"><h2 id="recTitle">지금 만들 수 있는 요리</h2><span class="cnt" id="recCnt"></span></div>
+      <div class="chips" id="homeChips"></div>
+      <div id="homeList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 냉장고 ============ -->
+  <section class="view" id="v-fridge">
+    <div class="wrap">
+      <div class="hero" style="padding:14px 16px">
+        <h1 style="font-size:18px">🧺 내 냉장고 재료</h1>
+        <p id="fridgeLine">재료를 한 번 넣어 두면, 앱이 오늘 만들 수 있는 요리를 계속 골라 줘요.</p>
+      </div>
+
+      <div class="addbox">
+        <h2>재료 직접 입력</h2>
+        <div class="addrow">
+          <input id="ingInput" type="text" placeholder="예: 대파, 두부, 김치" autocomplete="off" enterkeyhint="done">
+          <select id="ingStore" aria-label="보관 위치">
+            <option value="냉장">냉장</option>
+            <option value="냉동">냉동</option>
+            <option value="실온">실온</option>
+          </select>
+          <button class="btn btn-main" id="ingAdd">추가</button>
+        </div>
+        <div class="field" style="margin-top:8px">
+          <div class="hint" id="addHint">쉼표로 여러 개를 한 번에 넣을 수 있어요. (예: 대파, 양파, 계란)</div>
+        </div>
+      </div>
+
+      <div class="sec-h"><h2>빠른 추가</h2><span class="cnt">누르면 바로 담겨요</span></div>
+      <div id="chipsArea"></div>
+
+      <div class="sec-h"><h2>내가 넣은 재료</h2><span class="cnt" id="fCount"></span></div>
+      <div class="flist" id="fridgeList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 레시피 검색 ============ -->
+  <section class="view" id="v-search">
+    <div class="wrap">
+      <div class="searchbox">
+        <div class="in">
+          <span class="ic">🔎</span>
+          <input id="q" type="search" placeholder="요리 이름이나 재료로 찾기 (예: 김치, 15분)" autocomplete="off">
+          <button class="clr" id="qClear" aria-label="검색어 지우기" hidden>✕</button>
+        </div>
+      </div>
+      <div class="chips" id="searchChips"></div>
+      <div id="searchList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 내 요리 ============ -->
+  <section class="view" id="v-mine">
+    <div class="wrap">
+      <div class="hero" style="padding:14px 16px">
+        <h1 style="font-size:18px">⭐ 내 요리</h1>
+        <p>즐겨찾기 · 최근에 본 요리 · 내가 직접 저장한 레시피예요.</p>
+      </div>
+      <button class="btn btn-main btn-wide" id="myNew">➕ 내 레시피 직접 추가</button>
+      <div class="sec-h"><h2>⭐ 즐겨찾기</h2><span class="cnt" id="favCnt"></span></div>
+      <div id="favList"></div>
+      <div class="sec-h"><h2>🕘 최근에 본 요리</h2></div>
+      <div id="recentList"></div>
+      <div class="sec-h"><h2>✍️ 내가 저장한 레시피</h2><span class="cnt" id="myCnt"></span></div>
+      <div id="myList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 하단 탭 -->
+<nav class="tabbar" id="tabbar">
+  <button data-tab="home" class="on"><span class="ti">🍳</span>오늘</button>
+  <button data-tab="fridge"><span class="ti">🧺</span>냉장고<span class="bdg" id="tabFridgeN" hidden>0</span></button>
+  <button data-tab="search"><span class="ti">🔎</span>레시피</button>
+  <button data-tab="mine"><span class="ti">⭐</span>내 요리</button>
+</nav>
+
+<!-- 레시피 상세 -->
+<div class="detail" id="detail" hidden>
+  <div class="d-top">
+    <button class="back" id="dBack" aria-label="뒤로">←</button>
+    <div class="ttl" id="dTtl">레시피</div>
+    <button class="fav" id="dFav" aria-label="즐겨찾기">☆</button>
+  </div>
+  <div class="d-body" id="dBody"></div>
+</div>
+
+<!-- 타이머 -->
+<div class="tbar" id="tbar" hidden>
+  <div style="flex:0 0 auto">
+    <div class="tt" id="tTime">00:00</div>
+  </div>
+  <div class="tl" id="tLabel">타이머</div>
+  <button id="tAdd">+1분</button>
+  <button id="tStop">중지</button>
+</div>
+
+<!-- 내 레시피 모달 -->
+<div class="modal" id="mRecipe">
+  <div class="box">
+    <h3 id="mRecipeTitle">✍️ 내 레시피 추가</h3>
+    <p class="sub">유튜브에서 본 레시피도 여기에 붙여 넣으면 1·2·3·4 단계와 타이머가 같이 만들어져요.</p>
+    <div class="field">
+      <label for="rName">요리 이름 *</label>
+      <input id="rName" type="text" placeholder="예: 엄마표 된장찌개">
+    </div>
+    <div class="field">
+      <label for="rYt">유튜브 링크 (선택)</label>
+      <input id="rYt" type="url" placeholder="https://www.youtube.com/watch?v=..." inputmode="url">
+    </div>
+    <div class="field">
+      <label for="rIng">재료 (한 줄에 하나, 선택)</label>
+      <textarea id="rIng" placeholder="김치 1컵&#10;돼지고기 200g&#10;두부 1/2모"></textarea>
+    </div>
+    <div class="field">
+      <label for="rSteps">조리 순서 (한 줄에 한 단계) *</label>
+      <textarea id="rSteps" placeholder="김치를 한입 크기로 썰어요.&#10;냄비에 참기름을 두르고 돼지고기를 3분 볶아요.&#10;물 4컵을 넣고 10분 끓여요."></textarea>
+      <div class="hint">「3분」처럼 시간이 들어간 줄에는 ⏱ 타이머 버튼이 자동으로 생겨요.</div>
+    </div>
+    <div class="field">
+      <label for="rTip">나만의 팁 (선택)</label>
+      <input id="rTip" type="text" placeholder="예: 김치가 시면 설탕 반 큰술">
+    </div>
+    <div class="mbtns">
+      <button class="btn btn-line" id="rCancel">취소</button>
+      <button class="btn btn-main" id="rSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./cooking-data.js"></script>
+<!-- Firebase (가족 실시간 동기화 · 연결이 없으면 이 기기에만 저장) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 화면에 보이지 않는 오류 수집 (검수용) */
+  window.__errs = [];
+  addEventListener('error', function (e) { try { __errs.push(String(e.message || e.type)); } catch (_) {} });
+  addEventListener('unhandledrejection', function (e) { try { __errs.push('rejection: ' + String(e.reason)); } catch (_) {} });
+
+  /* ============================================================
+     0. 설정
+     ============================================================ */
+  var FB_CFG = {
+    apiKey: 'AIzaSyCy_TrcTcwRusSeQH4x3yrGv1bwzi7wBhI',
+    authDomain: 'pokemon-quest-lim.firebaseapp.com',
+    databaseURL: 'https://pokemon-quest-lim-default-rtdb.asia-southeast1.firebasedatabase.app',
+    projectId: 'pokemon-quest-lim',
+    storageBucket: 'pokemon-quest-lim.firebasestorage.app',
+    messagingSenderId: '186869020161',
+    appId: '1:186869020161:web:e3edcca0d1d2675d89f200'
+  };
+  var ROOT = 'family-lim-7660';
+  var CK = ROOT + '/cooking';
+  var LS = 'lim_cooking_v1';
+
+  var RECIPES = (window.COOKING_RECIPES || []).slice();
+  var CHIPS = window.COOKING_CHIPS || [];
+  var PANTRY = window.COOKING_PANTRY || [];
+  var ALIAS = window.COOKING_ALIAS || {};
+
+  var CATS = [
+    { k: 'all',   label: '전체' },
+    { k: 'kids',  label: '아이들 반찬·간식' },
+    { k: 'fast',  label: '15분 초스피드' },
+    { k: 'soup',  label: '국·찌개' },
+    { k: 'stir',  label: '볶음·덮밥' },
+    { k: 'side',  label: '밑반찬' },
+    { k: 'night', label: '가벼운 야식 · PMS' },
+    { k: 'noodle',label: '면·분식' }
+  ];
+
+  /* ============================================================
+     1. 상태
+     ============================================================ */
+  var S = {
+    fridge: {},      // id -> {n,c,s,low,t}
+    my: {},          // id -> {n,yt,ing:[],steps:[],tip,min,s,d,t}
+    fav: {},         // recipeId -> 1
+    yt: {},          // recipeId -> url
+    steps: {},       // recipeId -> [true,false,...]
+    recents: [],     // [recipeId]
+    filter: 'all',
+    q: '',
+    tab: 'home'
+  };
+  var fbdb = null, fbOn = false, pending = {}, lastSync = 0;
+  var curDetail = null;
+  var editingId = null;
+  var pushedDetail = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function uid(p) { return (p || 'x') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function clock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return pad2(m) + ':' + pad2(s);
+  }
+  function timeLabel(sec) {
+    if (sec % 60 === 0) return (sec / 60) + '분';
+    if (sec < 60) return sec + '초';
+    return Math.floor(sec / 60) + '분 ' + (sec % 60) + '초';
+  }
+
+  /* ============================================================
+     2. 저장 (localStorage + Firebase)
+     ============================================================ */
+  function saveLocal() {
+    try {
+      localStorage.setItem(LS, JSON.stringify({
+        fridge: S.fridge, my: S.my, fav: S.fav, yt: S.yt,
+        steps: S.steps, recents: S.recents
+      }));
+    } catch (e) {}
+  }
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (!raw) return;
+      var o = JSON.parse(raw) || {};
+      S.fridge = o.fridge || {};
+      S.my = o.my || {};
+      S.fav = o.fav || {};
+      S.yt = o.yt || {};
+      S.steps = o.steps || {};
+      S.recents = Array.isArray(o.recents) ? o.recents : [];
+    } catch (e) {}
+  }
+
+  function setSync(txt, on) {
+    var d = $('syncDot'), t = $('syncTxt');
+    if (d) d.className = 'dot' + (on ? ' on' : '');
+    if (t) t.textContent = txt;
+  }
+
+  function fbWrite(rel, val) {
+    var keyPath = rel;
+    pending[keyPath] = val;
+    if (!fbdb || !fbOn) return false;
+    fbdb.ref(CK + '/' + rel).set(val).then(function () {
+      if (pending[keyPath] === val) delete pending[keyPath];
+    }).catch(function () {});
+    return true;
+  }
+  function flushPending() {
+    if (!fbdb || !fbOn) return;
+    Object.keys(pending).forEach(function (rel) {
+      var val = pending[rel];
+      fbdb.ref(CK + '/' + rel).set(val).then(function () {
+        if (pending[rel] === val) delete pending[rel];
+      }).catch(function () {});
+    });
+  }
+
+  /* 원격 값 병합 — 아직 못 보낸 변경(pending)은 덮어쓰지 않는다 */
+  function stripPending(pref, remote) {
+    var out = {};
+    Object.keys(remote || {}).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(pending, pref + k) && pending[pref + k] === null) return;
+      out[k] = remote[k];
+    });
+    Object.keys(pending).forEach(function (rel) {
+      if (rel.indexOf(pref) === 0) {
+        var k2 = rel.slice(pref.length);
+        if (pending[rel] !== null && k2.indexOf('/') < 0) out[k2] = pending[rel];
+      }
+    });
+    return out;
+  }
+
+  function initFB() {
+    if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+      setSync('오프라인 · 이 기기에 저장 중', false);
+      return;
+    }
+    try {
+      var app = (firebase.apps && firebase.apps.length) ? firebase.app() : firebase.initializeApp(FB_CFG);
+      fbdb = app.database();
+
+      fbdb.ref('.info/connected').on('value', function (s) {
+        fbOn = !!s.val();
+        if (fbOn) { flushPending(); setSync('가족과 실시간 동기화 중', true); }
+        else setSync('오프라인 · 이 기기에 저장 중', false);
+      });
+
+      fbdb.ref(CK + '/fridge').on('value', function (snap) {
+        lastSync = Date.now();
+        S.fridge = stripPending('fridge/', snap.val() || {});
+        saveLocal(); refresh();
+      }, function () { setSync('동기화 권한 없음 · 이 기기에 저장', false); });
+
+      fbdb.ref(CK + '/my').on('value', function (snap) {
+        S.my = stripPending('my/', snap.val() || {});
+        saveLocal(); refresh();
+      }, function () {});
+
+      fbdb.ref(CK + '/fav').on('value', function (snap) {
+        var r = stripPending('fav/', snap.val() || {});
+        var o = {};
+        Object.keys(r).forEach(function (k) { if (r[k]) o[k] = 1; });
+        S.fav = o; saveLocal(); refresh();
+      }, function () {});
+
+      fbdb.ref(CK + '/yt').on('value', function (snap) {
+        var r = stripPending('yt/', snap.val() || {});
+        var o = {};
+        Object.keys(r).forEach(function (k) {
+          if (typeof r[k] === 'string') o[k] = r[k];
+          else if (r[k] && r[k].u) o[k] = r[k].u;
+        });
+        S.yt = o; saveLocal(); refresh();
+      }, function () {});
+    } catch (e) {
+      fbdb = null;
+      setSync('오프라인 · 이 기기에 저장 중', false);
+    }
+  }
+
+  /* ============================================================
+     3. 재료 매칭
+     ============================================================ */
+  var CANON = {};
+  (function () {
+    function add(n) { var k = String(n || '').replace(/\s+/g, '').toLowerCase(); if (k) CANON[k] = n; }
+    CHIPS.forEach(function (g) { (g.items || []).forEach(add); });
+    PANTRY.forEach(add);
+    RECIPES.forEach(function (r) { (r.ing || []).forEach(function (it) { add(it[0]); }); });
+    Object.keys(ALIAS).forEach(function (a) { add(a); });
+  })();
+
+  function canon(name) {
+    var raw = String(name || '').trim();
+    var k = raw.replace(/\s+/g, '').toLowerCase();
+    if (!k) return '';
+    if (ALIAS[k]) return ALIAS[k];
+    if (CANON[k]) return CANON[k];
+    if (PANTRY.indexOf(k) >= 0) return k;
+    return raw;
+  }
+  function isPantry(n) {
+    var k = canon(n);
+    return PANTRY.indexOf(k) >= 0 || PANTRY.indexOf(String(n).replace(/\s+/g, '')) >= 0;
+  }
+
+  function fridgeIndex() {
+    var set = {}, lowSet = {}, names = [];
+    Object.keys(S.fridge).forEach(function (id) {
+      var it = S.fridge[id]; if (!it || !it.n) return;
+      var k = canon(it.n);
+      set[k] = 1;
+      if (it.low) lowSet[k] = 1;
+      names.push(k);
+    });
+    return { set: set, low: lowSet, names: names };
+  }
+
+  function ingStatus(name, idx) {
+    if (isPantry(name)) return 'base';
+    var k = canon(name);
+    if (idx.set[k]) return idx.low[k] ? 'low' : 'has';
+    for (var i = 0; i < idx.names.length; i++) {
+      var n = idx.names[i];
+      if (n.length >= 2 && k.length >= 2 && (n.indexOf(k) >= 0 || k.indexOf(n) >= 0)) {
+        return idx.low[n] ? 'low' : 'has';
+      }
+    }
+    return 'miss';
+  }
+
+  function matchOf(r) {
+    var idx = fridgeIndex();
+    var need = [], has = 0, missing = [], total = 0;
+    (r.ing || []).forEach(function (it) {
+      var name = it[0], qty = it[1] || '', opt = it[2] === 'o';
+      var st = ingStatus(name, idx);
+      if (st === 'base') { need.push({ n: name, q: qty, st: 'base' }); return; }
+      if (opt) { need.push({ n: name, q: qty, st: st, opt: true }); return; }
+      total++;
+      need.push({ n: name, q: qty, st: st });
+      if (st === 'has' || st === 'low') has++;
+      else missing.push({ n: name, q: qty, low: !!idx.low[canon(name)] });
+    });
+    var pct = total ? Math.round(has / total * 100) : 100;
+    return { need: need, has: has, total: total, missing: missing, pct: pct };
+  }
+
+  function allRecipes() {
+    var list = [];
+    Object.keys(S.my).forEach(function (id) {
+      var m = S.my[id];
+      if (!m || !m.n) return;
+      list.push({
+        id: id, n: m.n, e: m.e || '✍️', t: [], min: m.min || 0, s: m.s || 0,
+        d: m.d || '', ing: (m.ing || []).map(function (x) { return [x[0], x[1]]; }),
+        steps: m.steps || [], tip: m.tip || '', mine: true, ytIdRaw: m.yt || ''
+      });
+    });
+    return RECIPES.concat(list);
+  }
+  function findRecipe(id) {
+    for (var i = 0; i < RECIPES.length; i++) if (RECIPES[i].id === id) return RECIPES[i];
+    var m = S.my[id];
+    if (m) {
+      return {
+        id: id, n: m.n, e: m.e || '✍️', t: [], min: m.min || 0, s: m.s || 0,
+        d: m.d || '', ing: (m.ing || []).map(function (x) { return [x[0], x[1]]; }),
+        steps: m.steps || [], tip: m.tip || '', mine: true, ytIdRaw: m.yt || ''
+      };
+    }
+    return null;
+  }
+
+  /* ============================================================
+     4. 탭 · 화면 전환
+     ============================================================ */
+  function setTab(t) {
+    S.tab = t;
+    ['home', 'fridge', 'search', 'mine'].forEach(function (k) {
+      var v = $('v-' + k);
+      if (v) v.className = 'view' + (k === t ? ' on' : '');
+    });
+    var btns = document.querySelectorAll('#tabbar button');
+    for (var i = 0; i < btns.length; i++) btns[i].className = (btns[i].getAttribute('data-tab') === t ? 'on' : '');
+    try { window.scrollTo(0, 0); } catch (e) {}
+    refresh();
+  }
+  document.getElementById('tabbar').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    setTab(b.getAttribute('data-tab'));
+  });
+
+  /* ============================================================
+     5. 레시피 카드
+     ============================================================ */
+  function badgeHTML(m) {
+    if (!m.total) return '';
+    if (!m.missing.length) return '<div class="miss ok">✓ 지금 바로 가능!</div>';
+    if (m.missing.length === 1) return '<div class="miss one">🛒 ' + esc(m.missing[0].n) + ' 1개만 더 있으면 바로 가능</div>';
+    if (m.missing.length === 2) return '<div class="miss one">🛒 ' + esc(m.missing[0].n) + '·' + esc(m.missing[1].n) + ' 2개만 더</div>';
+    return '<div class="miss many">' + m.missing.length + '개 더 필요 · ' + esc(m.missing.slice(0, 2).map(function (x) { return x.n; }).join(', ')) + (m.missing.length > 2 ? ' 외' : '') + '</div>';
+  }
+
+  function cardHTML(r, showMatch) {
+    var m = matchOf(r);
+    var pills = '';
+    if (r.hot) pills += '<span class="pill hot">🔥 화제</span>';
+    if (r.mine) pills += '<span class="pill my">내 레시피</span>';
+    if (r.t && r.t.indexOf('kids') >= 0) pills += '<span class="pill new">아이</span>';
+    var meta = [];
+    if (r.min) meta.push('⏱ ' + r.min + '분');
+    if (r.s) meta.push(r.s + '인분');
+    if (r.d) meta.push(r.d);
+    var bar = '';
+    if (showMatch && m.total) {
+      bar = '<div class="bar' + (m.pct < 50 ? ' low' : '') + '"><i style="width:' + m.pct + '%"></i></div>';
+    }
+    return '<article class="rc" data-open="' + esc(r.id) + '">' +
+      '<span class="rc-e">' + esc(r.e || '🍽') + '</span>' +
+      '<div class="rc-b">' +
+        '<div class="rc-t"><b>' + esc(r.n) + '</b>' + pills + '</div>' +
+        '<div class="rc-m">' + meta.map(function (x, i) { return (i ? '<i>·</i>' : '') + esc(x); }).join('') + '</div>' +
+        (showMatch ? badgeHTML(m) : '') +
+        bar +
+      '</div>' +
+      '<span class="hot-go">›</span>' +
+    '</article>';
+  }
+
+  function hotHTML(r) {
+    return '<a class="hot" data-open="' + esc(r.id) + '">' +
+      '<span class="hot-badge">' + esc(r.badge || ('🔥 화제 레시피 · ' + (r.chef || ''))) + '</span>' +
+      '<div class="hot-row">' +
+        '<span class="hot-e">' + esc(r.e) + '</span>' +
+        '<div class="hot-tx"><b>' + esc(r.n) + '</b>' +
+          '<em>⏱ ' + r.min + '분 · ' + r.s + '인분 · ' + esc(r.d) + '</em></div>' +
+        '<span class="hot-go">›</span>' +
+      '</div>' +
+      '<p class="hot-why">' + esc(r.why || '') + '</p>' +
+    '</a>';
+  }
+
+  /* ============================================================
+     6. 홈 화면
+     ============================================================ */
+  function catCount(k) {
+    if (k === 'all') return allRecipes().length;
+    return allRecipes().filter(function (r) { return (r.t || []).indexOf(k) >= 0; }).length;
+  }
+  function filterChipsHTML(sel) {
+    return CATS.map(function (c) {
+      return '<button class="chip' + (c.k === sel ? ' on' : '') + '" data-cat="' + c.k + '">' +
+        esc(c.label) + '<span class="n">' + catCount(c.k) + '</span></button>';
+    }).join('');
+  }
+
+  function renderHome() {
+    var list = allRecipes();
+    var idx = fridgeIndex();
+    var ingN = Object.keys(S.fridge).length;
+
+    var now = [], one = [], many = [];
+    list.forEach(function (r) {
+      var m = matchOf(r);
+      r._m = m;
+      if (!m.total || !m.missing.length) now.push(r);
+      else if (m.missing.length === 1) one.push(r);
+      else many.push(r);
+    });
+    function byFit(a, b) {
+      if (a._m.missing.length !== b._m.missing.length) return a._m.missing.length - b._m.missing.length;
+      if (a._m.pct !== b._m.pct) return b._m.pct - a._m.pct;
+      return (a.min || 99) - (b.min || 99);
+    }
+    now.sort(byFit); one.sort(byFit); many.sort(byFit);
+
+    $('stIng').textContent = ingN;
+    $('stNow').textContent = ingN ? now.length : '—';
+    $('stOne').textContent = ingN ? one.length : '—';
+    $('heroLine').innerHTML = ingN
+      ? '냉장고 재료 <b>' + ingN + '개</b>로 지금 바로 만들 수 있는 요리가 <b>' + now.length + '가지</b>예요.'
+      : '아직 냉장고가 비어 있어요. 재료를 넣으면 지금 만들 수 있는 요리를 골라 드려요.';
+
+    /* 화제 레시피 */
+    var hots = RECIPES.filter(function (r) { return r.hot; });
+    $('hotList').innerHTML = hots.map(hotHTML).join('');
+
+    /* 필터 */
+    $('homeChips').innerHTML = filterChipsHTML(S.filter);
+
+    var sel = S.filter;
+    function keep(r) { return sel === 'all' || (r.t || []).indexOf(sel) >= 0; }
+    var nNow = now.filter(keep), nOne = one.filter(keep), nMany = many.filter(keep);
+
+    var html = '';
+    if (!ingN) {
+      html += '<div class="empty"><div class="em">🧺</div><b>냉장고가 비어 있어요</b>' +
+        '<p>대파·두부·김치처럼 자주 쓰는 재료 3개만 넣어도<br>바로 만들 수 있는 요리가 여기에 떠요.</p>' +
+        '<button class="go" data-goto="fridge">재료 넣으러 가기</button></div>';
+    }
+    if (nNow.length) {
+      html += '<div class="sec-h"><h2>✓ 지금 바로 가능</h2><span class="cnt">' + nNow.length + '가지</span></div>';
+      html += nNow.map(function (r) { return cardHTML(r, true); }).join('');
+    }
+    if (nOne.length) {
+      html += '<div class="sec-h"><h2>🛒 하나만 더 있으면</h2><span class="cnt">' + nOne.length + '가지</span></div>';
+      html += nOne.map(function (r) { return cardHTML(r, true); }).join('');
+    }
+    if (nMany.length) {
+      var show = nMany.slice(0, S.showMany ? 99 : 8);
+      html += '<div class="sec-h"><h2>' + (ingN ? '조금 더 장보면' : '이런 요리는 어때요') + '</h2><span class="cnt">' + nMany.length + '가지</span></div>';
+      html += show.map(function (r) { return cardHTML(r, !!ingN); }).join('');
+      if (nMany.length > show.length) {
+        html += '<button class="btn btn-line btn-wide" data-more="1" style="margin:2px 0 6px">' + (nMany.length - show.length) + '가지 더 보기</button>';
+      }
+    }
+    if (!nNow.length && !nOne.length && !nMany.length) {
+      html += '<div class="empty"><div class="em">🍽</div><b>이 조건에 맞는 요리가 없어요</b><p>다른 분류를 눌러 보세요.</p></div>';
+    }
+    $('homeList').innerHTML = html;
+    $('recCnt').textContent = '';
+  }
+
+  /* ============================================================
+     7. 냉장고 화면
+     ============================================================ */
+  function catOf(name) {
+    var c = canon(name);
+    for (var i = 0; i < CHIPS.length; i++) {
+      if ((CHIPS[i].items || []).indexOf(c) >= 0) return CHIPS[i].key;
+    }
+    return 'custom';
+  }
+
+  function renderFridge() {
+    var ids = Object.keys(S.fridge);
+    $('fCount').textContent = ids.length ? ids.length + '개' : '아직 없어요';
+    $('fridgeLine').textContent = ids.length
+      ? '지금 ' + ids.length + '개 재료로 요리를 고르고 있어요. 다 쓴 재료는 오른쪽 ✕ 로 지워 주세요.'
+      : '재료를 한 번 넣어 두면, 앱이 오늘 만들 수 있는 요리를 계속 골라 줘요.';
+
+    var used = {};
+    ids.forEach(function (id) { used[canon(S.fridge[id].n)] = 1; });
+
+    var area = '';
+    CHIPS.forEach(function (g) {
+      area += '<div class="cat-h">' + esc(g.label) + '</div><div class="qgrid">';
+      area += g.items.map(function (n) {
+        return '<button class="qchip' + (used[canon(n)] ? ' added' : '') + '" data-pick="' + esc(n) + '">' + esc(n) + '</button>';
+      }).join('');
+      area += '</div>';
+    });
+    $('chipsArea').innerHTML = area;
+
+    if (!ids.length) {
+      $('fridgeList').innerHTML = '<div class="empty"><div class="em">🧺</div><b>아직 넣은 재료가 없어요</b>' +
+        '<p>위의 빠른 추가 칩을 누르거나, 직접 입력해서 넣어 주세요.</p></div>';
+      return;
+    }
+    ids.sort(function (a, b) { return (S.fridge[b].t || 0) - (S.fridge[a].t || 0); });
+    $('fridgeList').innerHTML = ids.map(function (id) {
+      var it = S.fridge[id];
+      return '<div class="fitem' + (it.low ? ' low' : '') + '">' +
+        '<div class="nm"><b>' + esc(it.n) + '</b><span>' + esc(it.s || '냉장') + (it.low ? ' · 거의 다 떨어짐' : '') + '</span></div>' +
+        '<button class="lowbtn' + (it.low ? ' on' : '') + '" data-low="' + esc(id) + '">' + (it.low ? '✓ ' : '') + '거의 다 떨어짐</button>' +
+        '<button class="del" data-del="' + esc(id) + '" aria-label="' + esc(it.n) + ' 지우기">✕</button>' +
+      '</div>';
+    }).join('');
+
+    var bdg = $('tabFridgeN');
+    if (bdg) { bdg.hidden = !ids.length; bdg.textContent = ids.length; }
+  }
+
+  function addIngredient(rawName, store) {
+    var name = String(rawName || '').trim();
+    if (!name) return 0;
+    var c = canon(name);
+    var dup = Object.keys(S.fridge).filter(function (id) { return canon(S.fridge[id].n) === c; });
+    if (dup.length) {
+      if (S.fridge[dup[0]].low) {
+        S.fridge[dup[0]].low = 0;
+        fbWrite('fridge/' + dup[0], S.fridge[dup[0]]);
+        saveLocal();
+      }
+      return 0;
+    }
+    var id = uid('f');
+    var item = { n: name, c: catOf(name), s: store || '냉장', low: 0, t: Date.now() };
+    S.fridge[id] = item;
+    fbWrite('fridge/' + id, item);
+    saveLocal();
+    return 1;
+  }
+  function removeIngredient(id) {
+    var it = S.fridge[id];
+    if (!it) return;
+    delete S.fridge[id];
+    fbWrite('fridge/' + id, null);
+    saveLocal();
+    toast(it.n + ' 을(를) 뺐어요', '되돌리기', function () {
+      S.fridge[id] = it; fbWrite('fridge/' + id, it); saveLocal(); refresh();
+    });
+    refresh();
+  }
+
+  function bindFridge() {
+    $('ingAdd').addEventListener('click', function () {
+      var v = $('ingInput').value;
+      var list = v.split(/[,，\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!list.length) { $('ingInput').focus(); return; }
+      var n = 0;
+      list.forEach(function (nm) { n += addIngredient(nm, $('ingStore').value); });
+      $('ingInput').value = '';
+      saveLocal();
+      refresh();
+      toast(n ? n + '개 재료를 넣었어요' : '이미 냉장고에 있어요');
+    });
+    $('ingInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); $('ingAdd').click(); }
+    });
+    $('chipsArea').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pick]');
+      if (!b) return;
+      var name = b.getAttribute('data-pick');
+      var c = canon(name);
+      var found = Object.keys(S.fridge).filter(function (id) { return canon(S.fridge[id].n) === c; });
+      if (found.length) {
+        removeIngredient(found[0]);
+      } else {
+        addIngredient(name, $('ingStore').value);
+        saveLocal(); refresh();
+      }
+    });
+    $('fridgeList').addEventListener('click', function (e) {
+      var d = e.target.closest('[data-del]');
+      if (d) { removeIngredient(d.getAttribute('data-del')); return; }
+      var l = e.target.closest('[data-low]');
+      if (l) {
+        var id = l.getAttribute('data-low');
+        var it = S.fridge[id];
+        if (!it) return;
+        it.low = it.low ? 0 : 1;
+        fbWrite('fridge/' + id, it);
+        saveLocal(); refresh();
+        toast(it.low ? it.n + ' — 거의 다 떨어짐으로 표시' : it.n + ' — 다시 넉넉해요');
+      }
+    });
+  }
+
+  /* ============================================================
+     8. 검색 화면
+     ============================================================ */
+  function searchMatch(r, q) {
+    if (!q) return true;
+    var s = q.toLowerCase().replace(/\s+/g, '');
+    if (String(r.n).toLowerCase().replace(/\s+/g, '').indexOf(s) >= 0) return true;
+    for (var i = 0; i < (r.ing || []).length; i++) {
+      if (String(r.ing[i][0]).toLowerCase().replace(/\s+/g, '').indexOf(s) >= 0) return true;
+    }
+    if (String(r.tip || '').toLowerCase().indexOf(s) >= 0) return true;
+    return false;
+  }
+
+  function recHTML(r, opt) {
+    var m = matchOf(r);
+    var sub = opt && opt.sub ? '<div class="rc-m">' + esc(opt.sub) + '</div>' : '';
+    var pill = opt && opt.pill ? '<span class="pill ' + opt.pillCls + '">' + esc(opt.pill) + '</span>' : '';
+    return '<article class="rc" data-open="' + esc(r.id) + '">' +
+      '<span class="rc-e">' + esc(r.e || '🍽') + '</span>' +
+      '<div class="rc-b"><div class="rc-t"><b>' + esc(r.n) + '</b>' + pill + '</div>' +
+      sub + badgeHTML(m).replace('class="miss', 'class="miss') + '</div>' +
+      '<span class="hot-go">›</span></article>';
+  }
+
+  function renderSearch() {
+    var q = S.q.trim();
+    $('qClear').hidden = !q;
+    $('searchChips').innerHTML = filterChipsHTML(S.filter);
+
+    var list = allRecipes().filter(function (r) {
+      if (S.filter !== 'all' && (r.t || []).indexOf(S.filter) < 0) return false;
+      return searchMatch(r, q);
+    });
+
+    var html = '';
+    if (q && !list.length) {
+      html += fallbackHTML(q, true);
+    } else {
+      if (q) html += '<div class="sec-h"><h2>「' + esc(q) + '」 검색 결과</h2><span class="cnt">' + list.length + '개</span></div>';
+      if (!list.length) {
+        html += '<div class="empty"><div class="em">🔎</div><b>찾는 요리가 없어요</b><p>다른 이름으로 검색하거나, 아래에서 바로 찾아보세요.</p></div>';
+        html += fallbackHTML(q || '오늘의 요리', false);
+      } else {
+        html += list.map(function (r) { return cardHTML(r, true); }).join('');
+        if (q) html += fallbackHTML(q, false);
+      }
+    }
+    $('searchList').innerHTML = html;
+  }
+
+  function fallbackHTML(q, big) {
+    var qq = encodeURIComponent(q);
+    var h = '<div class="fallback">';
+    h += '<h3>' + (big ? '「' + esc(q) + '」는 아직 레시피북에 없어요' : '더 많이 찾아보기') + '</h3>';
+    h += '<p>' + (big
+      ? '아래 버튼으로 만개의레시피·유튜브에서 바로 찾아보고, 마음에 드는 레시피는 내 레시피로 저장해 두세요.'
+      : '만개의레시피와 유튜브에서 「' + esc(q) + '」 레시피를 더 찾아볼 수 있어요.') + '</p>';
+    h += '<div class="ext">';
+    h += '<a class="primary" href="https://www.10000recipe.com/recipe/list.html?q=' + qq + '" target="_blank" rel="noopener">🍳 만개의레시피에서 바로 찾기</a>';
+    h += '<a class="yt" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(q + ' 황금레시피') + '" target="_blank" rel="noopener">📺 유튜브에서 황금레시피 보기</a>';
+    h += '<button class="btn btn-main" data-save-q="' + esc(q) + '">➕ 내 레시피로 저장하기</button>';
+    h += '</div></div>';
+    return h;
+  }
+
+  /* ============================================================
+     9. 내 요리 화면
+     ============================================================ */
+  function renderMine() {
+    var favs = Object.keys(S.fav).map(findRecipe).filter(Boolean);
+    var recents = S.recents.map(findRecipe).filter(Boolean);
+    var mine = Object.keys(S.my).map(findRecipe).filter(Boolean);
+
+    $('favCnt').textContent = favs.length ? favs.length + '개' : '';
+    $('myCnt').textContent = mine.length ? mine.length + '개' : '';
+
+    $('favList').innerHTML = favs.length
+      ? favs.map(function (r) { return cardHTML(r, true); }).join('')
+      : '<div class="empty" style="padding:16px"><b>아직 즐겨찾기가 없어요</b><p>레시피를 열고 오른쪽 위 ☆를 누르면 여기에 모여요.</p></div>';
+
+    $('recentList').innerHTML = recents.length
+      ? recents.map(function (r) { return cardHTML(r, false); }).join('')
+      : '<div class="empty" style="padding:16px"><b>최근에 본 요리가 없어요</b><p>레시피를 열어 보면 여기에 쌓여요.</p></div>';
+
+    $('myList').innerHTML = mine.length
+      ? mine.map(function (r) { return cardHTML(r, true); }).join('')
+      : '<div class="empty" style="padding:16px"><b>직접 저장한 레시피가 없어요</b><p>위의 「➕ 내 레시피 직접 추가」로 유튜브 링크와 단계를 저장해 보세요.</p></div>';
+
+  }
+
+  /* ============================================================
+     10. 상세 화면
+     ============================================================ */
+  function ytInfo(r) {
+    var custom = r.mine ? (S.yt[r.id] || r.ytIdRaw || '') : (S.yt[r.id] || '');
+    var id = '', url = custom || '';
+    var m = String(url).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/);
+    if (m) id = m[1];
+    if (!id && r.ytId) { id = r.ytId; url = 'https://www.youtube.com/watch?v=' + id; }
+    return { id: id, url: url };
+  }
+
+  function timeInStep(txt) {
+    var m = String(txt).match(/(\d+)\s*분(?:\s*(\d+)\s*초)?/);
+    if (m) return (+m[1]) * 60 + (m[2] ? +m[2] : 0);
+    m = String(txt).match(/(\d+)\s*초/);
+    if (m) return +m[1];
+    return 0;
+  }
+
+  function renderDetail(r) {
+    var m = matchOf(r);
+    var yt = ytInfo(r);
+    var steps = r.steps || [];
+    var done = (S.steps[r.id] || []).slice();
+    var favOn = !!S.fav[r.id];
+
+    $('dTtl').textContent = r.n;
+    $('dFav').className = 'fav' + (favOn ? ' on' : '');
+    $('dFav').textContent = favOn ? '★' : '☆';
+
+    var h = '';
+    h += '<div class="d-head"><span class="d-e">' + esc(r.e || '🍽') + '</span><div style="flex:1;min-width:0">';
+    h += '<h1>' + esc(r.n) + '</h1>';
+    h += '<div class="d-meta">' + [
+      r.min ? r.min + '분' : '',
+      r.s ? r.s + '인분' : '',
+      r.d ? esc(r.d) : ''
+    ].filter(Boolean).join('<span class="sep">·</span>') + '</div>';
+    if (r.badge) h += '<div class="d-badge"><span class="hot-badge">' + esc(r.badge) + '</span></div>';
+    h += '</div></div>';
+    if (r.why) h += '<p style="font-size:13px;color:var(--ink2);line-height:1.6;margin-top:10px">' + esc(r.why) + '</p>';
+
+    /* 재료 */
+    h += '<section class="d-sec"><h2>🧾 재료 <span class="sub">' + (m.total ? m.has + ' / ' + m.total + ' 있음' : '기본 양념만') + '</span></h2><ul class="ings">';
+    m.need.forEach(function (it) {
+      var cls = it.st === 'has' ? 'has' : it.st === 'low' ? 'low' : it.st === 'base' ? 'base' : 'miss';
+      var tag = it.st === 'has' ? '있음' : it.st === 'low' ? '거의 다 떨어짐' : it.st === 'base' ? '기본' : (it.opt ? '없어도 됨' : '없음');
+      var ck = it.st === 'has' || it.st === 'low' ? '✓' : it.st === 'base' ? '·' : '+';
+      h += '<li class="' + cls + '"><span class="ck">' + ck + '</span><b>' + esc(it.n) + '</b>' +
+        '<span class="tag">' + tag + '</span><span class="q">' + esc(it.q) + '</span></li>';
+    });
+    h += '</ul>';
+    if (m.missing.length) {
+      var need = m.missing.map(function (x) { return x.n + (x.q ? ' ' + x.q : ''); }).join(', ');
+      h += '<div class="d-hint">🛒 ' + (m.missing.length === 1
+        ? esc(need) + ' 하나만 있으면 바로 만들 수 있어요!'
+        : esc(need) + ' — ' + m.missing.length + '개만 더 있으면 돼요.') + '</div>';
+    } else if (m.total) {
+      h += '<div class="d-hint good">✓ 냉장고 재료로 지금 바로 만들 수 있어요!</div>';
+    }
+    h += '</section>';
+
+    /* 유튜브 */
+    h += '<section class="d-sec"><h2>📺 유튜브 영상</h2>';
+    if (yt.id) {
+      h += '<a class="ytcard" href="' + esc(yt.url || ('https://www.youtube.com/watch?v=' + yt.id)) + '" target="_blank" rel="noopener">' +
+        '<span class="ytthumb"><img src="https://i.ytimg.com/vi/' + esc(yt.id) + '/hqdefault.jpg" alt="' + esc(r.n) + ' 유튜브 영상 미리보기" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<span class="play"><span>▶</span></span></span>' +
+        '<span class="ytcap">유튜브에서 영상 보기<em>' + esc(r.chef ? r.chef + ' 영상' : '저장한 영상') + '</em></span></a>';
+    } else {
+      var qq = encodeURIComponent(r.n + ' 황금레시피');
+      h += '<a class="ytbtn" href="https://www.youtube.com/results?search_query=' + qq + '" target="_blank" rel="noopener">' +
+        '<span class="ytb-ico">▶</span>' +
+        '<span class="ytb-tx"><b>유튜브에서 「' + esc(r.n) + ' 황금레시피」</b><em>누르면 유튜브 검색 결과가 열려요</em></span></a>';
+    }
+    h += '<div class="ext" style="margin-top:9px">';
+    h += '<a class="primary" href="https://www.10000recipe.com/recipe/list.html?q=' + encodeURIComponent(r.n) + '" target="_blank" rel="noopener">🍳 만개의레시피에서 「' + esc(r.n) + '」 더 보기</a>';
+    if (yt.id) {
+      h += '<a class="yt" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(r.n + ' 황금레시피') + '" target="_blank" rel="noopener">📺 다른 영상도 찾아보기</a>';
+    }
+    h += '</div>';
+    h += '<button class="btn btn-line btn-wide" id="ytSave" style="margin-top:8px">🔗 내가 본 유튜브 링크 저장</button>';
+    if (S.yt[r.id]) h += '<button class="btn btn-line btn-wide" id="ytRemove" style="margin-top:6px">저장한 링크 지우기</button>';
+    h += '</section>';
+
+    /* 조리 순서 */
+    h += '<section class="d-sec"><h2>📋 조리 순서 <span class="sub" id="stepProg">' + done.filter(Boolean).length + ' / ' + steps.length + ' 단계</span></h2><ol class="steps" id="stepList">';
+    steps.forEach(function (txt, i) {
+      var sec = timeInStep(txt);
+      var isDone = !!done[i];
+      h += '<li class="' + (isDone ? 'done' : '') + '" data-si="' + i + '">' +
+        '<span class="chk">✓</span>' +
+        '<div style="flex:1;min-width:0"><div class="tx">' + esc(txt) + '</div>' +
+        (sec ? '<button class="tm" data-timer="' + sec + '" data-tlabel="' + esc(r.n + ' · ' + (i + 1) + '단계') + '" style="margin-top:7px">⏱ ' + timeLabel(sec) + ' 타이머</button>' : '') +
+        '</div></li>';
+    });
+    h += '</ol>';
+    h += '<button class="btn btn-line btn-wide" id="stepReset" style="margin-top:10px">단계 체크 초기화</button>';
+    h += '</section>';
+
+    if (r.tip) h += '<div class="d-tip"><b>💡 팁</b> ' + esc(r.tip) + '</div>';
+
+    if (r.mine) {
+      h += '<div class="d-foot"><div class="row">' +
+        '<button class="btn btn-line" id="myEdit">✏️ 수정</button>' +
+        '<button class="btn btn-soft" id="myDel">삭제</button></div></div>';
+    } else {
+      h += '<div class="d-foot"><div class="row">' +
+        '<button class="btn btn-line" id="copyRecipe">✍️ 내 레시피로 복사</button>' +
+        '<button class="btn btn-main" id="dFav2">' + (favOn ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기') + '</button></div></div>';
+    }
+    if (r.src) h += '<a class="src" href="' + esc(r.src) + '" target="_blank" rel="noopener">원본 레시피 보기 (만개의레시피)</a>';
+
+    $('dBody').innerHTML = h;
+
+    /* 이벤트 */
+    var list = $('stepList');
+    if (list) {
+      list.addEventListener('click', function (e) {
+        var li = e.target.closest('li[data-si]');
+        if (!li) return;
+        var i = +li.getAttribute('data-si');
+        if (e.target.closest('[data-timer]')) {
+          var b = e.target.closest('[data-timer]');
+          startTimer(+b.getAttribute('data-timer'), b.getAttribute('data-tlabel'));
+          return;
+        }
+        var arr = (S.steps[r.id] || []).slice();
+        while (arr.length < steps.length) arr.push(false);
+        arr[i] = !arr[i];
+        S.steps[r.id] = arr;
+        saveLocal();
+        li.className = arr[i] ? 'done' : '';
+        $('stepProg').textContent = arr.filter(Boolean).length + ' / ' + steps.length + ' 단계';
+      });
+    }
+    var sr = $('stepReset');
+    if (sr) sr.addEventListener('click', function () {
+      S.steps[r.id] = []; saveLocal(); renderDetail(r); toast('단계 체크를 지웠어요');
+    });
+    var ys = $('ytSave');
+    if (ys) ys.addEventListener('click', function () { promptYt(r); });
+    var yr = $('ytRemove');
+    if (yr) yr.addEventListener('click', function () {
+      delete S.yt[r.id]; fbWrite('yt/' + r.id, null); saveLocal(); renderDetail(r); toast('저장한 링크를 지웠어요');
+    });
+    var ed = $('myEdit');
+    if (ed) ed.addEventListener('click', function () { openRecipeModal(r.id); });
+    var dl = $('myDel');
+    if (dl) dl.addEventListener('click', function () { deleteMy(r); });
+    var cp = $('copyRecipe');
+    if (cp) cp.addEventListener('click', function () { copyToMine(r); });
+    var fb2 = $('dFav2');
+    if (fb2) fb2.addEventListener('click', function () { toggleFav(r.id); renderDetail(r); });
+  }
+
+  function promptYt(r) {
+    var cur = S.yt[r.id] || '';
+    var v = window.prompt('유튜브 영상 주소를 붙여 넣어 주세요.\n(예: https://www.youtube.com/watch?v=...)', cur);
+    if (v === null) return;
+    v = String(v).trim();
+    if (!v) return;
+    if (!/^https?:\/\//i.test(v)) { toast('http로 시작하는 주소를 넣어 주세요'); return; }
+    S.yt[r.id] = v;
+    fbWrite('yt/' + r.id, v);
+    saveLocal();
+    renderDetail(r);
+    toast('이 레시피에 유튜브 링크를 저장했어요');
+  }
+
+  function openDetail(id) {
+    var r = findRecipe(id);
+    if (!r) return;
+    curDetail = r;
+    S.recents = [id].concat(S.recents.filter(function (x) { return x !== id; })).slice(0, 12);
+    saveLocal();
+    renderDetail(r);
+    $('detail').hidden = false;
+    document.body.classList.add('lock');
+    $('dBody').scrollTop = 0;
+    if (!pushedDetail) { try { history.pushState({ ck: 1 }, ''); pushedDetail = true; } catch (e) {} }
+  }
+  function closeDetail() {
+    $('detail').hidden = true;
+    document.body.classList.remove('lock');
+    curDetail = null;
+    pushedDetail = false;
+    refresh();
+  }
+  $('dBack').addEventListener('click', function () {
+    if (pushedDetail) { try { history.back(); return; } catch (e) {} }
+    closeDetail();
+  });
+  $('dFav').addEventListener('click', function () {
+    if (!curDetail) return;
+    toggleFav(curDetail.id);
+    var on = !!S.fav[curDetail.id];
+    $('dFav').className = 'fav' + (on ? ' on' : '');
+    $('dFav').textContent = on ? '★' : '☆';
+    var b2 = $('dFav2');
+    if (b2) b2.textContent = on ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기';
+    toast(on ? '즐겨찾기에 담았어요' : '즐겨찾기에서 뺐어요');
+  });
+  addEventListener('popstate', function () {
+    if (!$('detail').hidden) { pushedDetail = false; closeDetail(); }
+  });
+
+  function toggleFav(id) {
+    if (S.fav[id]) { delete S.fav[id]; fbWrite('fav/' + id, null); }
+    else { S.fav[id] = 1; fbWrite('fav/' + id, 1); }
+    saveLocal();
+  }
+
+  /* ============================================================
+     11. 내 레시피 저장·수정·삭제
+     ============================================================ */
+  function openRecipeModal(id, preName) {
+    editingId = id || null;
+    $('mRecipeTitle').textContent = id ? '✏️ 내 레시피 수정' : '✍️ 내 레시피 추가';
+    var m = id ? S.my[id] : null;
+    $('rName').value = m ? m.n : (preName || '');
+    $('rYt').value = m ? (m.yt || '') : '';
+    $('rIng').value = m ? (m.ing || []).map(function (x) { return x[0] + (x[1] ? ' ' + x[1] : ''); }).join('\n') : '';
+    $('rSteps').value = m ? (m.steps || []).join('\n') : '';
+    $('rTip').value = m ? (m.tip || '') : '';
+    $('mRecipe').classList.add('show');
+    document.body.classList.add('lock');
+    setTimeout(function () { $('rName').focus(); }, 120);
+  }
+  function closeRecipeModal() {
+    $('mRecipe').classList.remove('show');
+    if ($('detail').hidden) document.body.classList.remove('lock');
+    editingId = null;
+  }
+  function parseIngLines(txt) {
+    return String(txt || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var mm = l.match(/^(.+?)\s{1,}(.+)$/);
+      if (mm) return [mm[1].trim(), mm[2].trim()];
+      return [l, ''];
+    });
+  }
+  function saveRecipe() {
+    var name = $('rName').value.trim();
+    var steps = $('rSteps').value.split('\n').map(function (l) {
+      return l.replace(/^\s*\d+[.)]\s*/, '').trim();
+    }).filter(Boolean);
+    if (!name) { toast('요리 이름을 넣어 주세요'); $('rName').focus(); return; }
+    if (!steps.length) { toast('조리 순서를 한 줄 이상 넣어 주세요'); $('rSteps').focus(); return; }
+    var id = editingId || uid('my');
+    var obj = {
+      n: name,
+      yt: $('rYt').value.trim(),
+      ing: parseIngLines($('rIng').value),
+      steps: steps,
+      tip: $('rTip').value.trim(),
+      t: Date.now()
+    };
+    S.my[id] = obj;
+    fbWrite('my/' + id, obj);
+    saveLocal();
+    closeRecipeModal();
+    refresh();
+    toast(editingId ? '레시피를 고쳤어요' : '내 레시피에 저장했어요');
+    openDetail(id);
+  }
+  function deleteMy(r) {
+    var backup = S.my[r.id];
+    if (!backup) return;
+    if (!window.confirm('「' + r.n + '」을(를) 내 레시피에서 지울까요?')) return;
+    delete S.my[r.id];
+    delete S.steps[r.id];
+    fbWrite('my/' + r.id, null);
+    saveLocal();
+    closeDetail();
+    refresh();
+    toast('레시피를 지웠어요', '되돌리기', function () {
+      S.my[r.id] = backup; fbWrite('my/' + r.id, backup); saveLocal(); refresh();
+    });
+  }
+  function copyToMine(r) {
+    var id = uid('my');
+    S.my[id] = {
+      n: r.n + ' (내 버전)', yt: S.yt[r.id] || (r.ytId ? 'https://www.youtube.com/watch?v=' + r.ytId : ''),
+      ing: (r.ing || []).map(function (x) { return [x[0], x[1]]; }),
+      steps: (r.steps || []).slice(), tip: r.tip || '', t: Date.now()
+    };
+    fbWrite('my/' + id, S.my[id]);
+    saveLocal(); refresh();
+    toast('내 레시피로 복사했어요 — 자유롭게 고쳐 보세요');
+    openDetail(id);
+  }
+
+  /* ============================================================
+     12. 타이머
+     ============================================================ */
+  var T = { endAt: 0, label: '', tick: null, done: false };
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      [0, 0.22, 0.44].forEach(function (d) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + d);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + d + 0.18);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.2);
+      });
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1400);
+    } catch (e) {}
+  }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  function startTimer(sec, label) {
+    sec = Math.max(5, Math.round(sec));
+    T.endAt = Date.now() + sec * 1000;
+    T.label = label || '타이머';
+    T.done = false;
+    $('tbar').hidden = false;
+    $('tbar').className = 'tbar';
+    $('tLabel').textContent = T.label;
+    drawTimer();
+    clearInterval(T.tick);
+    T.tick = setInterval(drawTimer, 250);
+    toast(timeLabel(sec) + ' 타이머를 시작했어요');
+  }
+  function drawTimer() {
+    var left = Math.max(0, (T.endAt - Date.now()) / 1000);
+    $('tTime').textContent = clock(left);
+    if (left <= 0 && !T.done) {
+      T.done = true;
+      clearInterval(T.tick);
+      $('tbar').className = 'tbar done';
+      $('tLabel').textContent = '다 됐어요! ' + (T.label || '');
+      $('tTime').textContent = '00:00';
+      beep(); vibrate([120, 80, 120, 80, 160]);
+    }
+  }
+  $('tAdd').addEventListener('click', function () {
+    if (T.done) { T.done = false; T.endAt = Date.now() + 60000; $('tbar').className = 'tbar'; clearInterval(T.tick); T.tick = setInterval(drawTimer, 250); }
+    else T.endAt += 60000;
+    drawTimer();
+  });
+  $('tStop').addEventListener('click', function () {
+    clearInterval(T.tick); T.done = false; $('tbar').hidden = true; $('tbar').className = 'tbar';
+  });
+
+  /* ============================================================
+     13. 토스트
+     ============================================================ */
+  var toastTimer = null;
+  function toast(msg, actionLabel, actionFn) {
+    var t = $('toast');
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (actionLabel ? '<button type="button">' + esc(actionLabel) + '</button>' : '');
+    t.className = 'toast show';
+    var b = t.querySelector('button');
+    if (b && actionFn) b.addEventListener('click', function () { t.className = 'toast'; actionFn(); });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, actionLabel ? 6000 : 2200);
+  }
+
+  /* ============================================================
+     14. 전체 새로고침
+     ============================================================ */
+  function refresh() {
+    if (S.tab === 'home') renderHome();
+    else if (S.tab === 'fridge') renderFridge();
+    else if (S.tab === 'search') renderSearch();
+    else if (S.tab === 'mine') renderMine();
+    if (!$('detail').hidden && curDetail) { /* 상세는 그대로 둠 */ }
+  }
+
+  /* ============================================================
+     15. 이벤트 연결
+     ============================================================ */
+  document.addEventListener('click', function (e) {
+    var open = e.target.closest('[data-open]');
+    if (open) { openDetail(open.getAttribute('data-open')); return; }
+    var cat = e.target.closest('[data-cat]');
+    if (cat) {
+      S.filter = cat.getAttribute('data-cat');
+      $('homeChips').innerHTML = filterChipsHTML(S.filter);
+      $('searchChips').innerHTML = filterChipsHTML(S.filter);
+      refresh();
+      return;
+    }
+    var go = e.target.closest('[data-goto]');
+    if (go) { setTab(go.getAttribute('data-goto')); return; }
+    var more = e.target.closest('[data-more]');
+    if (more) { S.showMany = true; renderHome(); return; }
+    var sq = e.target.closest('[data-save-q]');
+    if (sq) { openRecipeModal(null, sq.getAttribute('data-save-q')); return; }
+  });
+
+  $('q').addEventListener('input', function () {
+    S.q = this.value;
+    renderSearch();
+  });
+  $('qClear').addEventListener('click', function () {
+    $('q').value = ''; S.q = ''; renderSearch(); $('q').focus();
+  });
+  $('myNew').addEventListener('click', function () { openRecipeModal(null, ''); });
+  $('rCancel').addEventListener('click', closeRecipeModal);
+  $('rSave').addEventListener('click', saveRecipe);
+  $('mRecipe').addEventListener('click', function (e) {
+    if (e.target === $('mRecipe')) closeRecipeModal();
+  });
+
+  /* ============================================================
+     16. 시작
+     ============================================================ */
+  loadLocal();
+  bindFridge();
+  renderHome();
+  renderFridge();
+  renderSearch();
+  renderMine();
+  if (Object.keys(S.fridge).length) {
+    var b = $('tabFridgeN'); if (b) { b.hidden = false; b.textContent = Object.keys(S.fridge).length; }
+  }
+  initFB();
+  setSync(fbOn ? '가족과 실시간 동기화 중' : '이 기기에 저장 중', fbOn);
+
+  window.__ck = { S: S, RECIPES: RECIPES, matchOf: matchOf, addIngredient: addIngredient };
+})();
+</script>
+<!-- 「📲 앱으로 설치」 공통 버튼 -->
+<script src="./pwa-install.js?v=1" defer></script>
+</body>
+</html>
