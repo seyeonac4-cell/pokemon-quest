@@ -1,11 +1,12 @@
 /* ============================================================
    kte-data.js — 🗣️ 한→영 즉시 말하기 훈련 문장 은행
    ------------------------------------------------------------
-   4단계 · 패턴별 묶음 · 문장마다 💡 tip
+   5단계 · 패턴별 묶음 · 문장마다 💡 tip
    · 🌱 형원  : be동사·현재시제·기초 어휘 (3~5단어)
    · 🦊 L1   : 현재/과거/미래·진행형·조동사·부정·의문문
    · 🚀 L2   : 현재완료·수동태·관계대명사·to부정사/동명사·비교
    · 🎓 L3   : 분사구문·가정법·도치·긴 문장·관용 표현
+   · ✨ 연결어: 고급 연결어 12개 (말하기·글쓰기) — 연결어마다 2문장
    ============================================================ */
 window.KTE_DATA = {
   levels: [
@@ -299,6 +300,60 @@ window.KTE_DATA = {
           { ko: '나는 그에게 진심으로 감사해.', en: 'I am truly grateful to him.', tip: 'grateful to 사람, grateful for 일.' },
           { ko: '그 소식은 나에게 큰 충격이었어.', en: 'The news came as a great shock to me.', tip: "come as a shock은 '충격으로 다가오다'." },
           { ko: '그가 성공한 것은 노력 덕분이야.', en: 'It is thanks to his effort that he succeeded.', tip: "thanks to는 '~덕분에'." }
+        ]}
+      ]
+    },
+    {
+      id: 'cx', emoji: '✨', name: '고급 연결어 12', sub: '말하기·글쓰기', kid: 'yunjin',
+      desc: '부인할 수 없이·게다가·그럼에도 … 12개 연결어로 문장 잇기',
+      groups: [
+        { name: 'Undeniably · 부인할 수 없이', items: [
+          { ko: '부인할 수 없이, 윤진이의 영어 발음은 아주 좋아.', en: "Undeniably, Yunjin's English pronunciation is very good.", tip: "문장 맨 앞에 쓰면 'Undeniably,' 하고 콤마(,)를 꼭! '부인할 수 없이'라는 말이 문장 전체를 꾸며요." },
+          { ko: '그 아기 고양이는 부인할 수 없이 귀여워.', en: 'That kitten is undeniably cute.', tip: "형용사(cute) 바로 앞에 넣어요. 'undeniably cute' = 부인할 수 없이 귀여운. kitten은 아기 고양이!" }
+        ]},
+        { name: 'Crucially · 결정적으로', items: [
+          { ko: '결정적으로, 시험 전날은 푹 자야 해.', en: 'Crucially, you must sleep well the night before a test.', tip: "정말 중요한 걸 말할 때 문장 맨 앞에 'Crucially,' + 콤마. 회화에서는 'Most importantly,'도 같은 뜻이에요." },
+          { ko: '이 퍼즐에서는 순서가 결정적으로 중요해.', en: 'The order is crucially important in this puzzle.', tip: "형용사 important 앞에 붙여 'crucially important' = 결정적으로 중요한. 부사는 꾸밀 말 바로 앞에!" }
+        ]},
+        { name: 'Significantly · 상당히', items: [
+          { ko: '윤진이는 전보다 상당히 빨리 뛰어.', en: 'Yunjin runs significantly faster than before.', tip: "비교급(faster) 앞에 붙여 '눈에 띄게 더 빨리'. much·even과 같은 자리예요." },
+          { ko: '새 학원은 우리 집에서 상당히 가까워.', en: 'The new academy is significantly closer to my house.', tip: "closer 같은 비교급 앞에 significantly. '상당히 더 가까운'이라는 뜻이에요." }
+        ]},
+        { name: 'Moreover · 게다가', items: [
+          { ko: '이 책은 정말 재미있어. 게다가 그림도 아주 예뻐.', en: 'This book is really fun. Moreover, the pictures are beautiful.', tip: "게다가 = Moreover. 문장 맨 앞 + 콤마. 말할 땐 두 문장, 글로 쓸 땐 세미콜론(;)으로 이어 써요." },
+          { ko: '그는 친절해. 게다가 아주 똑똑해.', en: 'He is kind. Moreover, he is very smart.', tip: "moreover 뒤에는 꼭 콤마! 'and moreover'처럼 and를 붙여 쓰지는 않아요." }
+        ]},
+        { name: 'Conversely · 반대로', items: [
+          { ko: '나는 매운 음식을 잘 먹어. 반대로, 내 친구는 매운 걸 하나도 못 먹어.', en: "I can eat spicy food; conversely, my friend can't eat it at all.", tip: "정확히 반대되는 경우에만 Conversely. 문장 맨 앞 + 콤마. 단순히 '그런데'는 But이나 However!" },
+          { ko: '더운 날에는 사람들이 아이스크림을 먹어. 반대로, 추운 날에는 따뜻한 차를 마셔.', en: 'On hot days, people eat ice cream; conversely, on cold days, they drink warm tea.', tip: "앞 문장과 짝이 되는 반대 상황을 보여 줄 때 써요. 글로 쓸 땐 세미콜론(;) + conversely + 콤마." }
+        ]},
+        { name: 'Nevertheless · 그럼에도 불구하고', items: [
+          { ko: '비가 많이 왔어. 그럼에도 불구하고 우리는 소풍을 갔어.', en: 'It rained a lot. Nevertheless, we went on the picnic.', tip: "그럼에도 불구하고 = Nevertheless. 문장 맨 앞 + 콤마(,)를 꼭 넣어요. 'Nevertheless we'처럼 콤마를 빼면 틀린 느낌!" },
+          { ko: '그 책은 아주 두꺼워. 그럼에도 불구하고 나는 하루 만에 다 읽었어.', en: 'The book is very thick. Nevertheless, I finished it in one day.', tip: "'그래도 여전히'라는 뜻이라 뒤에 놀라운 결과가 와요. Nevertheless = Nonetheless, 둘 다 같은 말이에요." }
+        ]},
+        { name: 'Admittedly · 인정하건대', items: [
+          { ko: '인정하건대, 나는 어제 숙제를 다 못 했어.', en: "Admittedly, I didn't finish all my homework yesterday.", tip: "인정하건대 = Admittedly. 문장 맨 앞 + 콤마. 내가 인정하기 싫은 사실을 먼저 꺼낼 때 써요." },
+          { ko: '그 시험은, 인정하건대, 생각보다 쉬웠어.', en: 'The test was, admittedly, easier than I thought.', tip: "문장 중간에 넣을 땐 앞뒤로 콤마 두 개! 'was, admittedly, easier' — 콤마를 빼면 어색해져요." }
+        ]},
+        { name: 'Alternatively · 그게 아니면', items: [
+          { ko: '우리는 버스를 탈 수 있어. 그게 아니면, 걸어가도 돼.', en: 'We can take the bus. Alternatively, we can walk.', tip: "그게 아니면 = Alternatively. 문장 맨 앞 + 콤마. 다른 방법을 하나 더 보여 줄 때 써요." },
+          { ko: '숙제를 지금 해도 돼. 그게 아니면, 저녁을 먹고 해도 돼.', en: 'You can do your homework now; alternatively, you can do it after dinner.', tip: "or 대신 쓰면 글이 근사해져요. 세미콜론(;) + alternatively + 콤마로 두 문장을 이어요." }
+        ]},
+        { name: 'Consequently · 그 결과로', items: [
+          { ko: '나는 밤을 새웠어. 그 결과로, 아침에 너무 피곤했어.', en: 'I stayed up all night. Consequently, I was very tired in the morning.', tip: "그 결과로 = Consequently. 앞일 때문에 뒤일이 생겼을 때, 문장 맨 앞 + 콤마." },
+          { ko: '비가 계속 내렸어. 그 결과로, 운동회가 다음 주로 미뤄졌어.', en: 'It kept raining. Consequently, the school sports day was put off until next week.', tip: "'그래서(so)'를 consequently로 바꾸면 글이 훨씬 고급스러워져요. 콤마 잊지 마세요!" }
+        ]},
+        { name: 'Hence · 그러므로', items: [
+          { ko: '오늘은 일요일이야. 그러므로 학교에 안 가도 돼.', en: "Today is Sunday. Hence, we don't have to go to school.", tip: "그러므로 = Hence. 문장 맨 앞 + 콤마. so와 뜻은 같지만 훨씬 짧고 격식 있는 말이에요." },
+          { ko: '그는 매일 연습했어. 그러므로 그는 지금 피아노를 아주 잘 쳐.', en: 'He practiced every day. Hence, he plays the piano very well now.', tip: "hence 뒤에도 콤마! 'hence the name'처럼 명사만 붙여 '그래서 그 이름'이라고도 해요." }
+        ]},
+        { name: 'Accordingly · 따라서', items: [
+          { ko: '규칙이 바뀌었어. 따라서 우리는 새 규칙을 따라야 해.', en: 'The rules have changed. Accordingly, we must follow the new rules.', tip: "따라서 = Accordingly. 문장 맨 앞 + 콤마. 앞의 내용에 '맞춰서' 행동한다는 뜻이에요." },
+          { ko: '우리는 규칙에 따라서 행동했어.', en: 'We acted accordingly.', tip: "문장 끝에 붙이면 '그에 맞게'라는 뜻: act accordingly = 그에 맞게 행동하다. 주어 + 동사 + accordingly!" }
+        ]},
+        { name: 'Thereby · 그렇게 함으로써', items: [
+          { ko: '그는 매일 연습했어. 그렇게 함으로써 그는 피아노 대회에서 우승했어.', en: 'He practiced every day, thereby winning the piano contest.', tip: "thereby는 두 문장을 하나로! thereby + 동사-ing: thereby winning = 그렇게 함으로써 우승한." },
+          { ko: '우리는 전기를 아꼈어. 그렇게 함으로써 지구를 조금 도왔어.', en: 'We saved electricity, thereby helping the Earth a little.', tip: "thereby 뒤에는 주로 -ing가 와요. 'thereby we helped'처럼 주어 + 동사를 그대로 붙이면 틀려요." }
         ]}
       ]
     }
