@@ -618,21 +618,62 @@ function coneSVG(opt){
   s += '<circle cx="'+cx+'" cy="'+bot+'" r="3.5" fill="#E2601A"/>';
   return svgWrap(w,h,s);
 }
-/* 입체도형: 각기둥(직육면체) */
+/* 입체도형: 직육면체(각기둥) — 12개 모서리를 하나도 빠뜨리지 않는다.
+   앞면 = 가로 × 높이, 오른쪽 위로 비스듬한 방향 = 세로(깊이).
+   보이는 모서리 9개는 실선, 가려진 모서리 3개(뒤 왼쪽 세로·뒤 바닥·바닥 왼쪽)는 점선.
+   opt.blocks=true 이면 1cm³ 블록 눈금과 바닥 한 층을 색으로 보여 준다. */
 function prismSVG(opt){
-  opt=opt||{}; var w=opt.w||250,h=opt.h||210;
-  var x=48,y=62,Wd=110,Hd=104,dx=54,dy=-30;
-  var s='<path d="M'+x+','+y+' L'+(x+Wd)+','+y+' L'+(x+Wd+dx)+','+(y+dy)+' L'+(x+dx)+','+(y+dy)+' Z" fill="rgba(242,113,27,.16)" stroke="#F2711B" stroke-width="3"/>';
-  s += '<path d="M'+x+','+(y+Hd)+' L'+(x+Wd)+','+(y+Hd)+' L'+(x+Wd+dx)+','+(y+Hd+dy)+' L'+(x+dx)+','+(y+Hd+dy)+' Z" fill="rgba(242,113,27,.10)" stroke="#F2711B" stroke-width="2" stroke-dasharray="6 5"/>';
-  s += '<rect x="'+x+'" y="'+y+'" width="'+Wd+'" height="'+Hd+'" fill="rgba(47,107,255,.10)" stroke="#2F6BFF" stroke-width="3"/>';
-  s += line(x+Wd,y,x+Wd,y+Hd,'#2F6BFF',3);
-  s += line(x,y+Hd,x+Wd,y+Hd,'#2F6BFF',3);
-  s += line(x+Wd,y,x+Wd+dx,y+dy,'#2F6BFF',2);
-  s += line(x+Wd,y+Hd,x+Wd+dx,y+Hd+dy,'#2F6BFF',3);
-  s += line(x+dx,y+dy,x+dx,y+Hd+dy,'#2F6BFF',2);
-  s += txt(x+Wd/2, y+Hd+18, opt.aLabel||'가로','#2F6BFF',12);
-  s += txt(x-10, y+Hd/2+4, opt.bLabel||'세로','#2F6BFF',12,'end');
-  s += txt(x+Wd+dx+10, y+dy+18, opt.cLabel||'높이','#F2711B',12,'start');
+  opt = opt || {};
+  var w = opt.w || 250, h = opt.h || 210;
+  var a = opt.a || 3, b = opt.b || 4, c = opt.c || 4;      /* 가로 · 세로(깊이) · 높이 */
+  var show = opt.labels !== false;
+  var CS = 0.49, SN = 0.34;                                 /* 깊이 방향(카발리에) — 실제 교과서 그림처럼 */
+  var padL = show ? 44 : 20, padR = show ? 44 : 20;
+  var padT = show ? 24 : 16, padB = show ? 30 : 16;
+  var availW = w - padL - padR, availH = h - padT - padB;
+  var k = Math.min(availW / (a + b*CS), availH / (c + b*SN), 40);
+  var fw = a*k, fh = c*k, dx = b*k*CS, dy = -b*k*SN;
+  var ox = padL + (availW - (fw + dx)) / 2;
+  var oy = padT + (availH - (fh - dy)) / 2 - dy;
+  var A={x:ox,y:oy}, B={x:ox+fw,y:oy}, C={x:ox+fw,y:oy+fh}, D={x:ox,y:oy+fh};
+  var A2={x:ox+dx,y:oy+dy}, B2={x:ox+fw+dx,y:oy+dy}, C2={x:ox+fw+dx,y:oy+fh+dy}, D2={x:ox+dx,y:oy+fh+dy};
+  function P(p){ return p.x.toFixed(1)+','+p.y.toFixed(1); }
+  var s='';
+  /* ① 보이는 세 면(앞·위·오른쪽)을 먼저 칠한다 */
+  s += '<polygon points="'+P(A)+' '+P(B)+' '+P(B2)+' '+P(A2)+'" fill="rgba(242,113,27,.16)"/>';
+  s += '<polygon points="'+P(B)+' '+P(C)+' '+P(C2)+' '+P(B2)+'" fill="rgba(242,113,27,.18)"/>';
+  s += '<rect x="'+ox.toFixed(1)+'" y="'+oy.toFixed(1)+'" width="'+fw.toFixed(1)+'" height="'+fh.toFixed(1)+'" fill="'+(opt.blocks?'rgba(47,107,255,.06)':'rgba(47,107,255,.10)')+'"/>';
+  /* ② 가려진 모서리 3개 — 앞면·옆면 뒤로 숨는 모서리도 교과서처럼 점선으로 표시 (블록 그림에서는 생략) */
+  if(!opt.blocks){
+    s += line(A2.x,A2.y,D2.x,D2.y,'#8E9AC0',2,'7 5');   /* 뒤 왼쪽 세로 모서리 */
+    s += line(D2.x,D2.y,D.x,D.y,'#8E9AC0',2,'7 5');     /* 바닥 왼쪽(깊이) 모서리 */
+    s += line(C2.x,C2.y,D2.x,D2.y,'#8E9AC0',2,'7 5');   /* 뒤 바닥 모서리 */
+  }
+  /* ③ 1cm³ 블록 눈금 — 바닥 한 층(가로×세로)을 먼저 깔고 높이만큼 층을 쌓는 모습 */
+  if(opt.blocks){
+    var gl='rgba(47,107,255,.30)';
+    s += '<rect x="'+ox.toFixed(1)+'" y="'+(oy+fh-k).toFixed(1)+'" width="'+fw.toFixed(1)+'" height="'+k.toFixed(1)+'" fill="rgba(242,113,27,.20)"/>';
+    s += '<polygon points="'+(ox+fw).toFixed(1)+','+(oy+fh-k).toFixed(1)+' '+(ox+fw).toFixed(1)+','+(oy+fh).toFixed(1)+' '+(ox+fw+dx).toFixed(1)+','+(oy+fh+dy).toFixed(1)+' '+(ox+fw+dx).toFixed(1)+','+(oy+fh-k+dy).toFixed(1)+'" fill="rgba(242,113,27,.14)"/>';
+    for(var i=1;i<a;i++) s += line(ox+i*k,oy,ox+i*k,oy+fh,gl,1.2);
+    for(var j=1;j<c;j++) s += line(ox,oy+j*k,ox+fw,oy+j*k,gl,1.2);
+    for(var i2=1;i2<a;i2++) s += line(ox+i2*k,oy,ox+i2*k+dx,oy+dy,gl,1.2);
+    for(var j2=1;j2<b;j2++){ var xa=ox+j2*k*CS, ya=oy-j2*k*SN; s += line(xa,ya,xa+fw,ya,gl,1.2); }
+    for(var j3=1;j3<c;j3++) s += line(ox+fw,oy+j3*k,ox+fw+dx,oy+j3*k+dy,gl,1.2);
+    for(var i3=1;i3<b;i3++){ var xb=ox+fw+i3*k*CS, yb=oy-i3*k*SN; s += line(xb,yb,xb,yb+fh,gl,1.2); }
+  }
+  /* ④ 보이는 모서리 9개 (실선) */
+  s += '<rect x="'+ox.toFixed(1)+'" y="'+oy.toFixed(1)+'" width="'+fw.toFixed(1)+'" height="'+fh.toFixed(1)+'" fill="none" stroke="#2F6BFF" stroke-width="3" stroke-linejoin="round"/>';
+  s += line(A.x,A.y,A2.x,A2.y,'#2F6BFF',3);   /* 앞 왼쪽 → 뒤 왼쪽 (깊이) */
+  s += line(B.x,B.y,B2.x,B2.y,'#2F6BFF',3);   /* 앞 오른쪽 → 뒤 오른쪽 (깊이) */
+  s += line(A2.x,A2.y,B2.x,B2.y,'#2F6BFF',3); /* 뒤 위 */
+  s += line(B2.x,B2.y,C2.x,C2.y,'#2F6BFF',3); /* 뒤 오른쪽 세로 */
+  s += line(C.x,C.y,C2.x,C2.y,'#2F6BFF',3);   /* 바닥 오른쪽 (깊이) */
+  /* ⑤ 길이 라벨: 아래=가로, 왼쪽=높이, 오른쪽 위=세로(깊이) */
+  if(show){
+    s += txt(ox+fw/2, oy+fh+20, opt.aLabel||'가로', '#2F6BFF', 13);
+    s += txt(ox-8, oy+fh/2+5, opt.cLabel||'높이', '#2F6BFF', 13, 'end');
+    s += txt(B2.x+7, B2.y+4, opt.bLabel||'세로', '#F2711B', 13, 'start');
+  }
   return svgWrap(w,h,s);
 }
 /* 좌표평면 (격자·축·눈금·원점) */
@@ -1240,7 +1281,7 @@ function genSolid(){
     var v3 = a*b*c;
     return choice('가로 ' + a + 'cm, 세로 ' + b + 'cm, 높이 ' + c + 'cm인 직육면체의 부피는?', v3 + 'cm³',
       strPick4(v3 + 'cm³', [(a*b) + 'cm³', ((a+b+c)*2) + 'cm', (v3+a) + 'cm³', (v3-b) + 'cm³', (a+b+c) + 'cm³', (v3*2) + 'cm³']),
-      '가로 × 세로 × 높이 = ' + a + '×' + b + '×' + c + ' = ' + v3 + 'cm³!', prismSVG({ aLabel:a + 'cm', bLabel:b + 'cm', cLabel:c + 'cm' }), '직육면체 부피');
+      '가로 × 세로 × 높이 = ' + a + '×' + b + '×' + c + ' = ' + v3 + 'cm³!', prismSVG({ a:a, b:b, c:c, aLabel:a + 'cm', bLabel:b + 'cm', cLabel:c + 'cm' }), '직육면체 부피');
   }
   var rr = ri(2, 4);
   var v4 = r2d(4/3 * 3.14 * rr * rr * rr), surf = r2d(4 * 3.14 * rr * rr);
@@ -1683,9 +1724,14 @@ var UNITS = [
     example:'엇각 60° → 다른 엇각도 60°,  같은 쪽 내각은 180° − 60° = 120°',
     gen:[genAngle], art:function(){ return parallelSVG(60,320,190,'alt',60); } },
   { g:1, area:'geo', no:6, title:'다각형 · 원 · 입체도형', stage:'중1 Ⅵ. 평면도형과 입체도형',
-    concept:'n각형 내각의 합은 (n−2)×180°. 원의 둘레는 지름×3.14, 기둥의 부피는 밑넓이×높이!',
-    example:'오각형 (5−2)×180° = 540°,  원기둥 부피 = 3.14 × r² × h',
-    gen:[genPolygon, genSector, genSolid], art:function(){ return polygonSVG(6,{diag:true}); } },
+    concept:'n각형 내각의 합은 (n−2)×180°. 기둥의 부피 = 밑넓이×높이! 직육면체는 1cm³ 블록을 가로×세로로 깔아 한 층을 만들고, 그 층을 높이만큼 쌓아요.',
+    example:'오각형 (5−2)×180° = 540° · 직육면체: 한 층 12개(3×4) × 4층 = 48cm³ · 원기둥 3.14×r²×h',
+    gen:[genPolygon, genSector, genSolid], art:function(){
+      return '<div style="display:flex;gap:8px;align-items:center;justify-content:center">'
+        + polygonSVG(6,{diag:true,w:132,h:118})
+        + prismSVG({a:3,b:4,c:4,aLabel:'3cm',bLabel:'4cm',cLabel:'4cm',blocks:true,w:184,h:122})
+        + '</div>';
+    } },
   { g:1, area:'logic', no:7, title:'자료의 정리와 해석', stage:'중1 Ⅶ. 자료의 정리',
     concept:'평균은 합÷개수, 중앙값은 가운데 값, 최빈값은 가장 많이 나온 값이에요.',
     example:'1, 3, 5, 7, 9 → 평균 5, 중앙값 5',
@@ -2223,6 +2269,7 @@ window.__mm = {
   },
   units: function(){ return UNITS.map(function(u){ return { no:u.no, g:u.g, title:u.title, gens:u.gen.length }; }); },
   art: function(i){ return UNITS[i].art ? UNITS[i].art() : ''; },
+  prism: function(o){ return prismSVG(o || {}); },
   concept: function(i){ return { text:UNITS[i].concept, example:UNITS[i].example, art: UNITS[i].art ? UNITS[i].art() : '' }; }
 };
 })();
