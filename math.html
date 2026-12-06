@@ -259,6 +259,8 @@ select.sel{
   }
   #printPage .pp-title{font-size:10.5pt;font-weight:900;margin:0 0 1mm}
   #printPage .pp-sub{font-size:7.8pt;color:#6B4B2A;margin-bottom:2.5mm;font-weight:700}
+  #printPage .pp-page{break-after:page;page-break-after:always}
+  #printPage .pp-page:last-child{break-after:auto;page-break-after:auto}
   #printPage img{max-width:100%;max-height:250mm;display:block;margin:0 auto}
 }
 </style>
@@ -366,7 +368,7 @@ select.sel{
   <div class="box">
     <h3 id="vTitle">깨끗한 새 문제지</h3>
     <div class="sm" id="vSub"></div>
-    <img class="viewimg" id="vImg" alt="깨끗한 문제지">
+    <div id="vPages"></div>
     <button class="close" id="vPrint" type="button">🖨️ 이 문제지 A4로 인쇄</button>
     <button class="close ghost" id="vClose" type="button">닫기</button>
   </div>
@@ -703,11 +705,15 @@ select.sel{
     var w = allSheets().filter(function (x) { return x.id === id; })[0];
     if (!w) { toast('문제지를 찾지 못했어요'); return; }
     var kid = KID[w.kid] || {};
+    var pages = (w.pages && w.pages.length) ? w.pages : [w.page];
     $('printPage').innerHTML =
       '<div class="pp-title">' + esc(w.title || '수학 문제지') + '</div>' +
       '<div class="pp-sub">' + esc(w.kid_name || kid.name || '') + ' · ' + fmtDay(w.date) +
-        (w.unit ? ' · ' + esc(w.unit) : '') + ' · 연필 흔적 지운 새 문제지</div>' +
-      '<img alt="" src="' + esc(w.page) + '">';
+        (w.unit ? ' · ' + esc(w.unit) : '') + ' · 연필 흔적 지운 새 문제지' +
+        (pages.length > 1 ? ' · ' + pages.length + '쪽' : '') + '</div>' +
+      pages.map(function (src) {
+        return '<div class="pp-page"><img alt="" src="' + esc(src) + '"></div>';
+      }).join('');
     waitImages($('printPage')).then(function () {
       document.body.setAttribute('data-print', 'worksheet');
       setTimeout(function () {
@@ -954,8 +960,12 @@ select.sel{
     if (!w) return;
     printTarget = w.id;
     $('vTitle').textContent = w.title || '깨끗한 새 문제지';
-    $('vSub').textContent = (w.kid_name || '') + ' · ' + fmtDay(w.date) + (w.unit ? ' · ' + w.unit : '') + ' · 연필 흔적 지운 인쇄본';
-    $('vImg').src = w.page || w.thumb;
+    $('vSub').textContent = (w.kid_name || '') + ' · ' + fmtDay(w.date) + (w.unit ? ' · ' + w.unit : '') +
+      ' · ' + ((w.pages && w.pages.length) ? w.pages.length + '쪽' : '1쪽') + ' 새 문제지';
+    var pages = (w.pages && w.pages.length) ? w.pages : [w.page || w.thumb];
+    $('vPages').innerHTML = pages.map(function (src, i) {
+      return '<img class="viewimg" alt="새 문제지 ' + (i + 1) + '쪽" style="margin-bottom:8px" src="' + esc(src) + '">';
+    }).join('');
     openSheetEl($('viewSheet'));
   }
   $('vClose').addEventListener('click', function () { closeSheetEl($('viewSheet')); });
