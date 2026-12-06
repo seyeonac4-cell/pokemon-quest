@@ -257,8 +257,8 @@ cd pokemon-quest
 claude            # Claude Code 실행 (ECC 플러그인 설치 후)
 ```
 
-- Claude Code는 저장소 루트의 **`DESIGN.md`·`TEAM.md`를 자동으로 읽는 위치**에 두면 작업 시작 때 규칙으로 삼는다.
-  (`CLAUDE.md`를 따로 쓰고 싶으면 `@DESIGN.md`, `@TEAM.md` 한 줄씩 넣어 연결한다.)
+- Claude Code는 세션을 시작할 때 저장소 루트의 **`CLAUDE.md`만 자동으로 읽는다**. 그래서 루트 `CLAUDE.md`에 `@DESIGN.md`, `@TEAM.md`를 넣어 두었다 — clone 하면 규칙 두 문서가 그대로 따라온다.
+  (`CLAUDE.md`를 지우면 자동으로 읽히지 않으니 지우지 않는다. 다른 위치에서 열면 "DESIGN.md와 TEAM.md를 읽고 시작해"라고 한 줄 말해 주면 된다.)
 - ECC 명령: `/ecc:plan "만들 것"` → `/ecc:code-review` → `/ecc:save-session`
 - 자동 점검은 이 문서 6장을 그대로 붙여 넣어 실행한다: *"TEAM.md 6장 program.md 체크리스트대로 라이브 점검하고 `playbooks/ai-team-hub/runs/`에 기록해 줘."*
 - 폰(픽클)에서 하는 작업과 **같은 저장소·같은 규칙**을 본다. 충돌을 줄이려면 PC 작업 전에 `git pull`, 끝나면 바로 push.
