@@ -408,6 +408,7 @@
   function speakLine(i) {
     if (!synth) { toast('이 브라우저에서는 듣기가 안 돼요. 읽기로 해 볼까요?'); return; }
     if (!chap || i < 0 || i >= chap.lines.length) return;
+    var wasPlaying = playing;
     stopSpeech();
     var my = token;               /* stopSpeech가 token을 올렸으므로 이 값이 이번 재생의 표식 */
     var lineEl = page.querySelector('.rl[data-line="' + i + '"]');
@@ -447,7 +448,12 @@
       toast('소리를 재생하지 못했어요. 한 번 더 눌러 주세요');
     };
     playing = true; paintPlay();
-    try { synth.speak(u); } catch (e) { playing = false; paintPlay(); toast('소리를 재생하지 못했어요'); }
+    /* 안드로이드 크롬은 cancel 직후 speak 를 바로 하면 첫 줄을 건너뛰기도 해서 아주 짧게 쉰다 */
+    function fire() {
+      if (my !== token) return;
+      try { synth.speak(u); } catch (e) { playing = false; paintPlay(); toast('소리를 재생하지 못했어요'); }
+    }
+    if (wasPlaying) setTimeout(fire, 70); else fire();
   }
 
   function togglePlay() {
