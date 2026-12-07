@@ -45,7 +45,7 @@
   var CATALOG = {
     /* ---------- 바닥 개념 (기초 3문제) ---------- */
     'count-basic': {
-      label: '수 세기·크기 비교', band: '초1', prereq: null,
+      label: '수 세기(1부터 20까지)', band: '초1', prereq: null,
       why: '수를 셀 때는 하나씩 늘어나고, 더 큰 수는 뒤에 오는 수예요.',
       drill: [
         D('8과 5 중 더 큰 수는?', ['8', '5', '3', '13'], 0,
@@ -299,7 +299,7 @@
 
     /* ---------- 초등 단원 (교과 단원 → 바닥 개념) ---------- */
     'count-compare': {
-      label: '수 세기·크기 비교', band: '초1', prereq: 'count-basic',
+      label: '수 세기와 크기 비교', band: '초1', prereq: 'count-basic',
       why: '수 순서가 헷갈리면 크기 비교도 흔들려요. 1부터 차례대로 세어 보면 바로 잡혀요.'
     },
     'make-ten': {
