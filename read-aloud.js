@@ -428,8 +428,9 @@
     };
     u.onend = function () {
       if (my !== token) return;
-      stopEst(); clearHL(lineEl);
+      stopEst();
       var nx = i + 1;
+      if (nx >= chap.lines.length) clearHL(lineEl);
       if (nx < chap.lines.length) {
         var wait = /[.!?]['"]?$/.test(chap.lines[i].en) ? 430 : 240;
         var myNow = token;
