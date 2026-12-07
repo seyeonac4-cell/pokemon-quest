@@ -546,7 +546,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   /* ---------- 영상 재생 ---------- */
   var vidNow = null, vState = -1, timer = null, endTimer = null, tickTimer = null;
   /* 재생 위치(초). 유튜브가 보내 주는 정보로만 채운다 */
-  var vCurS = 0, vDurS = 0, vDragging = false, vGuardUntil = 0, pendingSeek = null, posTimer = null;
+  var vCurS = 0, vDurS = 0, vDragging = false, vGuardUntil = 0, pendingSeek = null, posTimer = null, lastPosAt = 0;
 
   function origin(){
     try{ return location.origin; }catch(e){ return ''; }
@@ -567,7 +567,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 
   /* ---------- 재생 위치 막대 ---------- */
   function fmtT(sec){
-    sec = Math.max(0, Math.round(sec || 0));
+    sec = Math.max(0, Math.floor(sec || 0));   /* 유튜브 표시처럼 내림 */
     var m = Math.floor(sec / 60), x = sec % 60;
     return (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x;
   }
@@ -610,12 +610,13 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     if($('vPause')) $('vPause').hidden = true;
   }
   function skipBy(d){ seekToTime((vCurS || 0) + d); }
+  /* 유튜브는 재생 중에 위치를 0.2초마다 보내 준다. 1.5초 넘게 조용하면 한 번 물어본다 */
   function startPos(){
     stopPos();
     posTimer = setInterval(function(){
       if(vDragging || $('vModal').hidden || !vIframe()) return;
-      vCmd('getCurrentTime');
-    }, 700);
+      if(Date.now() - lastPosAt > 1500) vCmd('getCurrentTime');
+    }, 1000);
   }
   function stopPos(){
     if(posTimer){ clearInterval(posTimer); posTimer = null; }
@@ -795,6 +796,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     else if(j.event === 'infoDelivery' && j.info && typeof j.info.playerState === 'number') st = j.info.playerState;
     /* 재생 위치·전체 길이 받기 */
     if(j.event === 'infoDelivery' && j.info){
+      lastPosAt = Date.now();
       if(typeof j.info.duration === 'number' && j.info.duration > 0 && Math.abs((vDurS || 0) - j.info.duration) > 0.5){
         vDurS = j.info.duration;
         paintSeek();
