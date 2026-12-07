@@ -19,6 +19,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/vocab/vocab-icon-180.png?v=2">
 <link rel="manifest" href="./manifest-vocab.json">
 <script src="./study-key.js"></script>
+<script src="./weakness-tracker.js?v=1"></script>
 <style>
 /* ============================================================
    📚 윤진 영단어 암기 · 시험  (vocab.html)
@@ -503,6 +504,7 @@ body{
           <h3>오답 노트 <span id="wrongCount">0</span></h3>
           <div id="wrongList"></div>
         </div>
+        <div id="wkPanel" style="margin-top:12px"></div>
         <div class="res-btns">
           <button type="button" class="btn primary big" id="retryWrong">틀린 단어만 다시 시험 🔁</button>
           <button type="button" class="btn hlbig big" id="retryHl">🖍️ 형광펜 단어만 다시 시험</button>
@@ -1189,11 +1191,36 @@ body{
     finishAnswer(norm(val) === norm(it.w.en), val);
   }
 
+  /* ---------- 약점 추적 (단어장 = 한 개념) ---------- */
+  function vocabConceptFor(spell) {
+    if (!SET || !window.Weakness) return null;
+    var cid = (spell ? 'vocab:spell:' : 'vocab:mean:') + SET.id;
+    var label = (SET.unit ? SET.unit : (SET.label || '단어장'));
+    Weakness.register({
+      id: cid,
+      label: label + ' · ' + (spell ? '철자' : '뜻'),
+      why: spell
+        ? '철자를 소리로 나눠 읽는 힘이 먼저예요. 모음 팀(ea·oa·ai) 소리부터 다시 잡아요.'
+        : '단어의 뜻을 한국어로 바로 떠올리는 연습이 먼저예요. 쉬운 기본 단어부터 다시 봐요.',
+      prereq: spell ? 'phonics-vowel' : 'vocab-base'
+    });
+    return cid;
+  }
+  function vocabConcept() { return vocabConceptFor(quiz && quiz.mode === 'spell'); }
+  function renderWeakVocab() {
+    var host = $('#wkPanel'); if (!host) return;
+    host.innerHTML = '';
+    if (!window.Weakness) return;
+    Weakness.panel(host, { apps:['vocab'], kid:'yunjin', limit:3,
+      title:'윤진 영단어 약점 TOP 3', sub:'틀린 단어에서 기초 소리·뜻까지 짚어 봐요' });
+  }
+
   function finishAnswer(ok, given) {
     var it = quiz.items[quiz.i];
     var fb = $('#qFeedback');
     var wasHl = hlOf(it.w);
     if (ok) {
+      if (window.Weakness && SET) Weakness.record('vocab', 'yunjin', vocabConcept(), true);
       sfxOK();
       fb.className = 'q-feedback ok';
       fb.innerHTML = '정답이에요! 🎉' + (quiz.mode === 'spell' ? '<small>' + it.w.en + '</small>' : '');
@@ -1213,6 +1240,12 @@ body{
         '<small>정답: <b class="en">' + it.w.en + '</b> · ' + koClean(it.w.ko) + '</small>' +
         (wasHl ? '<small>🖍️ 형광펜 단어라 계속 표시해 둘게요</small>' : '<small>🖍️ 형광펜으로 표시해 뒀어요</small>');
       quiz.wrong.push({ w: it.w, given: String(given || '').trim() });
+      if (window.Weakness && SET) {
+        Weakness.record('vocab', 'yunjin', vocabConcept(), false, {
+          q: (quiz.mode === 'en2ko' ? it.w.en : koClean(it.w.ko)),
+          given: String(given || '').trim()
+        });
+      }
       setMark(it.w, 'unsure');
       setHl(it.w, true);
       if (quiz.mode === 'spell') $('#qInput').disabled = true;
@@ -1295,6 +1328,7 @@ body{
     };
     saveLS(LS_LAST, lastQuiz);
     refreshCounts();
+    renderWeakVocab();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -1510,6 +1544,10 @@ body{
       if (!dict.prior[w.en]) dict.prior[w.en] = { hl: hlOf(w), mark: markOf(w) };
       if (markOf(w) !== 'unsure') setMark(w, 'unsure');
       if (!hlOf(w)) setHl(w, true);
+      if (window.Weakness && SET) {
+        var cid = vocabConceptFor(true);
+        if (cid) Weakness.evidence('vocab', 'yunjin', cid, 'dict:' + SET.id + ':' + w.en, { q: w.en, given: '받아쓰기에서 틀림' });
+      }
     } else if (dict.prior[w.en]) {
       var p = dict.prior[w.en];
       setMark(w, p.mark);
@@ -1541,6 +1579,7 @@ body{
       };
       saveLS(LS_DICT_LAST, lastDict);
     }
+    renderWeakVocab();
   }
 
   function dFinish() {
