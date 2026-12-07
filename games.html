@@ -778,16 +778,29 @@ function refreshKey(quiet){
   if(!kid) return;
   S.done = StudyKey.isDone(kid);
   paintAll();
-  if(S.done){ if(!quiet) toast('🔓 오늘의 놀이 열쇠가 열려 있어요!'); return; }
+  if(S.done){ startPlayIfNeeded(kid); if(!quiet) toast('🔓 오늘의 놀이 열쇠가 열려 있어요!'); return; }
   StudyKey.sync(kid).then(function(remote){
     if(remote){
       S.done = true;
+      startPlayIfNeeded(kid);   /* ⏱️ 다른 기기·공부 앱에서 연 열쇠도 이 기기에서 놀이 시간을 시작한다 */
       paintAll();
+      timerSync(true);
       toast('🔓 열쇠를 찾았어요! 모든 게임이 열려요');
     }else if(!quiet){
       toast('아직 열쇠가 없어요. 공부 미션을 먼저 해요!');
     }
   });
+}
+/* 열쇠는 열려 있는데 놀이 시간이 아직 시작되지 않았으면 지금 시작한다.
+   (서버에서 열쇠를 받아 온 경우·앱을 다시 열어 시간 기록이 비어 있는 경우)
+   이미 시간을 다 써서 잠긴 상태(locked)면 새로 열어 주지 않는다. */
+function startPlayIfNeeded(kid){
+  if(!kid) return;
+  var ps = StudyKey.playState(kid);
+  if(!ps || ps.unlimited || ps.started || ps.locked) return;
+  StudyKey.ensurePlay(kid);
+  paintAll();
+  timerSync(true);
 }
 
 document.querySelectorAll('.whogrid button').forEach(function(b){
