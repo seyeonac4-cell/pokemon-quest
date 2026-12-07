@@ -119,6 +119,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .unit.now{border-color:#B9C9FF; box-shadow:0 6px 18px rgba(70,90,180,.16)}
 
 /* ---------- 플레이 ---------- */
+.cagain{flex:0 0 auto; height:36px; padding:0 9px; border-radius:11px; border:1.5px solid #DCE3F5; background:#fff; color:#3B5A8A; font-size:12px; font-weight:900}
+.introgate{margin:8px 0 0; padding:14px; background:#FFFDF7; border:1.5px solid #DCD6C6; border-radius:16px; text-align:center}
+.introgate .igt{margin:0 0 10px; font-size:12.5px; font-weight:800; color:#6E7480}
+.introgate .igbtn{width:100%; min-height:54px; border:0; border-radius:14px; color:#fff; font-size:16.5px; font-weight:900;
+  background:linear-gradient(180deg,#4F8CFF,#2F6BFF); box-shadow:0 4px 0 #1E4FCC}
+.introgate .igbtn:active{transform:translateY(3px); box-shadow:0 1px 0 #1E4FCC}
 .playtop{display:flex; align-items:center; gap:8px; padding:2px 2px 0}
 .playtop .lvname{flex:1 1 auto; min-width:0; font-size:14px; font-weight:900; color:#1D2750; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .dots{display:flex; gap:4px; flex:0 0 auto}
@@ -295,6 +301,7 @@ body.pdfbody .app{display:none!important}
     <div class="chiptabs" id="areaChips"></div>
     <div class="unitlist" id="unitList"></div>
 
+    <div id="wkPanel" style="margin-top:14px"></div>
     <section class="sect" id="wrongSect" style="margin-top:14px">
       <div class="unithead"><span class="t">🔁 다시 도전</span></div>
       <div id="wrongList"></div>
@@ -304,6 +311,7 @@ body.pdfbody .app{display:none!important}
   <main class="screen" id="scrPlay" hidden>
     <div class="playtop">
       <div class="lvname" id="playTitle"></div>
+      <button class="cagain" id="conceptAgain" type="button">📖 원리 다시 보기</button>
       <div class="dots" id="dots"><i></i><i></i><i></i></div>
     </div>
     <div class="concept" id="conceptBox">
@@ -311,6 +319,10 @@ body.pdfbody .app{display:none!important}
       <div class="ct" id="conceptText"></div>
       <div class="cart" id="conceptArt"></div>
       <div class="ce" id="exampleText"></div>
+    </div>
+    <div class="introgate" id="introGate" hidden>
+      <p class="igt">개념을 읽었으면, 이제 시작해요</p>
+      <button class="igbtn" id="igStart" type="button">자, 이제 퀴즈를 시작해 보자! 🚀</button>
     </div>
     <div class="qstage" id="qStage"></div>
     <div class="answerzone" id="answerZone"></div>
@@ -322,6 +334,7 @@ body.pdfbody .app{display:none!important}
       <div class="bigstar" id="rStars">★★★</div>
       <h2 id="rTitle">단원 클리어!</h2>
       <p id="rDesc"></p>
+      <div id="wkResult" style="margin:12px 0 2px"></div>
       <div class="rbtns">
         <button id="rNext">다음 단원 도전</button>
         <button id="rHome" class="ghost">단원 목록으로</button>
@@ -348,6 +361,7 @@ body.pdfbody .app{display:none!important}
 </div>
 
 <script src="./pwa-install.js"></script>
+<script src="./weakness-tracker.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -1801,7 +1815,7 @@ var UNITS = [
 /* ============================================================
    5. 진행 · 화면
    ============================================================ */
-var P = { unit:0, round:0, misses:0, q:null, locked:false, filter:'all' };
+var P = { unit:0, round:0, misses:0, q:null, locked:false, filter:'all', intro:false };
 var scr = 'home';
 var GRADE_COLOR = { 1:'#2F6BFF', 2:'#7B3FD8', 3:'#E5356B' };
 
@@ -1877,6 +1891,7 @@ function renderHome(){
   });
 
   $('starTotal').textContent = totalStars();
+  renderWeakHome();
 
   var wl = $('wrongList');
   wl.innerHTML = '';
@@ -1910,13 +1925,38 @@ function startUnit(i){
   $('dots').style.setProperty('--c', A.color);
   document.querySelector('.app').style.setProperty('--ac', A.color);
   go('play');
+  showIntroGate();
+}
+/* 개념 먼저 → 「자, 이제 퀴즈를 시작해 보자!」 */
+function showIntroGate(){
+  P.intro = true;
+  P.locked = true;
+  $('introGate').hidden = false;
+  $('qStage').hidden = true;
+  $('answerZone').hidden = true;
+  $('fb').textContent = '';
+  $('fb').className = 'fb';
+}
+function startUnitQuiz(){
+  ac(); sfxTap();
+  P.intro = false; P.locked = false;
+  $('introGate').hidden = true;
+  $('qStage').hidden = false;
+  $('answerZone').hidden = false;
   nextRound();
+}
+function unitConcept(i){
+  return ['m1-prime','m1-int','m1-algebra','m1-coord','m1-geometry','m1-solid','m1-stats',
+          'm2-repeat','m2-expr','m2-ineq','m2-linefunc','m2-tri','m2-similar','m2-prob',
+          'm3-sqrt','m3-factor','m3-quadeq','m3-quadfunc','m3-trig','m3-circle','m3-spread'][i] || null;
 }
 function paintDots(){
   var d = $('dots').children;
   for(var i=0;i<3;i++) d[i].className = i < P.round ? (i < P.round-1 ? 'ok':'on') : '';
 }
 function nextRound(){
+  if(typeof P.intro === 'undefined') P.intro = false;
+  if(P.intro) return;
   P.round++; P.locked = false;
   if(P.round > 3){ finishUnit(); return; }
   var u = UNITS[P.unit];
@@ -1972,10 +2012,12 @@ function chooseOpt(i, btn){
     $('fb').className = 'fb';
     $('fb').innerHTML = '<span class="em">✅</span>' + q.explain;
     if(window.StudyKey) StudyKey.addCorrect('yunjin');
+    if(window.Weakness && unitConcept(P.unit)) Weakness.record('math-middle', 'yunjin', unitConcept(P.unit), true);
     sfxGood(); confetti(8);
     setTimeout(nextRound, 1250);
   }else{
-    wrong(q); btn.classList.add('wrong');
+    var given = (q.options && typeof q.options[i] === 'string') ? q.options[i].replace(/<[^>]+>/g,'') : '';
+    wrong(q, given); btn.classList.add('wrong');
   }
 }
 function triUpdate(c){
@@ -2015,12 +2057,17 @@ function triUpdate(c){
     $('fb').className = 'fb';
     $('fb').innerHTML = '<span class="em">✅</span>' + q.explain;
     if(window.StudyKey) StudyKey.addCorrect('yunjin');
+    if(window.Weakness && unitConcept(P.unit)) Weakness.record('math-middle', 'yunjin', unitConcept(P.unit), true);
     sfxGood(); confetti(10);
     setTimeout(nextRound, 1500);
   }
 }
-function wrong(q){
+function wrong(q, given){
   P.misses++; sfxBad();
+  if(window.Weakness && unitConcept(P.unit)){
+    Weakness.record('math-middle', 'yunjin', unitConcept(P.unit), false,
+      { q: String(q.prompt || '').replace(/<[^>]+>/g,''), given: given || '' });
+  }
   $('fb').className = 'fb bad';
   $('fb').innerHTML = '<span class="em">💡</span>' + q.explain;
   var exists = DB.wrong.some(function(w){ return w.i===P.unit; });
@@ -2052,6 +2099,23 @@ function finishUnit(){
   $('rNext').textContent = next<UNITS.length ? ('다음 단원: ' + UNITS[next].title + ' →') : '다음 단원';
   $('rNext').onclick = function(){ ac(); if(next<UNITS.length){ if(UNITS[next].g !== DB.grade){ DB.grade = UNITS[next].g; save(); } startUnit(next); } };
   $('rHome').onclick = function(){ ac(); go('home'); };
+  renderResultWeak();
+}
+function renderResultWeak(){
+  var host = $('wkResult'); if(!host) return;
+  host.innerHTML = '';
+  var cid = unitConcept(P.unit);
+  if(!window.Weakness || !cid || P.misses === 0){ host.hidden = true; return; }
+  host.hidden = false;
+  Weakness.panel(host, { apps:['math-middle'], kid:'yunjin', limit:1, only:[cid],
+    title:'여기서 막혔어요 · 역추적 처방', sub:'틀린 문제에서 기초 개념까지 짚어 봐요' });
+}
+function renderWeakHome(){
+  var host = $('wkPanel'); if(!host) return;
+  host.innerHTML = '';
+  if(!window.Weakness) return;
+  Weakness.panel(host, { apps:['math-middle','math'], kid:'yunjin', limit:3,
+    title:'윤진 약점 TOP 3 · 역추적 처방' });
 }
 function confetti(n){
   var box = $('conf'); if(!box) return;
@@ -2201,6 +2265,14 @@ Array.prototype.forEach.call(document.querySelectorAll('#gradeTabs button'), fun
 $('printBtn').addEventListener('click', function(){ ac(); openPrint(1); });
 /* 개념 카드 꿐다/파기 — 문제가 길 때 칸을 벌기 */
 var conceptFolded = false;
+$('igStart').addEventListener('click', startUnitQuiz);
+$('conceptAgain').addEventListener('click', function(){
+  ac(); sfxTap();
+  conceptFolded = false;
+  $('conceptBox').classList.remove('folded');
+  $('conceptBox').scrollIntoView({ block:'nearest' });
+  if(P.intro){ $('introGate').hidden = false; }
+});
 $('conceptFold').addEventListener('click', function(e){
   e.stopPropagation();
   conceptFolded = !conceptFolded;
