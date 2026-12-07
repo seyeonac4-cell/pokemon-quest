@@ -1,0 +1,235 @@
+/* ============================================================
+   하루 10분 원서 리딩 (신문 Read Aloud 코너 안)
+   design: utility(신문 C) 본문 + 읽기 카드만 study(B) 종이 토큰 차용
+   - 줄 위 작은 한글 해석 · 읽는 단어 분홍 하이라이트 · 단어 눌러 뜻 보기
+   ============================================================ */
+
+body.reader-open{overflow:hidden}
+
+/* ---------- 신문 안의 책장 ---------- */
+.rar{margin-top:14px}
+.rar-top{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:linear-gradient(135deg,#fffdf7,#f7f0e0);
+  border:1px solid #e3d6bb;border-left:4px solid var(--gold);
+  border-radius:10px;padding:10px 12px;
+}
+.rar-top .rar-t{font-family:"Nanum Myeongjo",serif;font-weight:800;font-size:15px;color:#33260d;line-height:1.35}
+.rar-top .rar-s{flex:1 1 100%;font-size:11.8px;line-height:1.6;color:#6f5c3c;margin:2px 0 0}
+.rar-today{
+  margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:900;color:#7a4a12;
+  background:#fff3d8;border:1px solid #e7c98f;border-radius:999px;padding:4px 10px;
+  font-variant-numeric:tabular-nums;
+}
+.rar-books{display:grid;grid-template-columns:1fr;gap:8px;margin-top:9px}
+@media(min-width:520px){.rar-books{grid-template-columns:1fr 1fr}}
+@media(min-width:900px){.rar-books{grid-template-columns:repeat(3,1fr)}}
+.rar-book{
+  display:grid;grid-template-columns:auto 1fr;column-gap:9px;row-gap:3px;align-items:center;
+  min-height:66px;text-align:left;padding:10px 11px;cursor:pointer;
+  background:#fffdf6;border:1px solid #e1d3b6;border-radius:10px;
+  font-family:inherit;color:inherit;
+}
+.rar-book:active{transform:scale(.99);background:#fbf4e4}
+.rar-book .e{grid-row:1 / span 3;font-size:23px;line-height:1}
+.rar-book .t{font-family:"Nanum Myeongjo",serif;font-weight:800;font-size:14.5px;color:#2e2310;line-height:1.25}
+.rar-book .s{font-size:10.8px;color:#8d7d5f;font-weight:700}
+.rar-book .bar{grid-column:2;height:4px;border-radius:999px;background:#ece1c9;overflow:hidden}
+.rar-book .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d8a34a,#a97a24);border-radius:999px}
+.rar-book .p{grid-column:2;font-size:10.5px;font-weight:800;color:#8a6a30;font-variant-numeric:tabular-nums}
+.rar-book.done{border-color:#cfe0c4;background:#fbfdf6}
+
+.ra-divider{display:flex;align-items:center;gap:9px;margin:18px 0 0;color:#8a7a5c;font-size:11.5px;font-weight:800;letter-spacing:.02em}
+.ra-divider:before,.ra-divider:after{content:"";flex:1;border-top:1px solid #e0d3ba}
+
+.book-read-btn{
+  margin-top:9px;width:100%;min-height:44px;padding:0 12px;cursor:pointer;
+  border:1.5px solid #c9a25a;border-radius:9px;background:#fff6e2;color:#6b4a13;
+  font-family:inherit;font-size:13.5px;font-weight:900;
+}
+.book-read-btn:active{background:#f8ecd2}
+
+/* ---------- 읽기 창 ---------- */
+.rdr{position:fixed;inset:0;z-index:130;display:none;background:rgba(30,20,10,.62)}
+.rdr.show{display:flex;align-items:stretch;justify-content:center}
+@media(min-width:760px){.rdr.show{display:flex;align-items:center;padding:18px}}
+.rdr-card{
+  position:relative;
+  width:100%;height:100%;display:flex;flex-direction:column;min-height:0;
+  background:#fdf8ec;color:#2a231a;
+  font-family:"Noto Sans KR",-apple-system,system-ui,sans-serif;
+}
+@media(min-width:760px){
+  .rdr-card{max-width:780px;height:min(94vh,1000px);border-radius:18px;overflow:hidden;
+    box-shadow:0 26px 70px rgba(0,0,0,.45)}
+}
+.rdr:focus{outline:none}
+
+.rdr-bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:9px 12px;
+  background:linear-gradient(180deg,#3a2a14,#2b1e0d);color:#fff;
+  padding-top:calc(9px + env(safe-area-inset-top));
+}
+.rdr-bar .ht{flex:1 1 auto;min-width:0}
+.rdr-bar .ht b{display:block;font-family:"Nanum Myeongjo",serif;font-size:15.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdr-bar .ht span{display:block;font-size:11px;color:#d8c8a8;font-weight:700;margin-top:1px}
+.rdr-close{
+  flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(255,255,255,.16);color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;
+}
+.rdr-close:active{background:rgba(255,255,255,.32)}
+
+.rdr-bookbar{
+  flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 10px 6px;
+  background:#f3e9d5;border-bottom:1px solid #e2d5bb;scrollbar-width:none;
+}
+.rdr-bookbar::-webkit-scrollbar{display:none}
+.rdr-bchip{
+  flex:0 0 auto;min-height:44px;padding:6px 12px;border-radius:999px;cursor:pointer;
+  border:1.5px solid #ddcdaf;background:#fffdf7;color:#6b5735;
+  font-family:inherit;font-size:12px;font-weight:800;white-space:nowrap;
+}
+.rdr-bchip.on{background:#3a2a14;border-color:#3a2a14;color:#ffe9bd}
+
+.rdr-chapbar{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:7px 10px;background:#fbf4e4;border-bottom:1px solid #e6dac2;scrollbar-width:none}
+.rdr-chapbar::-webkit-scrollbar{display:none}
+.rdr-cchip{
+  flex:0 0 auto;min-height:44px;padding:5px 10px;border-radius:8px;cursor:pointer;
+  border:1.5px solid #e0d2b6;background:#fffdf7;color:#6b5735;
+  font-family:inherit;font-size:11.5px;font-weight:800;white-space:nowrap;
+  display:flex;align-items:center;gap:4px;
+}
+.rdr-cchip .n{font-size:10px;color:#a08b64;font-weight:900}
+.rdr-cchip.on{background:#fff;border-color:#b98a35;box-shadow:inset 0 0 0 1px #b98a35}
+.rdr-cchip.done .n:after{content:" ✓";color:#2f7d32}
+
+.rdr-tools{flex:0 0 auto;padding:8px 10px 9px;background:#fffdf7;border-bottom:1px solid #e8dcc4}
+.rdr-modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.rdr-modes button{
+  min-height:42px;border-radius:9px;border:1.5px solid #ddd0b5;background:#fff;color:#6b5735;
+  font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;white-space:nowrap;padding:0 4px;
+}
+.rdr-modes button.on{background:#3a2a14;border-color:#3a2a14;color:#ffe9bd}
+.rdr-modes button[aria-pressed="false"]{color:#a1917a;background:#f7f1e4}
+.rdr-row2{display:flex;gap:6px;margin-top:6px;align-items:stretch}
+.rdr-speed{display:flex;gap:4px;flex:0 0 auto}
+.rdr-speed button{
+  min-width:48px;min-height:42px;padding:0 7px;border-radius:9px;cursor:pointer;
+  border:1.5px solid #ddd0b5;background:#fff;color:#6b5735;font-family:inherit;font-size:11.5px;font-weight:900;
+  font-variant-numeric:tabular-nums;
+}
+.rdr-speed button.on{background:#fff1d4;border-color:#c08f34;color:#7a4a12}
+.rdr-play{
+  flex:1 1 auto;min-height:44px;border-radius:10px;border:0;cursor:pointer;
+  background:linear-gradient(180deg,#b3261e,#8d1c16);color:#fff;
+  font-family:inherit;font-size:14px;font-weight:900;
+}
+.rdr-play.on{background:linear-gradient(180deg,#5c534a,#3d362f)}
+.rdr-play:active{transform:scale(.99)}
+.rdr-time{display:flex;align-items:center;gap:8px;margin-top:7px}
+.rdr-time .tb{flex:1 1 auto;height:7px;border-radius:999px;background:#ece2cd;overflow:hidden}
+.rdr-time .tb i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffb3cf,#e5356b);transition:width .3s}
+.rdr-time .tl{flex:0 0 auto;font-size:10.8px;font-weight:900;color:#8a7352;font-variant-numeric:tabular-nums}
+
+/* ---------- 책 페이지 ---------- */
+.rdr-page{
+  flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:14px 14px 26px;background:
+    radial-gradient(120% 60% at 50% 0,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),
+    #fdf8ec;
+  overscroll-behavior:contain;
+}
+.rdr-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.rdr-meta .lv{font-size:10px;font-weight:900;color:#7a6a4c;border:1px solid #ddd0b4;background:#faf4e6;border-radius:999px;padding:2px 7px}
+.rdr-meta .mi{font-size:10px;font-weight:900;color:#8a6a30;background:#fff2d6;border-radius:999px;padding:2px 7px}
+.rdr-meta .nt{flex:1 1 100%;font-size:10.5px;line-height:1.55;color:#9a8a6a}
+
+.rl{margin:0 0 13px;padding:3px 8px 4px 9px;border-left:3px solid transparent;border-radius:0 6px 6px 0}
+.rl.now{background:#fff;border-left-color:#e5b45a;box-shadow:0 2px 10px rgba(120,90,40,.07)}
+.rl .ko{
+  display:block;font-family:"Nanum Myeongjo",serif;font-size:12.6px;line-height:1.55;
+  color:#7d6849;margin-bottom:3px;word-break:keep-all;
+}
+.rl .ko:before{content:"↳ ";color:#c4ab84;font-size:10px}
+.rdr-hint{margin:0 0 11px;font-size:10.8px;line-height:1.5;color:#a08f72}
+.rdr.hide-tr .rl .ko{display:none}
+.rl .en{
+  display:block;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Nanum Myeongjo",serif;
+  font-size:clamp(18px,4.7vw,20.5px);line-height:1.72;color:#241d13;letter-spacing:.002em;
+}
+.rw{cursor:pointer;border-radius:4px;padding:0 1px;transition:background-color .12s ease}
+.rw:active{background:#ffe2ec}
+.rw.on{background:#ffd3e2;color:#83103b;box-shadow:inset 0 -2px 0 #ff9dc0}
+.rl.end .en:after{content:""}
+.rdr-note{
+  margin:18px 0 0;padding-top:10px;border-top:1px dashed #ddcdaf;
+  font-size:10.5px;line-height:1.6;color:#a08f72;
+}
+
+/* ---------- 아래 버튼 ---------- */
+.rdr-foot{
+  flex:0 0 auto;display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:#fffdf7;border-top:1px solid #e6dac2;
+}
+.rdr-foot button{
+  min-height:46px;border-radius:10px;border:1.5px solid #ddd0b5;background:#fff;color:#5b4a2c;
+  font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;padding:0 6px;flex:0 0 auto;
+}
+.rdr-foot #rdrDone{flex:1 1 auto;background:#eaf4e6;border-color:#b9d3ac;color:#2c5a26}
+.rdr-foot #rdrDone.done{background:#2f7d32;border-color:#2f7d32;color:#fff}
+.rdr-foot button:disabled{opacity:.42;cursor:default}
+
+/* ---------- 단어 뜻 카드 ---------- */
+.rdr-word{
+  position:absolute;left:0;right:0;bottom:0;z-index:3;transform:translateY(105%);
+  transition:transform .2s cubic-bezier(.2,.8,.3,1);
+  background:#fffdf7;border-top:2px solid #c9a25a;border-radius:16px 16px 0 0;
+  box-shadow:0 -12px 30px rgba(60,40,10,.22);padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+}
+.rdr-word.show{transform:none}
+.rdr-word .wh{display:flex;align-items:flex-start;gap:10px}
+.rdr-word .ww{flex:1 1 auto;min-width:0}
+.rdr-word .we{display:block;font-family:"Iowan Old Style",Georgia,serif;font-size:22px;font-weight:700;color:#241d13;line-height:1.2;word-break:break-word}
+.rdr-word .wk{display:block;margin-top:3px;font-size:14.5px;font-weight:800;color:#7a4a12;line-height:1.5}
+.rdr-word .ws{display:block;margin-top:2px;font-size:10.5px;color:#a08f72}
+.rdr-word .wb{display:flex;gap:6px;margin-top:10px}
+.rdr-word .wb button{
+  flex:1 1 0;min-height:44px;border-radius:10px;border:1.5px solid #ddd0b5;background:#fff;color:#5b4a2c;
+  font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;
+}
+.rdr-word .wb button.say{background:#3a2a14;border-color:#3a2a14;color:#ffe9bd}
+.rdr-word .wx{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:#f1e7d2;color:#6b5735;font-size:14px;cursor:pointer}
+
+/* 15분 시간 종료 창(z140)보다는 아래, 영상 창(z120)보다는 위 */
+@media(max-height:520px){
+  .rdr-tools{padding:6px 8px}
+  .rdr-modes button,.rdr-speed button{min-height:36px}
+  .rdr-play{min-height:38px}
+  .rl{margin-bottom:10px}
+  .rl .en{font-size:17px}
+}
+
+/* 짧은 화면: 책 소개 문단은 접고 본문 자리를 넓힌다 */
+@media (max-height:720px){ .rdr-meta .nt{display:none} }
+
+/* ---------- 가로로 눕힌 작은 화면(915×412 등): 도구를 한 줄로 접어 본문 자리를 지킨다 ---------- */
+@media (max-height:560px) and (orientation:landscape){
+  .rdr-bar{padding:5px 10px 5px 12px}
+  .rdr-bar .ht b{font-size:14px}
+  .rdr-bookbar{padding:5px 8px;gap:5px}
+  .rdr-bchip{min-height:36px;padding:4px 10px;font-size:11.5px}
+  .rdr-chapbar{padding:4px 8px;gap:5px}
+  .rdr-cchip{min-height:36px;padding:3px 8px;font-size:11px}
+  .rdr-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px}
+  .rdr-modes{flex:0 0 auto;display:flex;gap:4px}
+  .rdr-modes button{min-height:38px;font-size:11.5px;padding:0 9px}
+  .rdr-row2{flex:1 1 300px;margin:0;min-width:0}
+  .rdr-speed button{min-height:38px;min-width:44px;font-size:11px}
+  .rdr-play{min-height:38px;font-size:12.5px}
+  .rdr-time{flex:1 1 100%;margin-top:0}
+  .rdr-meta{display:none}
+  .rdr-hint{display:none}
+  .rl .en{font-size:17.5px}
+  .rdr-foot{padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .rdr-foot button{min-height:40px}
+}

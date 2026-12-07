@@ -240,6 +240,7 @@ body{
 .card .src{margin-top:auto;padding-top:9px;font-size:11px;color:var(--muted);letter-spacing:.02em}
 
 /* ---------- 영어 원서 Read Aloud ---------- */
+/* 하루 10분 원서 리딩(줄마다 해석·단어 뜻)은 read-aloud.css 로 따로 얹는다 */
 .sec-head.book h2{color:#3f2d10}
 .book-intro{
   margin-top:11px;display:flex;gap:9px;align-items:flex-start;
@@ -468,6 +469,7 @@ body{
   *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
 </style>
+<link rel="stylesheet" href="./read-aloud.css?v=1">
 </head>
 <body>
 
@@ -509,6 +511,57 @@ body{
     영상은 각 가수·채널의 <b>공식 유튜브 채널</b> 영상이고, 신문 화면 안에서만 재생돼요.
     <div id="sources"></div>
     <div style="margin-top:6px">고친 날: <span id="updated">-</span></div>
+  </div>
+</div>
+
+<!-- 하루 10분 원서 리딩 창 (본문·사전은 read-aloud-data.js) -->
+<div class="rdr" id="rdr" aria-hidden="true">
+  <div class="rdr-card" role="dialog" aria-modal="true" aria-labelledby="rdrTitle">
+    <div class="rdr-bar">
+      <div class="ht"><b id="rdrTitle">원서 읽기</b><span id="rdrSub"></span></div>
+      <button class="rdr-close" id="rdrClose" type="button" aria-label="읽기 창 닫기">✕</button>
+    </div>
+    <div class="rdr-bookbar" id="rdrBookbar" aria-label="책 고르기"></div>
+    <div class="rdr-chapbar" id="rdrChapbar" aria-label="장 고르기"></div>
+    <div class="rdr-tools">
+      <div class="rdr-modes" role="group" aria-label="읽기 방식">
+        <button type="button" data-rmode="read" class="on" aria-pressed="true">📖 읽기</button>
+        <button type="button" data-rmode="listen" aria-pressed="false">🎧 듣기</button>
+        <button type="button" id="rdrTr" data-rmode="tr" class="on" aria-pressed="true">🌐 번역 켬</button>
+      </div>
+      <div class="rdr-row2">
+        <div class="rdr-speed" role="group" aria-label="읽는 속도">
+          <button type="button" data-rate="0.8">0.8x</button>
+          <button type="button" data-rate="0.95" class="on">0.95x</button>
+          <button type="button" data-rate="1.1">1.1x</button>
+        </div>
+        <button type="button" class="rdr-play" id="rdrPlay">▶ 듣기</button>
+      </div>
+      <div class="rdr-time">
+        <span class="tb"><i id="rdrTbar"></i></span>
+        <span class="tl" id="rdrTlabel">오늘 0분 / 10분</span>
+      </div>
+    </div>
+    <div class="rdr-page" id="rdrPage"></div>
+    <div class="rdr-foot">
+      <button type="button" id="rdrPrev">◀ 이전</button>
+      <button type="button" id="rdrDone">다 읽었어요 ✓</button>
+      <button type="button" id="rdrNext">다음 ▶</button>
+    </div>
+    <div class="rdr-word" id="rdrWord" aria-hidden="true">
+      <div class="wh">
+        <div class="ww">
+          <span class="we">word</span>
+          <span class="wk"></span>
+          <span class="ws"></span>
+        </div>
+        <button class="wx" type="button" aria-label="단어 카드 닫기">✕</button>
+      </div>
+      <div class="wb">
+        <button class="say" type="button">🔊 발음</button>
+        <button class="line" type="button">▶ 이 줄 듣기</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -585,6 +638,10 @@ body{
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 하루 10분 원서 리딩: 책 본문·단어 사전(read-aloud-data.js) + 읽기 창(read-aloud.js) -->
+<script src="./read-aloud-data.js?v=1"></script>
+<script src="./read-aloud.js?v=1"></script>
 
 <script>
 (function () {
@@ -782,6 +839,8 @@ body{
     /* 영어 원서 Read Aloud · 책 읽어 주는 코너 */
     var ra = d.readAloud, raBooks = [];
     if (ra) raBooks = Array.isArray(ra) ? ra : (ra.books || []);
+    /* 하루 10분 원서 리딩 — 본문·사전은 read-aloud-data.js, 그리는 건 read-aloud.js */
+    var readerBlock = '<div id="raReader" class="rar"></div>';
     if (raBooks.length) {
       var raTitle = (!Array.isArray(ra) && ra.title) || '📖 오늘의 영어 원서 Read Aloud';
       var raSub = (!Array.isArray(ra) && ra.sub) || '책 페이지가 화면에 크게 나오는 낭독 · 7~12분';
@@ -791,9 +850,12 @@ body{
         + '<span class="sub">' + esc(raSub) + '</span>'
         + '<span class="sec-count">' + raBooks.length + '권</span></div>'
         + (raIntro ? '<div class="book-intro"><span class="bi">📚</span><div>' + esc(raIntro) + '</div></div>' : '')
+        + readerBlock
+        + '<div class="ra-divider"><span>🎧 영상으로 이어 듣기</span></div>'
         + '<div class="books">'
         + raBooks.map(function (b) {
           var v = b.video || {};
+          var rid = window.ReadAloud ? window.ReadAloud.matchBook(b.title) : null;
           return '<article class="book-card">'
             + videoButton(v, 'card-media', (b.title || '원서') + ' 낭독')
             + '<div class="card-body">'
@@ -806,6 +868,7 @@ body{
             + (b.part ? '<span>' + esc(b.part) + '</span>' : '')
             + (b.length ? '<span>⏱ ' + esc(b.length) + '</span>' : '')
             + '</div>'
+            + (rid ? '<button class="book-read-btn" type="button" data-read-book="' + esc(rid) + '">📖 이 책 10분 읽기 · 줄마다 해석</button>' : '')
             + (b.summary ? '<p class="card-sum">' + esc(b.summary) + '</p>' : '')
             + (b.hook ? '<div class="book-hook"><b>🎧 들으면서 생각해 봐</b>' + esc(b.hook) + '</div>' : '')
             + (b.learn ? '<p class="learn-line">' + esc(b.learn) + '</p>' : '')
@@ -814,6 +877,13 @@ body{
             + '</div></article>';
         }).join('')
         + '</div></section>';
+    } else if (window.ReadAloud) {
+      /* 신문 데이터에 원서 목록이 없는 날에도 읽기 책장은 남긴다 */
+      secRead = '<section class="sec" aria-labelledby="raReaderTitle">'
+        + '<div class="sec-head book"><h2 id="raReaderTitle">📖 하루 10분 원서 리딩</h2>'
+        + '<span class="sub">줄마다 한글 해석 · 듣기 · 단어 뜻</span>'
+        + '<span class="sec-count">' + window.ReadAloud.books.length + '권</span></div>'
+        + readerBlock + '</section>';
     }
 
     /* 한 줄 요약 카드 */
@@ -831,6 +901,7 @@ body{
     /* 화면에 붙이는 순서 — 아이돌·1면은 맨 아래 */
     html = secRead + secEnglish + secSurvival + secLearn + secTop + secIdol + secSay;
     $('paper').innerHTML = html;
+    if (window.ReadAloud) window.ReadAloud.mount();
   }
 
   /* ============================================================
