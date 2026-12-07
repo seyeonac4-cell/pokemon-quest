@@ -290,6 +290,7 @@ select.sel{
 
     <!-- 탭 1: 오답노트 -->
     <div class="pane on" id="paneWrong">
+      <div id="wkPanel" style="margin:0 0 12px"></div>
       <div class="banner" id="banner">
         <span class="em">📸</span>
         <span>아직 올린 사진이 없어요. <b>「문제지 사진 올리기」</b>로 사진을 보내면, 연필 흔적을 지운 <b>새 문제지</b>와 <b>틀린 문제 오답노트</b>가 여기에 차곡차곡 쌓여요.<br>아래는 어떻게 보이는지 보여 주는 <b>예시 카드</b>예요.</span>
@@ -379,6 +380,7 @@ select.sel{
 <!-- 인쇄 전용: 새 문제지 -->
 <div id="printPage"></div>
 
+<script src="./weakness-tracker.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -610,11 +612,40 @@ select.sel{
     host.innerHTML = html.join('');
   }
 
+  /* ============================================================
+     약점 역추적 — 저장된 실제 오답 사진에서 단원을 읽어 개념으로 묶는다
+     ============================================================ */
+  function recordWeakEvidence() {
+    if (!window.Weakness) return;
+    SHEETS.forEach(function (w) {
+      if (!w || w.sample) return;               /* 예시 카드는 실제 약점이 아니므로 뺀다 */
+      var cid = Weakness.classify((w.unit || '') + ' ' + (w.title || ''));
+      (w.problems || []).forEach(function (p) {
+        Weakness.evidence('math', w.kid, cid, w.id + ':' + p.no, {
+          q: (w.unit || w.title || '단원 미표시') + ' ' + p.no + '번'
+        });
+      });
+    });
+  }
+  function renderWeak() {
+    var host = $('wkPanel'); if (!host) return;
+    if (!window.Weakness) { host.innerHTML = ''; return; }
+    Weakness.panel(host, {
+      apps: ['math', 'math-elementary', 'math-middle'],
+      kid: (filterKid === 'all' ? null : filterKid),
+      limit: 3,
+      title: '오늘의 약점 TOP 3 · 역추적 처방',
+      sub: '틀린 문제에서 기초 개념까지 거슬러 짚어 드려요'
+    });
+  }
+
   function renderAll() {
     updateStats();
     fillUnits();
     renderProblems();
     renderSheets();
+    recordWeakEvidence();
+    renderWeak();
     $('banner').style.display = SHEETS.length ? 'none' : 'flex';
     $('bannerClean').style.display = SHEETS.length ? 'none' : 'flex';
     updatePrintBar();
@@ -902,6 +933,7 @@ select.sel{
     });
     fillUnits();
     renderProblems();
+    renderWeak();
   });
   $('unitSel').addEventListener('change', function (e) {
     filterSheet = e.target.value;
