@@ -5923,12 +5923,12 @@ function boot() {
       addBox(g, panelW, 0.30, 0.14, s * (PEN_DOOR / 2 + panelW / 2), 0.30, front * hd, '#ffffff', { cast: false });
       solidRect(def.x + s * (PEN_DOOR / 2 + panelW / 2), def.z + front * hd, panelW, 0.42, PEN_H);
     });
-    // 우리 문 (탈출 때 위로 올라가요)
+    // 우리 문 (탈출 때 바깥으로 활짝 열려요)
     const bars = new THREE.Group();
-    bars.position.set(0, 0, front * hd);
-    for (let i = 0; i < 7; i++) addBox(bars, 0.07, 2.2, 0.07, -0.72 + i * 0.24, 1.1, 0, '#f0c26a');
-    addBox(bars, 1.72, 0.10, 0.10, 0, 2.14, 0, '#f0c26a', { cast: false });
-    addBox(bars, 1.72, 0.10, 0.10, 0, 0.12, 0, '#f0c26a', { cast: false });
+    bars.position.set(-PEN_DOOR / 2, 0, front * hd);
+    for (let i = 0; i < 7; i++) addBox(bars, 0.07, 2.2, 0.07, 0.07 + i * 0.265, 1.1, 0, '#f0c26a');
+    addBox(bars, 1.76, 0.10, 0.10, 0.86, 2.14, 0, '#f0c26a', { cast: false });
+    addBox(bars, 1.76, 0.10, 0.10, 0.86, 0.12, 0, '#f0c26a', { cast: false });
     g.add(bars);
     const ci = colliders.length;
     solidRect(def.x, def.z + front * hd, PEN_DOOR, 0.45, PEN_H);
@@ -5954,7 +5954,7 @@ function boot() {
     padSign.scale.set(1.1, 0.55, 1); padSign.position.set(def.x, 0.82, padZ + front * 1.3); scene.add(padSign);
     MORPH_PADS.push({ kind: def.kind, x: def.x, z: padZ, r: 0.95, mesh: pad, ring: padRing });
     PENS.push({ kind: def.kind, x: def.x, z: def.z, g: g, bars: bars, doorCol: doorCol, animal: animal,
-      open: 0, hop: 0, seed: pi * 1.7 });
+      front: front, open: 0, hop: 0, seed: pi * 1.7 });
   });
 
   /* ---------- 🧬 변신 스튜디오 (캡슐 6개) ---------- */
@@ -5995,7 +5995,7 @@ function boot() {
   const ESC_SHARDS = [];
   (function buildEscapeCourse() {
     // 순찰 괴물 3마리
-    const spots = [[-53.9, -4.9, '#c9a8ff', '#9a72f0'], [-46.9, 4.9, '#ffb3d4', '#e277a8'], [-40.9, -5.0, '#a8d8ff', '#5c9ee8']];
+    const spots = [[-51.6, -5.7, '#c9a8ff', '#9a72f0'], [-49.6, 5.7, '#ffb3d4', '#e277a8'], [-40.3, -5.7, '#a8d8ff', '#5c9ee8']];
     spots.forEach((s) => {
       const m = buildPatrol(s[2], s[3]);
       m.position.set(s[0], 0, s[1]);
@@ -6069,7 +6069,7 @@ function boot() {
     camDist = 4.6;                       // 문 안쪽에서 출발해요 — 카메라가 문을 뚫지 않게 살짝 가까이
     P.lockUntil = performance.now() + 1000;
     PENS.forEach((p) => { p.open = 1; p.hop = 1.5; });
-    ESC_PATROLS.forEach((m, i) => { m.retreat = 0; m.delay = 0.5 + i * 0.4; m.bub.visible = true; });
+    ESC_PATROLS.forEach((m, i) => { m.retreat = 0; m.delay = 0.5 + i * 0.4; m.bub.visible = false; });
     ESC_SHARDS.forEach((s) => { s.hit = 0; });
     escapeHud(true);
     showBanner2('🚨 탈출 시작!', '순찰 괴물을 피해 정문 탈출 포털로! 35초');
@@ -6140,12 +6140,13 @@ function boot() {
     if (zooPortalGlow) zooPortalGlow.material.opacity = ESC.on ? 0.30 : 0.14;
     if (escStartBars) escStartBars.position.y = ESC.barOpen ? Math.min(1.9, escStartBars.position.y + dt * 5) : 0;
     if (!ESC.on) {
-      // 순찰 괴물은 쉬는 중 — 제자리에서 통통
+      // 순찰 괴물은 쉬는 중 — 제자리에서 통통, 가까이 오면 말풍선
       for (let i = 0; i < ESC_PATROLS.length; i++) {
         const m = ESC_PATROLS[i];
         m.t += dt;
         m.g.position.y = Math.abs(Math.sin(m.t * 2.2)) * 0.06;
         m.g.rotation.z = Math.sin(m.t * 2.2) * 0.05;
+        if (m.bub) m.bub.visible = Math.hypot(P.x - m.g.position.x, P.z - m.g.position.z) < 6.5;
       }
       return;
     }
@@ -6210,7 +6211,7 @@ function boot() {
       const p = PENS[i];
       const want = ESC.on ? 1 : 0;
       p.open += (want - p.open) * Math.min(1, dt * 4);
-      if (p.bars) p.bars.position.y = p.open * 2.25;
+      if (p.bars) p.bars.rotation.y = -p.front * p.open * 1.75;
       if (p.doorCol) p.doorCol.bottom = p.open * 2.15;
       const a = p.animal, u = a && a.userData;
       if (u) {
@@ -6271,7 +6272,7 @@ function boot() {
     morphId = null; morphG = null;
     ESC.on = false; ESC.phase = 'idle';
     ESC_PATROLS.forEach((m) => { m.bub.visible = false; m.retreat = 0; m.delay = 0; });
-    PENS.forEach((p) => { p.open = 0; if (p.bars) p.bars.position.y = 0; if (p.doorCol) p.doorCol.bottom = 0; });
+    PENS.forEach((p) => { p.open = 0; if (p.bars) { p.bars.position.y = 0; p.bars.rotation.y = 0; } if (p.doorCol) p.doorCol.bottom = 0; });
     ESC.barOpen = 0;
     escapeHud(false);
   }
