@@ -464,10 +464,15 @@ function boot() {
   const qp = (k) => { try { return Q.get(k); } catch (e) { return null; } };
   const TEST = qp('w3dtest') === '1';          // 🧪 Firebase 에 절대 쓰지 않아요
   const PEOPLE = {
-    yunjin:  { name: '윤진', emoji: '🦊', shirt: '#ff7fae', shirt2: '#ff4f86', pants: '#6c7bd9', skin: '#ffd9b8', hair: '#6d4636', kind: 'girl', house: '#ffd0e6', roof: '#ffb6d5' },
-    hyungwon:{ name: '형원', emoji: '🐣', shirt: '#ffd54a', shirt2: '#f0b71c', pants: '#f0a6c8', skin: '#ffe0c4', hair: '#8f5f36', kind: 'girl2', house: '#fff2bd', roof: '#ffe291' },
-    mom:     { name: '엄마', emoji: '👩', shirt: '#4fd1b0', shirt2: '#1fae8c', pants: '#3f4a6b', skin: '#ffd9b8', hair: '#4d3730', kind: 'mom', house: '#d6f7ec', roof: '#a6edd9' },
-    dad:     { name: '아빠', emoji: '👨', shirt: '#4a90e2', shirt2: '#2a6fc0', pants: '#324a75', skin: '#f7c9a3', hair: '#2a2320', kind: 'dad', house: '#d8e9ff', roof: '#aed2ff' }
+    yunjin:  { name: '윤진', emoji: '🦊', shirt: '#ff7fae', shirt2: '#ff4f86', pants: '#6c7bd9', skin: '#ffd9b8', hair: '#3b2a24', kind: 'girl', house: '#ffd0e6', roof: '#ffb6d5',
+               wear: { top: '#fff6ea', trim: '#ecdfc8', pants: '#2f3a5c', shoe: '#2f3a5c', ribbon: '#2b2b33', frill: true, hairTie: '#2b2b33' } },
+    hyungwon:{ name: '형원', emoji: '🐣', shirt: '#ffd54a', shirt2: '#f0b71c', pants: '#f0a6c8', skin: '#ffe0c4', hair: '#3a2a26', kind: 'girl2', house: '#fff2bd', roof: '#ffe291',
+               glasses: true,
+               wear: { top: '#ffffff', trim: '#ff6b6b', skirt: '#ffc3dc', legs: '#fff9f2', shoe: '#ff8fb0', flower: true, glasses: true } },
+    mom:     { name: '엄마', emoji: '👩', shirt: '#4fd1b0', shirt2: '#1fae8c', pants: '#3f4a6b', skin: '#ffd9b8', hair: '#241c1c', kind: 'mom', house: '#d6f7ec', roof: '#a6edd9',
+               wear: { top: '#f8efdd', trim: '#e6d8c0', skirt: '#e8dac4', legs: '#f4e6d2', shoe: '#b9a48c', necklace: true, collar: '#efe4d2' } },
+    dad:     { name: '아빠', emoji: '👨', shirt: '#4a90e2', shirt2: '#2a6fc0', pants: '#324a75', skin: '#f7c9a3', hair: '#241e1b', kind: 'dad', house: '#d8e9ff', roof: '#aed2ff',
+               wear: { top: '#cfe6ff', trim: '#a9cdf1', pants: '#2e3d63', shoe: '#3a4763', sunnies: true } }
   };
   const ORDER = ['yunjin', 'hyungwon', 'mom', 'dad'];
   const ADULTS = { mom: 1, dad: 1 };
@@ -1743,9 +1748,9 @@ function boot() {
     return faceMats[who];
   }
   const nameMats = {};
-  function nameTag(who) {
+  function nameTag(who, p0) {
     if (!nameMats[who]) {
-      const p = PEOPLE[who];
+      const p = p0 || PEOPLE[who] || PEOPLE.yunjin;
       const c = document.createElement('canvas'); c.width = 320; c.height = 96;
       const g = c.getContext('2d');
       g.fillStyle = '#ffffff';
@@ -1826,9 +1831,11 @@ function boot() {
 
   function buildAvatar(who, opts) {
     const o = opts || {};
-    const p = PEOPLE[who] || PEOPLE.yunjin;
+    const p = o.person || PEOPLE[who] || PEOPLE.yunjin;
     const ofId = (o.outfit && OUTFITS[o.outfit]) ? o.outfit : outfitOf(who);
-    const of = OUTFITS[ofId];
+    const isDef = ofId === 'default';
+    const W0 = p.wear || {};
+    const of = isDef ? Object.assign({ name: '내 옷', emo: '👕' }, W0) : OUTFITS[ofId];
     const skin = p.skin;
     const topC = of.top || p.shirt, trimC = of.trim || p.shirt2;
     const legC = of.pants || of.legs || p.pants;
@@ -1894,29 +1901,47 @@ function boot() {
     face.position.set(0, 1.88, 0.254);
     upper.add(face);
 
-    /* ---------- 머리카락 ---------- */
-    addRBox(upper, 0.58, 0.20, 0.52, 0.09, 0, 2.06, 0, hairC);            // 위
-    addRBox(upper, 0.54, 0.10, 0.09, 0.03, 0, 2.01, 0.235, hairC, { cast: false });  // 앞머리
-    if (p.kind === 'girl' || p.kind === 'mom') {
-      addRBox(upper, 0.50, 0.54, 0.14, 0.06, 0, 1.80, -0.22, hairC);      // 뒷머리 길게
-      addRBox(upper, 0.10, 0.48, 0.40, 0.04, -0.275, 1.84, -0.03, hairC, { cast: false });
-      addRBox(upper, 0.10, 0.48, 0.40, 0.04, 0.275, 1.84, -0.03, hairC, { cast: false });
-      addRBox(upper, 0.08, 0.28, 0.10, 0.03, -0.255, 1.93, 0.17, hairC, { cast: false });   // 얼굴 옆 머리
-      addRBox(upper, 0.08, 0.28, 0.10, 0.03, 0.255, 1.93, 0.17, hairC, { cast: false });
+    /* ---------- 머리카락 (가족마다 다른 헤어) ---------- */
+    addRBox(upper, 0.58, 0.22, 0.52, 0.09, 0, 2.055, 0, hairC);            // 위
+    addRBox(upper, 0.54, 0.085, 0.09, 0.03, 0, 2.028, 0.236, hairC, { cast: false });  // 앞머리
+    [-1, 1].forEach((s) => {
+      addRBox(upper, 0.09, 0.16, 0.08, 0.03, s * 0.235, 1.975, 0.205, hairC, { cast: false, rz: s * 0.16 });  // 옆머리 술
+    });
+    if (p.kind === 'girl') {
+      // 윤진: 깔끔하게 묶은 포니테일
+      addRBox(upper, 0.50, 0.42, 0.14, 0.06, 0, 1.90, -0.22, hairC);
+      addRBox(upper, 0.16, 0.10, 0.12, 0.04, 0, 2.10, -0.235, (W0.hairTie || '#2b2b33'), { cast: false });  // 머리끈
+      const tail = new THREE.Mesh(capGeo(0.10, 0.34), mat(hairC));
+      tail.position.set(0, 1.80, -0.30); tail.rotation.x = -0.25; tail.castShadow = true;
+      upper.add(tail);
+      addRBox(upper, 0.10, 0.26, 0.10, 0.03, -0.255, 1.94, 0.17, hairC, { cast: false });
+      addRBox(upper, 0.10, 0.26, 0.10, 0.03, 0.255, 1.94, 0.17, hairC, { cast: false });
+      addRBox(upper, 0.09, 0.20, 0.08, 0.03, 0.10, 2.12, 0.17, hairC, { cast: false });   // 가르마
     } else if (p.kind === 'girl2') {
-      addRBox(upper, 0.48, 0.40, 0.13, 0.05, 0, 1.86, -0.21, hairC);      // 뒷머리
-      [-1, 1].forEach((s) => {
-        const tw = new THREE.Mesh(capGeo(0.095, 0.42), mat(hairC));
-        tw.position.set(s * 0.31, 1.64, -0.05); tw.rotation.z = s * 0.16; tw.castShadow = true;
-        upper.add(tw);
-      });
-      addRBox(upper, 0.11, 0.09, 0.11, 0.03, -0.30, 1.98, -0.02, '#ff7fae', { cast: false });
-      addRBox(upper, 0.11, 0.09, 0.11, 0.03, 0.30, 1.98, -0.02, '#ff7fae', { cast: false });
-      addRBox(upper, 0.07, 0.24, 0.10, 0.03, -0.25, 1.95, 0.17, hairC, { cast: false });
-      addRBox(upper, 0.07, 0.24, 0.10, 0.03, 0.25, 1.95, 0.17, hairC, { cast: false });
+      // 형원: 앞머리 + 만두머리(번)
+      addRBox(upper, 0.52, 0.34, 0.13, 0.05, 0, 1.93, -0.21, hairC);
+      const bun = new THREE.Mesh(GEOS.sph, mat(hairC));
+      bun.scale.set(0.19, 0.17, 0.17); bun.position.set(0, 2.23, -0.10); bun.castShadow = true;
+      upper.add(bun);
+      addRBox(upper, 0.13, 0.05, 0.13, 0.02, 0, 2.135, -0.10, '#ff9ec4', { cast: false });   // 머리끈
+      addRBox(upper, 0.07, 0.22, 0.10, 0.03, -0.25, 1.95, 0.17, hairC, { cast: false });
+      addRBox(upper, 0.07, 0.22, 0.10, 0.03, 0.25, 1.95, 0.17, hairC, { cast: false });
+    } else if (p.kind === 'mom') {
+      // 엄마: 어깨 아래로 내려오는 긴 흑발 생머리
+      addRBox(upper, 0.54, 0.86, 0.17, 0.07, 0, 1.68, -0.24, hairC);
+      addRBox(upper, 0.11, 0.80, 0.44, 0.05, -0.285, 1.66, -0.02, hairC, { cast: false });
+      addRBox(upper, 0.11, 0.80, 0.44, 0.05, 0.285, 1.66, -0.02, hairC, { cast: false });
+      addRBox(upper, 0.08, 0.34, 0.10, 0.03, -0.26, 1.90, 0.17, hairC, { cast: false });
+      addRBox(upper, 0.08, 0.34, 0.10, 0.03, 0.26, 1.90, 0.17, hairC, { cast: false });
     } else {
-      addRBox(upper, 0.55, 0.09, 0.49, 0.03, 0, 2.12, 0, hairC, { cast: false });
-      addRBox(upper, 0.56, 0.07, 0.09, 0.03, 0, 2.00, 0.245, hairC, { cast: false });
+      // 아빠: 짧은 자연스러운 웨이브 흑발
+      addRBox(upper, 0.56, 0.12, 0.50, 0.04, 0, 2.12, 0, hairC, { cast: false });
+      addRBox(upper, 0.57, 0.08, 0.09, 0.03, 0, 2.01, 0.24, hairC, { cast: false });
+      [[-0.20, 2.10, 0.20], [-0.06, 2.14, 0.24], [0.10, 2.13, 0.23], [0.22, 2.09, 0.19]].forEach((q) => {
+        meshP(upper, GEOS.sph, q[0], q[1], q[2], 0.07, 0.05, 0.05, hairC, { cast: false });
+      });
+      addRBox(upper, 0.10, 0.16, 0.10, 0.03, -0.27, 2.00, 0.05, hairC, { cast: false });
+      addRBox(upper, 0.10, 0.16, 0.10, 0.03, 0.27, 2.00, 0.05, hairC, { cast: false });
     }
 
     /* ---------- 🎀 리본 · 👑 왕관 · 🐰 토끼귀 ---------- */
@@ -1946,8 +1971,76 @@ function boot() {
       else if (p.kind === 'mom') bow(-0.24, 1.98, -0.16, of.ribbon, 0.8, 0.5);
     }
 
+    if (of.hat === 'cap') {
+      const hc = of.hatColor || '#ff9ec4';
+      addRBox(upper, 0.60, 0.15, 0.54, 0.06, 0, 2.20, 0, hc);
+      addRBox(upper, 0.62, 0.06, 0.20, 0.03, 0, 2.13, 0.29, hc, { cast: false });
+      meshP(upper, GEOS.sph, 0, 2.28, -0.02, 0.045, 0.045, 0.045, of.hatColor2 || '#ffffff', { cast: false });
+    } else if (of.hat === 'beret') {
+      const bc = of.hatColor || '#ffc2da';
+      const ber = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.10, 16), mat(bc));
+      ber.position.set(0, 2.17, -0.02); ber.rotation.z = 0.13;
+      upper.add(ber);
+      meshP(upper, GEOS.sph, 0, 2.25, -0.02, 0.05, 0.05, 0.05, bc, { cast: false });
+    }
+
+    /* ---------- 👓 안경 (형원 시그니처 · 어떤 옷을 입어도 항상) ---------- */
+    if (p.glasses || W0.glasses) {
+      const gc = '#7a5b55';
+      [-0.115, 0.115].forEach((gx) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.014, 6, 18), mat(gc));
+        ring.position.set(gx, 1.895, 0.263);
+        upper.add(ring);
+      });
+      addRBox(upper, 0.07, 0.014, 0.014, 0.006, 0, 1.895, 0.266, gc, { cast: false });
+      [-1, 1].forEach((s) => {
+        addRBox(upper, 0.10, 0.014, 0.014, 0.006, s * 0.205, 1.90, 0.215, gc, { cast: false, ry: s * 0.55 });
+      });
+    }
+
+    /* ---------- 가족 기본 외형 포인트 ---------- */
+    if (isDef && W0.frill) {
+      // 윤진: 크림 프릴 카라 + 가슴 작은 검정 리본
+      for (let i = 0; i < 5; i++) {
+        meshP(upper, GEOS.sph, -0.20 + i * 0.10, 1.44, 0.19, 0.052, 0.045, 0.035, '#fffdf6', { cast: false });
+      }
+      if (W0.ribbon) bow(0, 1.38, 0.21, W0.ribbon, 0.62, 0);
+    }
+    if (isDef && W0.flower) {
+      // 형원: 머리 꽃핀 · 반팔 위 빨간 플라워 포인트
+      [[0.19, 2.05, 0.21], [-0.13, 2.09, 0.20]].forEach((q) => {
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          meshP(upper, GEOS.sph, q[0] + Math.cos(a) * 0.042, q[1] + Math.sin(a) * 0.042, q[2], 0.026, 0.026, 0.016, '#ff7f9c', { cast: false });
+        }
+        meshP(upper, GEOS.sph, q[0], q[1], q[2] + 0.008, 0.022, 0.022, 0.014, '#ffe066', { cast: false });
+      });
+      [[-0.13, 1.30], [0.10, 1.20]].forEach((q) => {
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          meshP(upper, GEOS.sph, q[0] + Math.cos(a) * 0.033, q[1] + Math.sin(a) * 0.033, 0.198, 0.022, 0.022, 0.012, '#ff5f7f', { cast: false });
+        }
+        meshP(upper, GEOS.sph, q[0], q[1], 0.205, 0.018, 0.018, 0.012, '#ffd54a', { cast: false });
+      });
+    }
+    if (isDef && W0.necklace) {
+      // 엄마: 작은 목걸이
+      const chain = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.010, 6, 16), mat('#e8c56a'));
+      chain.rotation.x = Math.PI / 2;
+      chain.position.set(0, 1.50, 0.02);
+      upper.add(chain);
+      meshP(upper, GEOS.sph, 0, 1.465, 0.17, 0.028, 0.034, 0.02, '#ffd76a', { cast: false, matOpts: { emissive: 0x6b4a00, emissiveIntensity: 0.3 } });
+    }
+    if (isDef && W0.sunnies) {
+      // 아빠: 앞섭에 작은 선글라스
+      addRBox(upper, 0.075, 0.05, 0.02, 0.012, -0.055, 1.30, 0.203, '#2f3542', { cast: false });
+      addRBox(upper, 0.075, 0.05, 0.02, 0.012, 0.055, 1.30, 0.203, '#2f3542', { cast: false });
+      addRBox(upper, 0.04, 0.014, 0.016, 0.006, 0, 1.305, 0.205, '#2f3542', { cast: false });
+      addRBox(upper, 0.20, 0.10, 0.02, 0.02, 0, 1.30, 0.196, '#bfdcff', { cast: false });
+    }
+
     let tagSp = null;
-    if (!o || o.tag !== false) { tagSp = nameTag(who); g.add(tagSp); }
+    if (!o || o.tag !== false) { tagSp = nameTag(who, p); g.add(tagSp); }
 
     g.userData = {
       who: who, outfit: ofId, legL: legL, legR: legR, armL: armL, armR: armR,
@@ -4392,6 +4485,7 @@ function boot() {
       if (MG.on) { MG.on = false; document.body.classList.remove('gx-mole'); const t = $('#mgTop'); if (t) t.classList.remove('show'); const jb = $('#jumpBtn'); if (jb && jb.dataset.gxHammer) { delete jb.dataset.gxHammer; jb.classList.remove('hammer'); jb.innerHTML = '<span class="ji">⬆️</span><span>점프</span>'; } }
       if (TWRIDE.on) { TWRIDE.on = false; document.body.classList.remove('gx-ride'); }
       if (SLRIDE.on) { SLRIDE.on = false; document.body.classList.remove('gx-ride'); }
+      if (BUSS.on) busStop(true);
       gxSheetClose();
     },
     update(dt) {
@@ -4670,7 +4764,7 @@ function boot() {
     roofMat: null, ceilMat: null, walls: [], wallSet: new Set(), cut: 0, parts: [] };
   HOUSE_OBJS.push(SCHOOL_OBJ);
   const SCHOOL_HANGERS = [];      // 옷걸이 {id, x, z, name}
-  const BUSS = { on: false, t: 0, curve: null, group: null, dur: 17 };
+  const BUSS = { on: false, t: 0, curve: null, group: null, dur: 14 };
 
   (function buildSchool() {
     const SX = SCHOOL.x, SZ = SCHOOL.z;
@@ -5153,6 +5247,114 @@ function boot() {
     makeSign(['🎀 꿈의 학교 →', '길을 따라 동쪽으로'], 10.0, 2.4, -1.6, 2.4, 1.2, { post: true, bg: '#fff2fa' });
   })();
 
+  /* ============================================================
+     10-C) 🧑‍🤝‍🧑 꿈의 학교 친구들 — 로블록스풍 NPC 10명
+        · 파스텔 머리·모자·교복으로 각자 개성, 천천히 걷고 손을 흔들어요
+        · 다가가면 짧은 말풍선 인사
+     ============================================================ */
+  const NPC_DEFS = [
+    { id: 'npc_teacher', name: '선생님', emoji: '👩‍🏫', kind: 'girl2', skin: '#ffdcc0', hair: '#6b4a3a', glasses: true,
+      wear: { top: '#eae4ff', trim: '#ffffff', skirt: '#3f4f7a', legs: '#f2d8c2', shoe: '#4a3a5a', ribbon: '#8d7bd6', collar: '#ffffff' },
+      home: { x: 41.8, z: -21.0 }, r: 1.2, face: 2.6, say: ['안녕! 오늘 수업 같이 듣자!'] },
+    { id: 'npc_minji', name: '민지', emoji: '🐰', kind: 'girl2', skin: '#ffe0c4', hair: '#ff9ec4',
+      wear: { top: '#ffffff', trim: '#ffb3d4', skirt: '#ffd9ea', legs: '#fff6ef', shoe: '#ff9ec4', ribbon: '#ff5f9e', collar: '#ffb3d4' },
+      home: { x: 39.7, z: -15.4 }, r: 1.0, face: 1.4, say: ['같이 앉을래?'] },
+    { id: 'npc_seojun', name: '서준', emoji: '🐻', kind: 'dad', skin: '#f7d6b4', hair: '#4a3a2e',
+      wear: { top: '#c8f0e4', trim: '#7fdcc4', pants: '#3f4f7a', shoe: '#2f3a52', collar: '#7fdcc4' },
+      home: { x: 43.8, z: -4.4 }, r: 1.8, face: 0.2, say: ['미끄럼틀 타러 가자!'] },
+    { id: 'npc_haneul', name: '하늘', emoji: '🐱', kind: 'girl', skin: '#ffe4cc', hair: '#c9b6ff',
+      wear: { top: '#eaf6ff', trim: '#a8d8ff', skirt: '#cfe6ff', legs: '#fff3ea', shoe: '#8fc4ef', ribbon: '#a8d8ff', collar: '#a8d8ff' },
+      home: { x: 46.4, z: -2.2 }, r: 1.2, face: -0.6, say: ['사진 찍자!'] },
+    { id: 'npc_yuna', name: '유나', emoji: '🐥', kind: 'girl2', skin: '#ffe4cc', hair: '#ffe08a',
+      wear: { top: '#fff6d6', trim: '#ffd54a', skirt: '#ffeaa0', legs: '#fff8ee', shoe: '#ffc94a', ribbon: '#ffb43c', collar: '#ffd54a' },
+      home: { x: 36.4, z: 0.4 }, r: 1.2, face: 1.6, say: ['학교에 온 걸 환영해!'] },
+    { id: 'npc_driver', name: '기사님', emoji: '🚌', kind: 'dad', skin: '#f7c9a3', hair: '#3a332e',
+      wear: { top: '#bfe0ff', trim: '#7fb8ea', pants: '#2e3d63', shoe: '#2f3a52', hat: 'cap', hatColor: '#ff9ec4', hatColor2: '#fff3c4', collar: '#7fb8ea' },
+      home: { x: 52.4, z: 0.2 }, r: 1.0, face: 0, say: ['스쿨버스 출발해요~ 빵빵!'] },
+    { id: 'npc_cafe', name: '매점 선생님', emoji: '🍰', kind: 'mom', skin: '#ffdcc0', hair: '#4a3a34',
+      wear: { top: '#fff2f7', trim: '#ffc2da', skirt: '#ffd9ea', legs: '#f4e6d2', shoe: '#d9a8b8', collar: '#ffc2da', hat: 'beret', hatColor: '#ffc2da' },
+      home: { x: 57.2, z: -13.6 }, r: 0.9, face: -1.5, say: ['오늘 간식은 딸기 케이크야!'] },
+    { id: 'npc_dress', name: '드레스룸 친구', emoji: '👗', kind: 'girl2', skin: '#ffe0c4', hair: '#ffb8dc',
+      wear: { top: '#fff0f8', trim: '#ffb3d9', skirt: '#ffc0e0', legs: '#fff6f2', shoe: '#ff9ec4', ribbon: '#ff5f9e', collar: '#ffb3d9' },
+      home: { x: 48.6, z: -19.4 }, r: 1.0, face: 0.6, say: ['이 옷 너한테 잘 어울려!'] },
+    { id: 'npc_principal', name: '교장 선생님', emoji: '🎓', kind: 'dad', skin: '#f2caa4', hair: '#8a8a92',
+      wear: { top: '#e8dcc8', trim: '#c9b89c', pants: '#5a4a3a', shoe: '#4a3a2e', hat: 'beret', hatColor: '#8a6a5a', collar: '#c9b89c' },
+      home: { x: 33.2, z: 0.4 }, r: 1.0, face: -1.5, say: ['우리 학교에 온 걸 환영해!'] },
+    { id: 'npc_coco', name: '코코', emoji: '🐶', kind: 'girl2', skin: '#ffe4cc', hair: '#b8e0a8',
+      wear: { top: '#fffdf2', trim: '#b8e0a8', skirt: '#d6f5c8', legs: '#fff6e6', shoe: '#8fd07a', ribbon: '#8fd07a', collar: '#b8e0a8' },
+      home: { x: 6.5, z: 4.0 }, r: 2.0, face: 2.2, say: ['안녕! 마을에도 놀러 와~'] }
+  ];
+  const NPCS = [];
+  NPC_DEFS.forEach(function (def) {
+    const person = {
+      name: def.name, emoji: def.emoji, skin: def.skin, hair: def.hair, kind: def.kind,
+      shirt: '#ffffff', shirt2: '#ffffff', pants: '#ffffff',
+      wear: def.wear || {}, glasses: !!def.glasses
+    };
+    person.wear.glasses = !!def.glasses;
+    const av = buildAvatar(def.id, { person: person, tag: true });
+    av.position.set(def.home.x, 0, def.home.z);
+    av.rotation.y = def.face || 0;
+    scene.add(av);
+    let bub = null;
+    if (def.say && def.say.length) {
+      bub = makeBubbleSprite(def.say, 1.35, 0.68);
+      bub.position.set(0, 3.02, 0);
+      bub.visible = false;
+      av.add(bub);
+    }
+    NPCS.push({ av: av, home: def.home, r: def.r || 1.4, tx: def.home.x, tz: def.home.z,
+      t: 1 + Math.random() * 3, pause: true, wave: 0, bub: bub, near: false, who: def.id });
+  });
+  function updateNpcs(dt) {
+    const now = performance.now();
+    for (let i = 0; i < NPCS.length; i++) {
+      const n = NPCS[i];
+      n.t -= dt;
+      let spd = 0;
+      if (n.t <= 0) {
+        if (n.pause) {
+          n.pause = false; n.t = 3.5 + Math.random() * 4.5;
+          const a = Math.random() * Math.PI * 2, rr = n.r * (0.35 + Math.random() * 0.65);
+          n.tx = n.home.x + Math.cos(a) * rr; n.tz = n.home.z + Math.sin(a) * rr;
+        } else {
+          n.pause = true; n.t = 1.8 + Math.random() * 2.6;
+          n.wave = 1.6;
+        }
+      }
+      if (!n.pause) {
+        const dx = n.tx - n.av.position.x, dz = n.tz - n.av.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.12) {
+          const st = Math.min(d, 1.1 * dt);
+          n.av.position.x += (dx / d) * st;
+          n.av.position.z += (dz / d) * st;
+          const want = Math.atan2(dx, dz);
+          let df = want - n.av.rotation.y;
+          while (df > Math.PI) df -= Math.PI * 2;
+          while (df < -Math.PI) df += Math.PI * 2;
+          n.av.rotation.y += df * Math.min(1, dt * 8);
+          spd = 1.1;
+        } else { n.t = 0; }
+      }
+      animateAvatar(n.av, dt, spd, true, false);
+      const u = n.av.userData;
+      if (n.wave > 0 && u) {
+        n.wave -= dt;
+        u.armR.rotation.x = -2.1;
+        u.armR.rotation.z = -0.5 + Math.sin(now / 110) * 0.55;
+      } else if (u && u.upper && spd < 0.1) {
+        u.upper.position.y = Math.sin(now / 700 + i) * 0.008;
+      }
+      const near = Math.hypot(P.x - n.av.position.x, P.z - n.av.position.z) < 3.6 && Math.abs(P.y - n.av.position.y) < 2.4;
+      if (near !== n.near) {
+        n.near = near;
+        if (n.bub) n.bub.visible = near;
+        if (near) AU.pop();
+      }
+    }
+  }
+
   /* ---------- 👗 옷 갈아입기 ---------- */
   var meOutfit = outfitOf(me);
   let schoolHintAt = 0;
@@ -5600,8 +5802,9 @@ function boot() {
       c.position.x += c.userData.speed * dt;
       if (c.position.x > 60) c.position.x = -60;
     }
-    // 가족 아바타
+    // 가족 아바타 · 학교 친구들
     updateRemotes(dt);
+    updateNpcs(dt);
 
     if (!busy) collectCoins();
 
@@ -5839,6 +6042,13 @@ function boot() {
     },
     wear(id) { return wearOutfit(id); },
     rideBus() { return busStart(); },
+    npcs() {
+      return NPCS.map((n) => ({
+        who: n.who, x: +n.av.position.x.toFixed(2), z: +n.av.position.z.toFixed(2),
+        face: +n.av.rotation.y.toFixed(2), near: n.near, bubble: !!(n.bub && n.bub.visible),
+        wave: +n.wave.toFixed(2), pause: n.pause
+      }));
+    },
     busStop() { busStop(); return BUSS.on; },
     rescueSelf() { doRescue(null); },
     stuckMap: () => FB.stuckMap,
