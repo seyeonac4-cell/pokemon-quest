@@ -8143,7 +8143,6 @@ function boot() {
       bb.getCenter(v);
       const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
       if (sx > 40 || sz > 40) return;                    // 바닥·하늘처럼 큰 것은 공통
-      if (bb.min.y > 7) return;                          // 하늘 높이 떠 있는 구름은 공통
       if (Math.abs(v.x) > 62 || Math.abs(v.z) > 35) return;   // 울타리(맨 바깥)는 공통
       const to = pickZone(v.x, v.z);
       (ZG[to] || ZGCOMMON).add(ch);
@@ -8245,11 +8244,11 @@ function boot() {
   const WPGATES = (function () {
     const cx = 0, cz = -13, R = 10.5;
     const defs = [
-      { id: 'home',   ang: -90,  col: '#ffd9e8', emo: '🏠', t1: '🏠 우리 집 마을', t2: '가족 4채 · 수영장 · 놀이터' },
-      { id: 'school', ang: -18,  col: '#ffe6f4', emo: '🏫', t1: '🏫 꿈의 학교',    t2: '교실 · 매점 · 운동장' },
-      { id: 'water',  ang: 54,   col: '#d4f1ff', emo: '🏖️', t1: '🏖️ 워터파크',    t2: '슬라이드 · 유수풀 · 튜브' },
-      { id: 'zoo',    ang: 126,  col: '#fff1cc', emo: '🦁', t1: '🦁 모프 동물원',  t2: '변신 · 35초 탈출' },
-      { id: 'boss',   ang: 198,  col: '#dceeff', emo: '🐉', t1: '🐉 얼음 아레나',  t2: '아이스 설인 · 황금 알' }
+      { id: 'home',   ang: -90,  col: '#ffbdd6', emo: '🏠', t1: '🏠 우리 집 마을', t2: '가족 4채 · 수영장 · 놀이터' },
+      { id: 'school', ang: -18,  col: '#ffd0e6', emo: '🏫', t1: '🏫 꿈의 학교',    t2: '교실 · 매점 · 운동장' },
+      { id: 'water',  ang: 54,   col: '#9fe6ff', emo: '🏖️', t1: '🏖️ 워터파크',    t2: '슬라이드 · 유수풀 · 튜브' },
+      { id: 'zoo',    ang: 126,  col: '#ffe08a', emo: '🦁', t1: '🦁 모프 동물원',  t2: '변신 · 35초 탈출' },
+      { id: 'boss',   ang: 198,  col: '#bcdcff', emo: '🐉', t1: '🐉 얼음 아레나',  t2: '아이스 설인 · 황금 알' }
     ];
     return defs.map((d) => {
       const a = d.ang * Math.PI / 180;
@@ -9668,6 +9667,28 @@ function boot() {
       });
     },
     tapAt(x, y) { GAME.tap(x, y); return { jets: WJETS.length, balls: WBALL.map((b) => +Math.hypot(b.vx, b.vz).toFixed(2)) }; },
+    strayKids() {
+      const out = [];
+      scene.children.forEach((o) => {
+        if (!o) return;
+        if (o.name && o.name.lastIndexOf('zone-', 0) === 0) return;
+        if (o.isLight || o === meAvatar || o === ground) return;
+        if (o.isSprite) { out.push({ t: 'sprite', x: +o.position.x.toFixed(1), y: +o.position.y.toFixed(1), z: +o.position.z.toFixed(1) }); return; }
+        if (!o.position) return;
+        out.push({ t: o.type, x: +o.position.x.toFixed(1), y: +o.position.y.toFixed(1), z: +o.position.z.toFixed(1) });
+      });
+      return { n: out.length, list: out.filter((o) => Math.abs(o.z) < 33 && Math.abs(o.x) < 60).slice(0, 80) };
+    },
+    commonKids(r) {
+      const rr = r || 24;
+      const out = [];
+      ZGCOMMON.children.forEach((o) => {
+        if (!o.position) return;
+        if (Math.abs(o.position.x) > rr || Math.abs(o.position.z) > rr) return;
+        out.push({ x: +o.position.x.toFixed(1), y: +o.position.y.toFixed(1), z: +o.position.z.toFixed(1), t: o.type, n: o.name || '' });
+      });
+      return { total: ZGCOMMON.children.length, near: out.length, list: out.slice(0, 40) };
+    },
     wpJets() { return WJETS.length; },
     cam(x, y, z, tx, ty, tz) {
       FREECAM.on = true;
@@ -9676,7 +9697,11 @@ function boot() {
       camera.updateProjectionMatrix();
       return { on: true, pos: [x, y, z] };
     },
-    camOff() { FREECAM.on = false; return { on: false }; }
+    camOff() { FREECAM.on = false; return { on: false }; },
+    vis(zone, on) { if (!ZG[zone]) return null; ZG[zone].visible = !!on; return Object.keys(ZG).filter((k) => ZG[k].visible); },
+    zgInfo() {
+      return Object.keys(ZG).map((k) => ({ k: k, n: ZG[k].children.length, vis: ZG[k].visible }));
+    }
   };
 }
 </script>
