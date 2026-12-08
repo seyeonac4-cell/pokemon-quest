@@ -75,6 +75,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   box-shadow:var(--shadow);white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
 #liveChip.show{display:inline-flex}
 
+/* ---------- 🗺️ 지금 있는 구역 이름표 ---------- */
+#zoneChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top,0px));
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;
+  background:rgba(255,255,255,.96);border:2px solid #fff;box-shadow:var(--shadow);
+  font-size:14px;font-weight:800;color:#3c4a6b;white-space:nowrap;max-width:86vw;overflow:hidden;text-overflow:ellipsis;
+  transition:transform .18s,background .2s}
+#zoneChip b{font-size:15px;color:#25304a}
+#zoneChip.pop{transform:translateX(-50%) scale(1.08)}
+#zoneChip .zsub{font-size:11.5px;color:#8494b6;font-weight:700}
+
 /* ---------- 왼쪽 아래 조이스틱 ---------- */
 #joy{position:absolute;left:14px;bottom:calc(22px + env(safe-area-inset-bottom,0px));
   width:116px;height:116px;border-radius:50%;pointer-events:auto;touch-action:none;
@@ -172,6 +182,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 #tools .tb2.green{background:linear-gradient(180deg,#e6fff7,#8ff0cf);color:#0a5b42;border-color:#d6fff0}
 #tools .tb2.pink{background:linear-gradient(180deg,#ffe9f3,#ffb3d1);color:#7a2145;border-color:#ffdcea}
 #tools .tb2.blue{background:linear-gradient(180deg,#e8f5ff,#93d4ff);color:#0a4a72;border-color:#d5efff}
+#tools .tb2.gray{background:linear-gradient(180deg,#ffffff,#e6ecf8);color:#3d4a68;border-color:#e2e9f6}
 
 #swimPanel{pointer-events:auto;width:178px;background:rgba(255,255,255,.96);border:2px solid #fff;border-radius:18px;
   padding:9px 9px 8px;box-shadow:var(--shadow);display:none}
@@ -372,7 +383,8 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #tools{display:none!importa
     <button class="tb" id="wxBtn" type="button" aria-label="날씨: 맑음" title="날씨 바꾸기 (☀️/🌧️/❄️)">☀️</button>
   </div>
 
-  <div id="hint">화면을 드래그하면 둘러볼 수 있어요 · 🕹️ 이동 · ⬆️ 점프</div>
+  <div id="hint">화면을 드래그하면 둘러볼 수 있어요 · 🕹️ 이동 · ⬆️ 점프 · 🚪 입구 발판에서 구역 이동</div>
+  <div id="zoneChip"><span id="zoneIco">🏡</span><b id="zoneTxt">마을 광장</b><span class="zsub" id="zoneSub">구역 입구로 걸어가요</span></div>
   <div id="liveChip">🟢 <span id="liveTxt"></span></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="banner" role="status" aria-live="polite"></div>
@@ -497,7 +509,7 @@ function showErr() {
   const el = $('#glerr'); if (el) el.classList.add('show');
   const ld = $('#loading'); if (ld) ld.classList.add('hide');
 }
-if (!THREE) { showErr(); } else { try { boot(); } catch (e) { showErr(); } }
+if (!THREE) { window.__bootErr = 'three-load-fail'; showErr(); } else { try { boot(); } catch (e) { window.__bootErr = String(e && e.stack || e); showErr(); } }
 
 function boot() {
   /* ============================================================
@@ -827,7 +839,8 @@ function boot() {
         · 방마다 먹을 것·인형·돈더미를 수북이 쌓아 두었어요
      ============================================================ */
   const HW = 7.0, HD = 6.0, HH = 3.3, WT = 0.3, DOOR_W = 1.6, DOOR_H = 2.2;
-  const HOUSES = ORDER.map((k, i) => ({ who: k, x: -13 + i * 8.6, z: -23 }));
+  // 🗺️ 우리 집 4채는 마을 북쪽(새 집터)에 나란히 — 그 자리(남쪽)는 '마을 광장'이 되었어요
+  const HOUSES = ORDER.map((k, i) => ({ who: k, x: -13 + i * 8.6, z: -32 }));
   const HOUSE_OBJS = [];          // 실내 판정·지붕 투명에 쓰는 집 정보
 
   const ROOM = {
@@ -1264,8 +1277,8 @@ function boot() {
      7. 나무 · 돌 · 마을 광장
      ============================================================ */
   (function trees() {
-    const spots = [[-27, 12], [-22, 26], [-8, 27], [-2, 29], [29, 30], [10, 30.5], [16, 2], [15, -12],
-                   [-26, -8], [-24, -22], [16, -26], [-2, -30], [12, -12], [-9.5, 20.5]];
+    const spots = [[-27, 12], [-22, 26], [-8, 27], [20, -30.5], [29, 30], [10, 30.5], [16, 2], [15, -12],
+                   [-26, -8], [-24, -22], [16, -26], [24, -24.5], [12, -12], [-9.5, 20.5]];
     spots.forEach((s, i) => {
       const x = s[0], z = s[1];
       const t = new THREE.Group();
@@ -1479,7 +1492,9 @@ function boot() {
     [TRAMP.x, 3.4, TRAMP.z], [TRAMP.x, 5.0, TRAMP.z],
     [-8.6, 1.2, 12.2], [-13.5, 1.4, 10.4],
     // 🎀 꿈의 학교 캠퍼스
-    [43.0, 1.1, -12.0], [47.0, 1.1, -17.6], [54.2, 1.1, -11.0], [40.6, 3.1, -6.2], [43.4, 1.1, -4.6]
+    [43.0, 1.1, -12.0], [47.0, 1.1, -17.6], [54.2, 1.1, -11.0], [40.6, 3.1, -6.2], [43.4, 1.1, -4.6],
+    // 🏖️ 파스텔 워터파크 보너스 코인
+    [43.6, 1.2, 8.8], [36.8, 7.0, 15.2], [42.8, 9.0, 14.0], [53.6, 1.7, 21.4], [40.0, 1.2, 26.4], [59.4, 1.2, 29.4]
   ];
   const coins = [];
   coinPos.forEach((p, i) => {
@@ -2166,6 +2181,7 @@ function boot() {
       AU.splash();
       return;
     }
+    if (TUBE && TUBE.on) { wpSplashAt(P.x, P.z, 12); AU.splash(); TUBE.hop = 0.8; TUBE.hopV = 1.7; return; }
     if (P.stuck) return;
     if (P.grounded || P.coyote > 0) {
       P.vy = JUMP_V; P.grounded = false; P.coyote = 0;
@@ -2280,9 +2296,15 @@ function boot() {
   /* ============================================================
      14. 충돌 · 물리
      ============================================================ */
+  function inZoneTag(o) {
+    // 🗺️ 구역(존) 표시가 붙은 물건은 지금 구역에서만 보이고 부딪혀요
+    if (!o || !o.zone) return true;
+    return o.zone === curZoneId();
+  }
   function blockedAt(x, z) {
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
+      if (c.zone && !inZoneTag(c)) continue;
       if (P.y + MAX_STEP >= c.top) continue;      // 밟고 올라갈 수 있는 높이
       if (P.y + 1.9 <= c.bottom) continue;        // 그 위를 지나갈 때
       if (x + RADIUS > c.minX && x - RADIUS < c.maxX && z + RADIUS > c.minZ && z - RADIUS < c.maxZ) return c;
@@ -2295,6 +2317,7 @@ function boot() {
       let moved = false;
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i];
+        if (c.zone && !inZoneTag(c)) continue;
         if (P.y + MAX_STEP >= c.top) continue;
         if (P.y + 1.9 <= c.bottom) continue;
         const dxL = P.x - (c.minX - RADIUS);
@@ -2319,6 +2342,7 @@ function boot() {
     const m = RADIUS * 0.55;
     for (let i = 0; i < colliders.length; i++) {
       const c = colliders[i];
+      if (c.zone && !inZoneTag(c)) continue;
       if (c.top > maxTop + 1e-3) continue;
       if (x > c.minX - m && x < c.maxX + m && z > c.minZ - m && z < c.maxZ + m) {
         if (c.top > t) t = c.top;
@@ -2502,14 +2526,17 @@ function boot() {
     fbPush(true);
   }
   function resetPlayer(who) {
-    // 모두 마을 앞 광장에서 시작해요 — 사람마다 조금씩 옆으로 비켜 서요
+    // 🗺️ 지금 있는 구역의 입구 자리에서 시작해요 — 사람마다 조금씩 옆으로 비켜 서요
     const off = { yunjin: -1.8, hyungwon: -0.6, mom: 0.6, dad: 1.8 };
-    P.x = -2.4 + (off[who] || 0); P.z = 12.5;
+    const hz = resetSpawn();
+    P.x = hz.x + (off[who] || 0); P.z = hz.z;
     P.y = 0; P.vy = 0; P.grounded = true; P.lockUntil = 0;
-    P.face = 0;
+    P.face = hz.face;
     P.swim = false; P.tilt = 0; P.stuck = null; P.swimWake = 0;
+    if (P.riding) { P.riding = null; P.rideSpeed = 0; }
+    if (TUBE && TUBE.on) tubeOff(true);
     if (typeof mudBubble !== 'undefined' && mudBubble) mudBubble.visible = false;
-    yaw = 0; pitch = 0.36;
+    yaw = hz.yaw; pitch = hz.pitch;
   }
   $('#profEmo').textContent = PEOPLE[me].emoji;
   $('#profName').textContent = PEOPLE[me].name;
@@ -2575,6 +2602,8 @@ function boot() {
       mud: P.stuck ? 1 : 0,
       view: viewMode,
       outfit: meOutfit || 'default',
+      zone: curZoneId(),
+      tube: (typeof TUBE !== 'undefined' && TUBE && TUBE.on) ? TUBE.kind : 0,
       ts: Date.now()
     };
     try { FB.root.child('live/' + me).set(data); } catch (e) {}
@@ -2642,6 +2671,8 @@ function boot() {
       av.position.z += (tz - av.position.z) * lerpK;
       av.rotation.order = 'YXZ';
       av.rotation.x = isSwim ? (back ? -Math.PI / 2 : Math.PI / 2) : 0;
+      // 🗺️ 다른 구역에 있는 가족은 이 구역에서 안 보여요
+      av.visible = !v.zone || v.zone === curZoneId();
       let d = ((v.face || 0) + (isSwim && back ? Math.PI : 0)) - av.rotation.y;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
@@ -2678,6 +2709,7 @@ function boot() {
   let fovBase = (window.innerWidth / window.innerHeight) < 0.85 ? 68 : 60;
   let fovNow = fovBase;
   function updateCamera(dt) {
+    if (FREECAM && FREECAM.on) return;          // 🧪 구역 점검용 자유 카메라
     const eyeY = P.y + (P.swim ? 0.7 : 1.72);
     if (P.riding) {
       const p = slideCurve.getPointAt(Math.min(0.999, P.riding.t));
@@ -2741,7 +2773,7 @@ function boot() {
       if (dist > 0.4 && camBlockers.length) {
         raycaster.set(camTarget, tmpRayDir.clone().normalize());
         raycaster.far = dist;
-        const hits = raycaster.intersectObjects(camBlockers, false);
+        const hits = raycaster.intersectObjects(camBlockersNow(), false);
         camDbg.hit = hits.length ? +hits[0].distance.toFixed(2) : -1;
         if (hits.length && hits[0].distance > 0.6) {
           const d2 = Math.max(1.1, hits[0].distance - 0.35);
@@ -4454,11 +4486,11 @@ function boot() {
     if (w) w.classList.remove('open');
   }
   const GAME = {
-    get mode() { return MC.mode || (FG.on ? 'flag' : (MG.on ? 'mole' : (TWRIDE.on || SLRIDE.on ? 'ride' : null))); },
-    blocksInput() { return FG.on || TWRIDE.on || SLRIDE.on || BUSS.on; },
-    busy() { return FG.on || MG.on || TWRIDE.on || SLRIDE.on || BUSS.on || !!MC.mode; },
+    get mode() { return MC.mode || (FG.on ? 'flag' : (MG.on ? 'mole' : (TWRIDE.on || SLRIDE.on || wslOn() ? 'ride' : null))); },
+    blocksInput() { return FG.on || TWRIDE.on || SLRIDE.on || wslOn() || BUSS.on; },
+    busy() { return FG.on || MG.on || TWRIDE.on || SLRIDE.on || wslOn() || BUSS.on || !!MC.mode; },
     nearActions() {
-      if (FG.on || MG.on || TWRIDE.on || SLRIDE.on || BUSS.on || MC.mode) return [];
+      if (FG.on || MG.on || TWRIDE.on || SLRIDE.on || wslOn() || BUSS.on || MC.mode) return [];
       const out = [];
       for (let i = 0; i < SLIDES.length; i++) {
         const sl = SLIDES[i];
@@ -4544,6 +4576,7 @@ function boot() {
       }
     },
     tap(cx, cy) {
+      if (wpTap(cx, cy)) return;
       if (SNACK.on) {
         if (document.querySelector('#gxSheet.open')) return;
         snackTap(cx, cy);
@@ -4575,6 +4608,8 @@ function boot() {
       if (MG.on) { MG.on = false; document.body.classList.remove('gx-mole'); const t = $('#mgTop'); if (t) t.classList.remove('show'); const jb = $('#jumpBtn'); if (jb && jb.dataset.gxHammer) { delete jb.dataset.gxHammer; jb.classList.remove('hammer'); jb.innerHTML = '<span class="ji">⬆️</span><span>점프</span>'; } }
       if (TWRIDE.on) { TWRIDE.on = false; document.body.classList.remove('gx-ride'); }
       if (SLRIDE.on) { SLRIDE.on = false; document.body.classList.remove('gx-ride'); }
+      if (wslOn()) { WSLIDE.on = false; document.body.classList.remove('gx-ride'); }
+      if (TUBE && TUBE.on) tubeOff(true);
       if (BUSS.on) busStop(true);
       try { zooReset(); } catch (e) {}
       try { bossReset(); } catch (e) {}
@@ -7864,7 +7899,10 @@ function boot() {
       if (!P.stuck && !P.swim) {
         const ga = GAME.nearActions();
         for (let gi = 0; gi < ga.length; gi++) acts.push(ga[gi]);
+        const wa = wpActions();
+        for (let wi = 0; wi < wa.length; wi++) acts.push(wa[wi]);
       }
+      if (curZoneId() !== 'hub') acts.push({ a: 'zoneBack', cls: 'gray', label: '🚪 마을로 돌아가기' });
       if (P.stuck) {
         const live = Object.keys(FB.remotes || {}).length > 0;
         if (live) acts.push({ a: 'shout', cls: 'pink', label: '📣 도와달라고 외치기' });
@@ -7903,6 +7941,7 @@ function boot() {
       else if (a === 'shout') shoutForHelp();
       else if (a === 'selfrescue') { AU.cheer(); doRescue(null); }
       else if (a === 'bus' || a === 'horn' || a.lastIndexOf('outfit:', 0) === 0) GAME.act(a);
+      else if (a.lastIndexOf('wp:', 0) === 0 || a === 'zoneBack') wpAct(a);
       else if (a === 'flag' || a === 'mole' || a === 'twslide' || a === 'twcp' || a.lastIndexOf('slide:', 0) === 0) GAME.act(a);
       else if (a === 'zoo' || a === 'escape' || a === 'unmorph' || a === 'bossBeam' || a === 'bossSheet' || a.lastIndexOf('morph:', 0) === 0) GAME.act(a);
       else if (a === 'snack' || a === 'tag') GAME.act(a);
@@ -8038,6 +8077,1023 @@ function boot() {
   let frameNo = 0, ready = false;
   let fbTimer = 0;
 
+  /* ============================================================
+     11-D) 🗺️ 구역(존) 시스템 — 마을 광장 허브 + 5개 구역
+        · 마을 광장: 가운데 분수 · 안내판 · 구역별 색길 · 입구 건물 5채
+        · 입구 앞 발판에 서면 그 구역으로 이동해요 (문 달린 집)
+        · 구역 안에서는 그 구역 물건만 보이고, 화면 위에 구역 이름이 떠요
+        · 🚪 마을로 돌아가기 → 들어왔던 입구 앞으로 되돌아와요
+     ============================================================ */
+  var FREECAM = { on: false };
+  var ZONE = { cur: 'hub', ret: {}, cool: 0, hold: 0, holdId: '', clampAt: 0 };
+  var TUBE = { on: false, kind: null, g: null, hop: 0, hopV: 0, sp: 0, fresh: 0 };
+  var WSLIDE = { on: false, t: 0, dur: 3, curve: null, name: '', sp: 0, idx: 0 };
+  var WPRIDE = { on: false, t: 0 };      // 유수풀 물살 위 둥둥 상태 표시용
+
+  function curZoneId() { return (ZONE && ZONE.cur) ? ZONE.cur : 'hub'; }
+
+  const ZDEFS = {
+    hub:    { ico: '🏡', nm: '마을 광장', sub: '구역 입구로 걸어가요', box: [-12.5, 12.5, -25.6, -3.0] },
+    home:   { ico: '🏠', nm: '우리 집 마을', sub: '집 4채 · 수영장 · 놀이터', box: [-32.6, 32.6, -35.8, 35.8] },
+    school: { ico: '🏫', nm: '꿈의 학교', sub: '교실 · 매점 · 운동장', box: [32.6, 63.4, -35.8, 3.4] },
+    water:  { ico: '🏖️', nm: '파스텔 워터파크', sub: '슬라이드 · 유수풀 · 튜브', box: [32.6, 63.4, 4.6, 35.8] },
+    zoo:    { ico: '🦁', nm: '모프 동물원', sub: '변신 · 35초 탈출', box: [-63.4, -32.6, -20.0, 35.8] },
+    boss:   { ico: '🐉', nm: '얼음 보스 아레나', sub: '아이스 설인 · 황금 알', box: [-63.4, -32.6, -35.8, -20.0] }
+  };
+  const ZSPAWN = {
+    hub:    { x: 0, z: -5.6, face: Math.PI, yaw: 0, pitch: 0.26 },
+    home:   { x: 0, z: -20.2, face: 0, yaw: Math.PI, pitch: 0.28 },
+    school: { x: 36.6, z: 0, face: Math.PI / 2, yaw: -Math.PI / 2, pitch: 0.28 },
+    water:  { x: 40, z: 10.4, face: 0, yaw: Math.PI, pitch: 0.28 },
+    zoo:    { x: -36.6, z: 0, face: -Math.PI / 2, yaw: Math.PI / 2, pitch: 0.28 },
+    boss:   { x: -36.9, z: -28, face: -Math.PI / 2, yaw: Math.PI / 2, pitch: 0.28 }
+  };
+  function resetSpawn() {
+    const sp = ZSPAWN[curZoneId()] || ZSPAWN.hub;
+    return { x: sp.x, z: sp.z, face: sp.face, yaw: sp.yaw, pitch: sp.pitch };
+  }
+  /* 좌표 → 어느 구역 물건인가요? (기존 마을 물건을 구역별로 나눌 때 써요) */
+  function pickZone(x, z) {
+    if (x >= 32.5) return z > 4 ? 'water' : 'school';
+    if (x <= -33) return z <= -20 ? 'boss' : 'zoo';
+    return 'home';
+  }
+
+  /* ---------- 구역 그룹 만들고, 이미 지은 마을 물건을 구역별로 옮겨 담기 ---------- */
+  const ZG = {};
+  Object.keys(ZDEFS).forEach((k) => {
+    const g = new THREE.Group(); g.name = 'zone-' + k; scene.add(g); ZG[k] = g;
+  });
+  const ZGCOMMON = new THREE.Group(); ZGCOMMON.name = 'zone-common'; scene.add(ZGCOMMON);
+
+  (function partitionWorld() {
+    const keep = new Set([meAvatar, ground, sun, sun.target, hemi, amb, fill, topLite]);
+    if (typeof clouds !== 'undefined' && clouds) clouds.forEach((c) => keep.add(c));
+    const kids = scene.children.slice();
+    const bb = new THREE.Box3();
+    const v = new THREE.Vector3();
+    let moved = 0;
+    kids.forEach((ch) => {
+      if (!ch || ch.isLight || ch.isCamera) return;
+      if (ch.name && ch.name.lastIndexOf('zone-', 0) === 0) return;
+      if (keep.has(ch)) return;
+      if (ch.userData && ch.userData.keepCommon) return;
+      try { bb.setFromObject(ch); } catch (e) { return; }
+      if (bb.isEmpty() || !isFinite(bb.min.x) || !isFinite(bb.max.x)) return;
+      bb.getCenter(v);
+      const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
+      if (sx > 40 || sz > 40) return;                    // 바닥·하늘처럼 큰 것은 공통
+      if (bb.min.y > 7) return;                          // 하늘 높이 떠 있는 구름은 공통
+      if (Math.abs(v.x) > 62 || Math.abs(v.z) > 35) return;   // 울타리(맨 바깥)는 공통
+      const to = pickZone(v.x, v.z);
+      (ZG[to] || ZGCOMMON).add(ch);
+      moved++;
+    });
+    /* 구역별 충돌·카메라 가림 표시 */
+    const cc = [];
+    colliders.forEach((c) => {
+      const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
+      const w = c.maxX - c.minX, d = c.maxZ - c.minZ;
+      if (w > 40 || d > 40) return;                      // 큰 울타리는 어디서나
+      if (Math.abs(cx) > 62 || Math.abs(cz) > 35) return;
+      c.zone = pickZone(cx, cz);
+      cc.push(c);
+    });
+    camBlockers.forEach((b) => {
+      if (!b) return;
+      const bx = b.position.x, bz = b.position.z;
+      if (Math.abs(bx) > 62 || Math.abs(bz) > 35) return;
+      b.userData.zone = pickZone(bx, bz);
+    });
+    void moved;
+  })();
+
+  let camNowCache = null;
+  function camBlkInvalidate() { camNowCache = null; }
+  function camBlockersNow() {
+    if (!camNowCache) camNowCache = camBlockers.filter((b) => inZoneTag(b.userData || {}));
+    return camNowCache;
+  }
+
+  /* ---------- 구역 보이기 · 이동 ---------- */
+  let zoneBannerAt = 0;
+  function zoneShow(id) {
+    Object.keys(ZG).forEach((k) => { ZG[k].visible = (k === id); });
+    if (ZGCOMMON) ZGCOMMON.visible = true;
+  }
+  function paintZoneChip(pop) {
+    const d = ZDEFS[curZoneId()] || ZDEFS.hub;
+    const ico = $('#zoneIco'), tx = $('#zoneTxt'), sb = $('#zoneSub'), chip = $('#zoneChip');
+    if (ico) ico.textContent = d.ico;
+    if (tx) tx.textContent = d.nm;
+    if (sb) sb.textContent = d.sub;
+    if (chip && pop) { chip.classList.add('pop'); setTimeout(() => { try { chip.classList.remove('pop'); } catch (e) {} }, 300); }
+  }
+  function snapCamera() {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    camTarget.set(P.x, P.y + 1.5, P.z);
+    camPos.set(P.x + Math.sin(yaw) * camDist * cp, Math.max(0.9, P.y + 1.5 + camDist * sp + 0.42), P.z + Math.cos(yaw) * camDist * cp);
+    camera.position.copy(camPos);
+    camera.lookAt(camTarget.x, camTarget.y + 0.1, camTarget.z);
+  }
+  function zoneEnter(id, opts) {
+    const o = opts || {};
+    if (!ZDEFS[id] || id === curZoneId()) return;
+    const prev = curZoneId();
+    try { GAME.reset(); } catch (e) {}
+    try { if (RACE.on) { resetRaceLocal(); closeRaceSheet(); } } catch (e) {}
+    try { if (TUBE.on) tubeOff(true); } catch (e) {}
+    if (prev === 'hub') ZONE.ret.hub = { x: P.x, z: P.z, face: P.face, yaw: yaw, pitch: pitch };
+    else ZONE.ret[prev] = { x: P.x, z: P.z, face: P.face, yaw: yaw, pitch: pitch };
+    ZONE.cur = id;
+    ZONE.hold = 0; ZONE.holdId = '';
+    ZONE.cool = performance.now() + 1100;
+    camBlkInvalidate();
+    zoneShow(id);
+    let sp = ZSPAWN[id];
+    if (id === 'hub') {
+      /* 🚪 들어왔던 입구 앞으로 (발판에 다시 서지 않게 두 걸음 물러나요) */
+      const r = ZONE.ret.hub || { x: 0, z: -7.2, face: Math.PI, yaw: 0, pitch: 0.3 };
+      const g = WPGATES.filter((q) => q.id === prev)[0];
+      if (g) {
+        const ux = -g.x, uz = (-13) - g.z, L = Math.hypot(ux, uz) || 1;
+        sp = { x: g.pad.x + (ux / L) * 2.3, z: g.pad.z + (uz / L) * 2.3, face: Math.atan2(ux / L, uz / L), yaw: Math.atan2(-ux / L, -uz / L), pitch: 0.3 };
+      } else {
+        sp = { x: r.x, z: r.z, face: r.face, yaw: r.yaw, pitch: r.pitch };
+      }
+    }
+    P.x = sp.x; P.z = sp.z; P.y = 0; P.vy = 0;
+    P.grounded = true; P.riding = null; P.rideSpeed = 0;
+    P.swim = false; P.stuck = null; P.tilt = 0;
+    P.lockUntil = performance.now() + 180;
+    P.face = sp.face; yaw = sp.yaw;
+    pitch = (sp.pitch == null ? 0.3 : sp.pitch);
+    snapCamera();
+    paintZoneChip(true);
+    const d = ZDEFS[id];
+    if (performance.now() - zoneBannerAt > 500) {
+      zoneBannerAt = performance.now();
+      showBanner2(d.ico + ' ' + d.nm, id === 'hub' ? '입구 발판에 서면 구역으로 이동해요' : '🚪 마을로 돌아가기 버튼으로 나가요');
+    }
+    try { AU.go(); } catch (e) {}
+    try { toast(id === 'hub' ? '🏡 마을 광장에 왔어요!' : d.ico + ' ' + d.nm + '에 들어왔어요!', 1900); } catch (e) {}
+    try { fbPush(true); } catch (e) {}
+    void o;
+  }
+
+  /* ---------- 마을 광장(허브) 입구 건물 5채 ---------- */
+  const WPGATES = (function () {
+    const cx = 0, cz = -13, R = 10.5;
+    const defs = [
+      { id: 'home',   ang: -90,  col: '#ffd9e8', emo: '🏠', t1: '🏠 우리 집 마을', t2: '가족 4채 · 수영장 · 놀이터' },
+      { id: 'school', ang: -18,  col: '#ffe6f4', emo: '🏫', t1: '🏫 꿈의 학교',    t2: '교실 · 매점 · 운동장' },
+      { id: 'water',  ang: 54,   col: '#d4f1ff', emo: '🏖️', t1: '🏖️ 워터파크',    t2: '슬라이드 · 유수풀 · 튜브' },
+      { id: 'zoo',    ang: 126,  col: '#fff1cc', emo: '🦁', t1: '🦁 모프 동물원',  t2: '변신 · 35초 탈출' },
+      { id: 'boss',   ang: 198,  col: '#dceeff', emo: '🐉', t1: '🐉 얼음 아레나',  t2: '아이스 설인 · 황금 알' }
+    ];
+    return defs.map((d) => {
+      const a = d.ang * Math.PI / 180;
+      const x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R;
+      const ux = cx - x, uz = cz - z, L = Math.hypot(ux, uz) || 1;
+      const ry = Math.atan2(ux / L, uz / L);
+      return {
+        id: d.id, col: d.col, emo: d.emo, t1: d.t1, t2: d.t2,
+        x: x, z: z, ry: ry,
+        pad: { x: x + (ux / L) * 1.6, z: z + (uz / L) * 1.6 }
+      };
+    });
+  })();
+
+  /* ---------- 구역이 나뉘기 전 길 안내판은 지워요 ---------- */
+  (function dropStaleSigns() {
+    const kill = [[10.0, -1.6], [-8.4, 11.4], [-32.5, 2.4], [-33.4, -21.4]];
+    const rm = [];
+    ZG.home.children.concat(ZGCOMMON.children).forEach((o) => {
+      if (!o || !o.position) return;
+      for (let i = 0; i < kill.length; i++) {
+        if (Math.abs(o.position.x - kill[i][0]) < 0.2 && Math.abs(o.position.z - kill[i][1]) < 0.2) { rm.push(o); break; }
+      }
+    });
+    rm.forEach((o) => { try { o.parent.remove(o); } catch (e) {} });
+    ZG.zoo.children.concat(ZG.boss.children, ZG.school.children).forEach((o) => {
+      if (!o || !o.position) return;
+      for (let i = 0; i < 2; i++) {
+        if (Math.abs(o.position.x - kill[i + 2][0]) < 0.2 && Math.abs(o.position.z - kill[i + 2][1]) < 0.2) { try { o.parent.remove(o); } catch (e) {} break; }
+      }
+    });
+  })();
+
+  function wzSign(parent, lines, x, y, z, w, h, bg) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: signTexture(lines, bg), transparent: true, depthTest: true
+    }));
+    sp.scale.set(w || 2.6, h || 1.3, 1);
+    sp.position.set(x, y, z);
+    parent.add(sp);
+    return sp;
+  }
+
+  const WPHUB = { fountain: null, drops: [], glows: [] };
+  (function buildHub() {
+    const g = ZG.hub;
+    const CX = 0, CZ = -13;
+    const c0 = colliders.length;
+    /* ---------- 바닥: 파스텔 돌 광장 ---------- */
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.16, 44), mat('#f7ecd9'));
+    disc.position.set(CX, 0.08, CZ); disc.receiveShadow = true; g.add(disc);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.2, 8, 48), mat('#e8d5b2'));
+    ring.rotation.x = Math.PI / 2; ring.position.set(CX, 0.2, CZ); g.add(ring);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.06, 34), mat('#fff4e4'));
+    inner.position.set(CX, 0.17, CZ); inner.receiveShadow = true; g.add(inner);
+    /* ---------- 가운데 분수 ---------- */
+    const fp = new THREE.Group(); fp.position.set(CX, 0, CZ); g.add(fp);
+    meshP(fp, GEOS.cyl, 0, 0.22, 0, 2.6, 0.44, 2.6, '#e9d7b6');
+    meshP(fp, GEOS.cyl, 0, 0.46, 0, 2.35, 0.14, 2.35, '#8fe3ff', { matOpts: { transparent: true, opacity: 0.9 } });
+    meshP(fp, GEOS.cyl, 0, 0.56, 0, 2.2, 0.1, 2.2, '#b8eeff', { matOpts: { transparent: true, opacity: 0.55 } });
+    meshP(fp, GEOS.cyl, 0, 1.0, 0, 0.46, 1.1, 0.46, '#f3e6cc');
+    meshP(fp, GEOS.cyl, 0, 1.62, 0, 1.2, 0.18, 1.2, '#fff6e6');
+    meshP(fp, GEOS.cyl, 0, 1.72, 0, 1.0, 0.1, 1.0, '#a9ecff', { matOpts: { transparent: true, opacity: 0.92 } });
+    meshP(fp, GEOS.cyl, 0, 1.95, 0, 0.2, 0.46, 0.2, '#f3e6cc');
+    meshP(fp, GEOS.sph, 0, 2.3, 0, 0.3, 0.3, 0.3, '#ffffff');
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      addBox(fp, 0.9, 0.16, 0.55, Math.cos(a) * 2.9, 0.12, Math.sin(a) * 2.9, i % 2 ? '#ffd6e6' : '#fff7ec', { rotY: -a, cast: false });
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      const d = meshP(fp, GEOS.sph, Math.cos(a) * 1.5, 1.7, Math.sin(a) * 1.5, 0.1, 0.1, 0.1, '#c8f2ff', { matOpts: { transparent: true, opacity: 0.85 } });
+      WPHUB.drops.push({ m: d, a: a, ph: i * 0.7, base: 1.5 });
+    }
+    solidRect(CX, CZ, 4.6, 4.6, 0.9);
+    wzSign(g, ['🏡 채씨네 마을 광장', '입구 발판으로 구역에 들어가요'], CX, 4.9, CZ, 3.0, 1.5, '#ffffff');
+    /* ---------- 구역 색길 (가운데 → 입구) ---------- */
+    WPGATES.forEach((G) => {
+      const dx = G.pad.x - CX, dz = G.pad.z - CZ, L = Math.hypot(dx, dz);
+      const mid = { x: CX + dx * 0.58, z: CZ + dz * 0.58 };
+      addBox(g, 1.7, 0.05, L * 0.62, mid.x, 0.19, mid.z, G.col, { rotY: Math.atan2(dx, dz), cast: false });
+      addBox(g, 0.24, 0.06, L * 0.62, mid.x + 0.95 * Math.cos(Math.atan2(dx, dz)), 0.2, mid.z - 0.95 * Math.sin(Math.atan2(dx, dz)), '#ffffff', { rotY: Math.atan2(dx, dz), cast: false });
+    });
+    /* ---------- 화단 · 가로등 ---------- */
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.31;
+      const x = CX + Math.cos(a) * 12.9, z = CZ + Math.sin(a) * 12.9;
+      if (Math.abs(x) < 8 && z > CZ + 11) continue;
+      addBox(g, 1.7, 0.42, 1.7, x, 0.21, z, '#e8cfa8');
+      addBox(g, 1.5, 0.16, 1.5, x, 0.46, z, '#a8e6a0', { cast: false });
+      [['#ff9ec4', 0.3, 0.3], ['#ffd75e', -0.32, 0.25], ['#c3a6ff', 0.1, -0.34]].forEach((f) => {
+        meshP(g, GEOS.sph, x + f[1], 0.62, z + f[2], 0.12, 0.12, 0.12, f[0]);
+      });
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.52;
+      const x = CX + Math.cos(a) * 8.0, z = CZ + Math.sin(a) * 8.0;
+      if (Math.abs(x) < 2.4) continue;
+      addBox(g, 0.16, 2.2, 0.16, x, 1.1, z, '#c9a675');
+      const bulb = meshP(g, GEOS.sph, x, 2.36, z, 0.22, 0.24, 0.22, '#fff0b8', { matOpts: { emissive: 0xffd86a, emissiveIntensity: 0.9 } });
+      WPHUB.glows.push(bulb);
+    }
+    /* 작은 의자 (가운데를 바라봐요) */
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.94;
+      const x = CX + Math.cos(a) * 5.6, z = CZ + Math.sin(a) * 5.6;
+      const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = -a + Math.PI / 2; g.add(b);
+      addBox(b, 1.7, 0.14, 0.62, 0, 0.46, 0, '#fff7ec');
+      addBox(b, 0.14, 0.42, 0.14, -0.72, 0.23, -0.2, '#c9a675');
+      addBox(b, 0.14, 0.42, 0.14, 0.72, 0.23, -0.2, '#c9a675');
+      addBox(b, 1.7, 0.5, 0.12, 0, 0.74, -0.26, '#ffd6e6');
+    }
+    /* ---------- 입구 건물 5채 ---------- */
+    WPGATES.forEach((G) => buildGate(G));
+    for (let i = c0; i < colliders.length; i++) if (!colliders[i].zone) colliders[i].zone = 'hub';
+  })();
+
+  function buildGate(G) {
+    const g = new THREE.Group();
+    g.position.set(G.x, 0, G.z);
+    g.rotation.y = G.ry;
+    ZG.hub.add(g);
+    const c0 = colliders.length;
+    /* 몸체: 입구(문)는 앞(+z)이 열려 있고, 뒤쪽으로 집이 있어요 */
+    addBox(g, 5.6, 0.42, 5.0, 0, 0.21, -2.4, G.col);                        // 바닥 단
+    addBox(g, 5.2, 3.3, 0.34, 0, 1.85, -4.5, '#fff7ec');                    // 뒤벽
+    addBox(g, 0.34, 3.3, 4.4, -2.43, 1.85, -2.35, '#fff7ec');               // 왼벽
+    addBox(g, 0.34, 3.3, 4.4, 2.43, 1.85, -2.35, '#fff7ec');                // 오른벽
+    addBox(g, 5.2, 0.7, 0.34, 0, 3.15, -0.28, '#fff7ec');                   // 문 위 벽
+    addBox(g, 0.46, 2.8, 0.46, -1.35, 1.4, -0.28, G.col);                   // 문기둥 L
+    addBox(g, 0.46, 2.8, 0.46, 1.35, 1.4, -0.28, G.col);                    // 문기둥 R
+    addBox(g, 3.3, 0.34, 0.5, 0, 2.95, -0.28, '#ffffff', { cast: false });  // 문 상인방
+    /* 지붕 (박공) — 구역 색으로 */
+    addBox(g, 3.4, 0.2, 5.2, -1.5, 3.92, -2.4, G.col, { rotZ: 0.36 });
+    addBox(g, 3.4, 0.2, 5.2, 1.5, 3.92, -2.4, G.col, { rotZ: -0.36 });
+    addBox(g, 0.3, 0.26, 5.2, 0, 4.44, -2.4, '#ffffff');
+    addBox(g, 0.14, 0.14, 5.24, 0, 4.62, -2.4, G.col);
+    addBox(g, 5.3, 0.14, 0.24, 0, 3.3, 0.02, '#ffffff', { cast: false });
+    /* 안쪽 빛나는 문(포털) */
+    const pm = new THREE.MeshBasicMaterial({ color: new THREE.Color(G.col), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), pm);
+    portal.position.set(0, 1.5, -4.28);
+    g.add(portal);
+    G.portal = pm;
+    /* 발판 */
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 26), mat(G.col));
+    pad.position.set(0, 0.09, 1.6); g.add(pad);
+    const pad2 = new THREE.Mesh(new THREE.RingGeometry(0.78, 1.05, 26), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    pad2.rotation.x = -Math.PI / 2; pad2.position.set(0, 0.16, 1.6); g.add(pad2);
+    G.padMesh = pad2;
+    addBox(g, 0.9, 0.05, 0.42, 0, 0.16, 0.62, '#ffffff', { cast: false });
+    /* 간판 */
+    addBox(g, 0.14, 1.5, 0.14, -1.5, 4.05, 0.05, '#c9a675');
+    addBox(g, 0.14, 1.5, 0.14, 1.5, 4.05, 0.05, '#c9a675');
+    wzSign(g, [G.t1, G.t2], 0, 5.35, 0.05, 3.2, 1.6, '#ffffff');
+    /* 작은 램프 · 화분 */
+    [-2.05, 2.05].forEach((x) => {
+      addBox(g, 0.44, 0.4, 0.44, x, 0.2, 0.5, '#e8cfa8');
+      addBox(g, 0.36, 0.16, 0.36, x, 0.46, 0.5, '#a8e6a0', { cast: false });
+      meshP(g, GEOS.sph, x, 0.62, 0.5, 0.14, 0.14, 0.14, '#ff9ec4');
+      meshP(g, GEOS.sph, x, 3.02, 0.06, 0.18, 0.18, 0.18, '#fff3c4', { matOpts: { emissive: 0xffdd77, emissiveIntensity: 0.8 } });
+    });
+    for (let i = c0; i < colliders.length; i++) colliders[i].zone = 'hub';
+    /* 몸체 충돌 (발판은 밖이라 서 있을 수 있어요) */
+    const bx = G.x - Math.sin(G.ry) * 2.4, bz = G.z - Math.cos(G.ry) * 2.4;
+    solidRect(bx, bz, 5.9, 5.4, 3.4);
+    colliders[colliders.length - 1].zone = 'hub';
+    camBlockers.push(g.children[1]);
+    camBlockers.push(g.children[2]);
+    camBlockers.push(g.children[3]);
+    camBlockers.forEach((b) => { if (b && b.position && !b.userData.zone) b.userData.zone = 'hub'; });
+  }
+
+  /* ============================================================
+     11-E) 🏖️ 파스텔 워터파크 (WATER PARK) — 남동쪽 새 구역
+     ============================================================ */
+  const WP = {
+    x0: 33.2, x1: 62.8, z0: 5.2, z1: 35.2,
+    pool: { x0: 35.0, x1: 44.8, z0: 20.4, z1: 30.0, floor: 0.10, water: 0.52 },
+    river: { cx: 53.6, cz: 21.4, ri: 3.4, ro: 7.0, floor: 0.09, water: 0.48 },
+    exit: { x: 42.6, z: 10.4 }
+  };
+  const WSL = [];                      // 워터슬라이드 2종
+  const WTUBES = [];                   // 튜브 거치대
+  const WBALL = [];                    // 비치볼
+  const WJETS = [];                    // 물대포 물줄기
+  const WCANNON = [];
+  const WPAD = [];                     // 발판(입구/나가기)
+  let wpPoolWater = null, wpRiverWater = null, wpPoolTex = null, wpRiverTex = null;
+  const WPMAT = {};
+
+  function wpWaterTex(repX, repY) {
+    const t = waterTexture();
+    t.repeat.set(repX || 6, repY || 6);
+    return t;
+  }
+
+  function wpStairTower(parent, cx, cz, H, colA, colB, title, sub) {
+    const g = new THREE.Group(); g.position.set(cx, 0, cz); parent.add(g);
+    addBox(g, 1.7, H, 1.7, 0, H / 2, 0, colA);
+    for (let y = 1.2; y < H; y += 1.8) addBox(g, 1.78, 0.08, 1.78, 0, y, 0, '#ffffff', { cast: false });
+    solidRect(cx, cz, 1.8, 1.8, H + 0.1);
+    const rise = 0.42;
+    const n = Math.ceil(H / rise);
+    for (let i = 0; i < n; i++) {
+      const top = Math.min(H, rise * (i + 1));
+      const a = (i * 25) * Math.PI / 180;
+      const rr = 1.72;
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      addBox(g, 1.4, 0.16, 1.8, x, top - 0.08, z, i % 2 ? colA : colB, { rotY: -a });
+      addBox(g, 1.44, 0.05, 1.84, x, top + 0.01, z, '#ffffff', { rotY: -a, cast: false });
+      solidRect(cx + x, cz + z, 1.65, 1.65, top, top - 0.45);
+      if (i % 4 === 0) addBox(g, 0.07, 0.9, 0.07, x + Math.cos(a) * 0.62, top + 0.45, z + Math.sin(a) * 0.62, '#ffffff', { cast: false });
+    }
+    const deck = 3.3;
+    addBox(g, deck, 0.2, deck, 0, H + 0.1, 0, '#ffe9c9');
+    addBox(g, deck + 0.12, 0.08, deck + 0.12, 0, H + 0.22, 0, '#fff6e6', { cast: false });
+    solidRect(cx, cz, deck, deck, H + 0.2);
+    addBox(g, deck, 0.5, 0.12, 0, H + 0.5, -deck / 2, '#ffffff');
+    addBox(g, 0.12, 0.5, deck, deck / 2, H + 0.5, 0, '#ffffff');
+    addBox(g, 0.12, 0.5, deck, -deck / 2, H + 0.5, 0, '#ffffff');
+    wzSign(g, [title, sub || '여기서 타고 내려와요'], 0, H + 1.9, 0, 2.5, 1.25, '#f2fbff');
+    return { x: cx, z: cz, y: H + 0.2, deck: deck };
+  }
+
+  function wpTubeModel(kind) {
+    const g = new THREE.Group();
+    const R = 0.78, TH = 0.30;
+    if (kind === 'flamingo') {
+      const tor = new THREE.Mesh(new THREE.TorusGeometry(R, TH, 8, 20), mat('#ffb3d1'));
+      tor.rotation.x = Math.PI / 2; tor.position.y = 0.28; tor.castShadow = true; g.add(tor);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.0, 10), mat('#ffc2da'));
+      neck.position.set(0, 0.85, -0.55); neck.rotation.x = 0.16; g.add(neck);
+      const head = new THREE.Mesh(GEOS.sph, mat('#ffc2da'));
+      head.position.set(0, 1.32, -0.62); head.scale.set(0.22, 0.2, 0.22); g.add(head);
+      const beak = new THREE.Mesh(GEOS.cone, mat('#3a3550'));
+      beak.position.set(0, 1.28, -0.86); beak.scale.set(0.1, 0.26, 0.1); beak.rotation.x = Math.PI / 2; g.add(beak);
+      const eye = new THREE.Mesh(GEOS.sph, mat('#2a2440'));
+      eye.position.set(0, 1.36, -0.74); eye.scale.set(0.045, 0.045, 0.045); g.add(eye);
+    } else if (kind === 'donut') {
+      const tor = new THREE.Mesh(new THREE.TorusGeometry(R, TH, 8, 20), mat('#f0c69b'));
+      tor.rotation.x = Math.PI / 2; tor.position.y = 0.28; tor.castShadow = true; g.add(tor);
+      const fr = new THREE.Mesh(new THREE.TorusGeometry(R, TH * 0.72, 8, 20), mat('#ff9ec4'));
+      fr.rotation.x = Math.PI / 2; fr.position.y = 0.42; g.add(fr);
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2;
+        const sp = new THREE.Mesh(BOX, mat(i % 2 ? '#ffffff' : '#7fd7ff'));
+        sp.scale.set(0.16, 0.05, 0.05);
+        sp.position.set(Math.cos(a) * R, 0.5, Math.sin(a) * R);
+        sp.rotation.y = -a; g.add(sp);
+      }
+    } else {
+      const tor = new THREE.Mesh(new THREE.TorusGeometry(R, TH, 8, 20), mat('#ffe066'));
+      tor.rotation.x = Math.PI / 2; tor.position.y = 0.28; tor.castShadow = true; g.add(tor);
+      const body = new THREE.Mesh(GEOS.sph, mat('#fff3b8'));
+      body.position.set(0, 0.72, -0.5); body.scale.set(0.34, 0.3, 0.34); g.add(body);
+      const head = new THREE.Mesh(GEOS.sph, mat('#fff3b8'));
+      head.position.set(0, 1.02, -0.62); head.scale.set(0.24, 0.24, 0.24); g.add(head);
+      const beak = new THREE.Mesh(GEOS.cone, mat('#ffa22e'));
+      beak.position.set(0, 0.98, -0.88); beak.scale.set(0.12, 0.24, 0.12); beak.rotation.x = Math.PI / 2; g.add(beak);
+      [-0.11, 0.11].forEach((x) => {
+        const e = new THREE.Mesh(GEOS.sph, mat('#2a2440'));
+        e.position.set(x, 1.08, -0.74); e.scale.set(0.045, 0.05, 0.045); g.add(e);
+      });
+      const tail = new THREE.Mesh(GEOS.cone, mat('#ffd23f'));
+      tail.position.set(0, 0.76, -0.16); tail.scale.set(0.16, 0.28, 0.16); tail.rotation.x = -1.9; g.add(tail);
+    }
+    return g;
+  }
+  const TUBE_KINDS = {
+    duck: { nm: '오리 튜브', emo: '🦆' },
+    flamingo: { nm: '플라밍고 튜브', emo: '🦩' },
+    donut: { nm: '도넛 튜브', emo: '🍩' }
+  };
+
+  function wpWaterAt(x, z) {
+    const po = WP.pool, rv = WP.river;
+    if (x > po.x0 + 0.2 && x < po.x1 - 0.2 && z > po.z0 + 0.2 && z < po.z1 - 0.2) return { y: po.water, body: 'pool', cur: null };
+    const d = Math.hypot(x - rv.cx, z - rv.cz);
+    if (d > rv.ri + 0.15 && d < rv.ro - 0.12) {
+      const a = Math.atan2(z - rv.cz, x - rv.cx);
+      return { y: rv.water, body: 'river', cur: { x: -Math.sin(a), z: Math.cos(a) } };
+    }
+    return null;
+  }
+  function wpWaterSpot(x, z) {
+    const po = WP.pool, rv = WP.river;
+    const px = Math.max(po.x0 + 1.2, Math.min(po.x1 - 1.2, x));
+    const pz = Math.max(po.z0 + 1.2, Math.min(po.z1 - 1.2, z));
+    const dp = Math.hypot(x - px, z - pz);
+    const a = Math.atan2(z - rv.cz, x - rv.cx);
+    const rr = (rv.ri + rv.ro) / 2;
+    const rx = rv.cx + Math.cos(a) * rr, rz = rv.cz + Math.sin(a) * rr;
+    const dr = Math.hypot(x - rx, z - rz);
+    if (dr < dp) return { x: rx, z: rz };
+    return { x: px, z: pz };
+  }
+  function wpRipple(x, z, y, col) {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.5, 20), new THREE.MeshBasicMaterial({
+      color: col || 0xffffff, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false
+    }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    scene.add(m);
+    setTimeout(() => { try { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } catch (e) {} }, 1200);
+  }
+  function wpSplashAt(x, z, n) {
+    const w = wpWaterAt(x, z);
+    burst(new THREE.Vector3(x, (w ? w.y : 0.5) + 0.12, z), 0xd8f4ff, n || 12);
+    wpRipple(x, z, (w ? w.y : 0.5) + 0.03, 0xffffff);
+  }
+
+  (function buildWaterPark() {
+    const g = ZG.water;
+    const c0 = colliders.length;
+    const po = WP.pool, rv = WP.river;
+    /* ---------- 모래 바닥 + 테두리 ---------- */
+    addBox(g, WP.x1 - WP.x0, 0.05, WP.z1 - WP.z0, (WP.x0 + WP.x1) / 2, 0.02, (WP.z0 + WP.z1) / 2, '#fdf1d8', { cast: false });
+    const fencePost = (x, z) => {
+      addBox(g, 0.18, 1.0, 0.18, x, 0.5, z, '#ffffff');
+      meshP(g, GEOS.sph, x, 1.06, z, 0.11, 0.11, 0.11, '#7fd7ff');
+    };
+    /* 울타리 (입구 자리는 비워 둬요) */
+    for (let x = WP.x0 + 0.4; x <= WP.x1 - 0.4; x += 2.4) {
+      if (x > 37.6 && x < 43.4) continue;
+      fencePost(x, WP.z0 + 0.35); fencePost(x, WP.z1 - 0.35);
+    }
+    for (let z = WP.z0 + 2.6; z <= WP.z1 - 2.6; z += 2.4) {
+      fencePost(WP.x0 + 0.35, z); fencePost(WP.x1 - 0.35, z);
+    }
+    addBox(g, 5.8, 0.06, 0.3, 40.5, 0.5, WP.z0 + 0.35, '#ffffff', { cast: false });
+    /* ---------- 입구 아치 ---------- */
+    const ax = 40.5, az = 6.1;
+    addBox(g, 0.6, 4.2, 0.6, ax - 2.6, 2.1, az, '#ffffff');
+    addBox(g, 0.6, 4.2, 0.6, ax + 2.6, 2.1, az, '#ffffff');
+    addBox(g, 6.4, 0.7, 0.7, ax, 4.35, az, '#8fe3ff');
+    addBox(g, 6.0, 0.34, 0.5, ax, 3.9, az, '#ffffff', { cast: false });
+    wzSign(g, ['🏖️ 파스텔 워터파크', 'WATER PARK'], ax, 5.5, az + 0.2, 5.2, 2.4, '#ffffff');
+    /* 야자수 */
+    const palm = (x, z, s) => {
+      const k = s || 1;
+      addBox(g, 0.4 * k, 3.0 * k, 0.4 * k, x, 1.5 * k, z, '#d8b98a');
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2;
+        addBox(g, 2.3 * k, 0.13, 0.62 * k, x + Math.cos(a) * 0.95 * k, 3.02 * k, z + Math.sin(a) * 0.95 * k, i % 2 ? '#7fd7a0' : '#a8e6b8', { rotY: -a, rotZ: 0.26 });
+        addBox(g, 1.5 * k, 0.1, 0.4 * k, x + Math.cos(a) * 1.9 * k, 2.72 * k, z + Math.sin(a) * 1.9 * k, '#8fe0a8', { rotY: -a, rotZ: 0.5 });
+      }
+      meshP(g, GEOS.sph, x, 3.1 * k, z, 0.2, 0.2, 0.2, '#c9a675');
+      meshP(g, GEOS.sph, x + 0.22 * k, 2.96 * k, z + 0.1 * k, 0.15, 0.15, 0.15, '#ffd75e');
+      meshP(g, GEOS.sph, x - 0.2 * k, 2.96 * k, z - 0.14 * k, 0.15, 0.15, 0.15, '#ffd75e');
+    };
+    palm(34.6, 8.2, 1); palm(46.4, 7.0, 0.9); palm(34.4, 33.4, 1.1); palm(61.6, 33.4, 1); palm(61.4, 9.0, 1.05);
+    palm(59.0, 29.6, 0.8);
+    /* 안전요원 의자 */
+    (function lifeguard() {
+      const x = 45.6, z = 18.4;
+      addBox(g, 0.2, 2.1, 0.2, x - 0.7, 1.05, z - 0.7, '#ffffff');
+      addBox(g, 0.2, 2.1, 0.2, x + 0.7, 1.05, z + 0.7, '#ffffff');
+      addBox(g, 0.2, 2.1, 0.2, x + 0.7, 1.05, z - 0.7, '#ffffff');
+      addBox(g, 0.2, 2.1, 0.2, x - 0.7, 1.05, z + 0.7, '#ffffff');
+      addBox(g, 1.9, 0.16, 1.9, x, 2.15, z, '#fff7ec');
+      addBox(g, 1.9, 0.7, 0.14, x, 2.5, z - 0.85, '#ff9ec4');
+      addBox(g, 1.5, 0.12, 1.2, x, 0.75, z, '#ffe9c9');
+      wzSign(g, ['🛟 안전요원'], x, 3.6, z, 1.6, 0.8, '#ffffff');
+    })();
+    /* 간식 가판대 */
+    (function snackBar() {
+      const x = 47.4, z = 11.8;
+      addBox(g, 3.0, 1.5, 1.4, x, 0.75, z, '#fff7ec');
+      addBox(g, 3.4, 0.18, 1.8, x, 1.58, z, '#ffb3d1');
+      addBox(g, 3.0, 0.5, 0.12, x, 1.9, z - 0.5, '#8fe3ff');
+      addBox(g, 0.16, 1.9, 0.16, x - 1.5, 0.95, z + 0.6, '#c9a675');
+      addBox(g, 0.16, 1.9, 0.16, x + 1.5, 0.95, z + 0.6, '#c9a675');
+      wzSign(g, ['🍧 아이스크림 · 음료'], x, 2.85, z, 3.0, 1.0, '#ffffff');
+      meshP(g, GEOS.cone, x - 0.6, 1.75, z, 0.22, 0.4, 0.22, '#f0c69b');
+      meshP(g, GEOS.sph, x - 0.6, 2.0, z, 0.24, 0.24, 0.24, '#ffc2da');
+      meshP(g, GEOS.cone, x + 0.5, 1.75, z, 0.22, 0.4, 0.22, '#f0c69b');
+      meshP(g, GEOS.sph, x + 0.5, 2.0, z, 0.24, 0.24, 0.24, '#a8e6b8');
+    })();
+    /* 모래 위 비치볼 */
+    [[52.0, 31.6, '#ff9ec4'], [56.4, 30.2, '#8fe3ff'], [43.0, 12.6, '#ffd75e']].forEach((b) => {
+      const m = new THREE.Group();
+      const s1 = new THREE.Mesh(GEOS.sph, mat(b[2]));
+      s1.scale.set(0.4, 0.4, 0.4); m.add(s1);
+      const s2 = new THREE.Mesh(GEOS.sph, mat('#ffffff'));
+      s2.scale.set(0.415, 0.15, 0.415); m.add(s2);
+      m.position.set(b[0], 0.42, b[1]);
+      g.add(m);
+    });
+    /* ---------- 메인 스플래시 풀 ---------- */
+    const poW = po.x1 - po.x0, poD = po.z1 - po.z0, poCX = (po.x0 + po.x1) / 2, poCZ = (po.z0 + po.z1) / 2;
+    addBox(g, poW + 2.2, 0.12, poD + 2.2, poCX, 0.08, poCZ, '#d8f2ff', { cast: false });     // 데크
+    addBox(g, poW, 0.1, poD, poCX, po.floor - 0.05, poCZ, '#bdeaff', { cast: false });        // 바닥
+    addBox(g, poW + 0.8, 0.34, 0.4, poCX, 0.2, po.z0 - 0.2, '#8fe3ff', { cast: false });
+    addBox(g, poW + 0.8, 0.34, 0.4, poCX, 0.2, po.z1 + 0.2, '#8fe3ff', { cast: false });
+    addBox(g, 0.4, 0.34, poD + 0.8, po.x0 - 0.2, 0.2, poCZ, '#8fe3ff', { cast: false });
+    addBox(g, 0.4, 0.34, poD + 0.8, po.x1 + 0.2, 0.2, poCZ, '#8fe3ff', { cast: false });
+    wpPoolTex = wpWaterTex(6, 6);
+    wpPoolWater = new THREE.Mesh(new THREE.PlaneGeometry(poW, poD),
+      new THREE.MeshLambertMaterial({ map: wpPoolTex, transparent: true, opacity: 0.78 }));
+    wpPoolWater.rotation.x = -Math.PI / 2;
+    wpPoolWater.position.set(poCX, po.water, poCZ);
+    g.add(wpPoolWater);
+    wzSign(g, ['💦 스플래시 풀', '슬라이드가 여기로 풍덩!'], po.x0 + 0.2, 2.5, po.z0 - 1.5, 2.4, 1.2, '#f2fbff');
+    /* ---------- 유수풀 (둥근 도넛 모양 물길) ---------- */
+    const rvWater = new THREE.Mesh(new THREE.RingGeometry(rv.ri, rv.ro, 64, 1),
+      new THREE.MeshLambertMaterial({ map: (wpRiverTex = wpWaterTex(8, 8)), transparent: true, opacity: 0.76, side: THREE.DoubleSide }));
+    rvWater.rotation.x = -Math.PI / 2;
+    rvWater.position.set(rv.cx, rv.water, rv.cz);
+    g.add(rvWater);
+    wpRiverWater = rvWater;
+    const rFloor = new THREE.Mesh(new THREE.RingGeometry(rv.ri - 0.5, rv.ro + 0.6, 64, 1), mat('#bfe9ff'));
+    rFloor.rotation.x = -Math.PI / 2; rFloor.position.set(rv.cx, rv.floor, rv.cz); rFloor.receiveShadow = true; g.add(rFloor);
+    const rOut = new THREE.Mesh(new THREE.TorusGeometry(rv.ro + 0.2, 0.28, 8, 60), mat('#ffffff'));
+    rOut.rotation.x = Math.PI / 2; rOut.position.set(rv.cx, rv.water + 0.02, rv.cz); g.add(rOut);
+    const rIn = new THREE.Mesh(new THREE.TorusGeometry(rv.ri - 0.2, 0.26, 8, 50), mat('#ffffff'));
+    rIn.rotation.x = Math.PI / 2; rIn.position.set(rv.cx, rv.water + 0.02, rv.cz); g.add(rIn);
+    /* 가운데 섬 */
+    const isl = new THREE.Mesh(new THREE.CylinderGeometry(rv.ri - 0.6, rv.ri - 0.4, 0.9, 30), mat('#ffeccd'));
+    isl.position.set(rv.cx, 0.45, rv.cz); isl.receiveShadow = true; isl.castShadow = true; g.add(isl);
+    addBox(g, 0.36, 2.0, 0.36, rv.cx, 1.85, rv.cz, '#c9a675');
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2;
+      addBox(g, 1.7, 0.15, 0.5, rv.cx + Math.cos(a) * 0.66, 2.95, rv.cz + Math.sin(a) * 0.66, i % 2 ? '#8fe3a0' : '#b7efc2', { rotY: -a, rotZ: 0.22 });
+    }
+    const hut = new THREE.Group(); hut.position.set(rv.cx, 0.9, rv.cz - 0.1); g.add(hut);
+    addBox(hut, 2.2, 1.3, 2.2, 0, 0.65, 0, '#fff7ec');
+    addBox(hut, 2.7, 0.24, 2.7, 0, 1.42, 0, '#ffb3d1', { rotZ: 0.02 });
+    addBox(hut, 1.0, 1.0, 0.16, 0, 0.5, 1.1, '#8fe3ff');
+    solidRect(rv.cx, rv.cz, rv.ri * 1.5, rv.ri * 1.5, 1.0);
+    wzSign(g, ['🛟 둥둥 유수풀', '튜브를 타면 물살이 데려가요'], rv.cx, 4.1, rv.cz, 3.4, 1.7, '#f2fbff');
+    /* ---------- 워터슬라이드 2종 ---------- */
+    (function ws1() {
+      const cx = 36.6, cz = 15.2, H = 6.6;
+      wpStairTower(g, cx, cz, H, '#8fe3ff', '#d8f4ff', '💦 슬라이드 1', '하늘색 미끄럼틀');
+      const pts = [
+        new THREE.Vector3(cx + 0.2, H - 0.15, cz + 1.72),
+        new THREE.Vector3(cx + 0.35, H - 1.4, cz + 3.8),
+        new THREE.Vector3(cx + 0.6, H - 3.4, cz + 6.4),
+        new THREE.Vector3(cx + 0.9, 1.9, cz + 8.6),
+        new THREE.Vector3(cx + 1.1, 0.75, cz + 9.9)
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
+      gxSlideRibbon(g, curve, 30, 2.2, true, 4, ['#8fe3ff', '#bdf0ff', '#6fd0ff', '#d8f6ff']);
+      WSL.push({ id: 'wp1', name: '하늘색 슬라이드', emo: '💦', curve: curve, start: pts[0].clone(), topY: H + 0.2, cx: cx, cz: cz, dur: 3.0 });
+      const end = curve.getPoint(1);
+      const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.08, 22), mat('#d8f6ff'));
+      rug.position.set(end.x, po.water + 0.02, end.z); g.add(rug);
+    })();
+    (function ws2() {
+      const cx = 42.6, cz = 14.0, H = 8.8;
+      wpStairTower(g, cx, cz, H, '#ffb3d1', '#ffe1ef', '💦 슬라이드 2', '분홍 나선 미끄럼틀');
+      const pts = [
+        new THREE.Vector3(cx + 0.2, H - 0.15, cz + 1.72),
+        new THREE.Vector3(cx + 1.5, H - 1.2, cz + 3.4),
+        new THREE.Vector3(cx + 2.0, H - 3.2, cz + 6.2),
+        new THREE.Vector3(cx + 1.2, H - 5.6, cz + 8.8),
+        new THREE.Vector3(cx + 0.2, 2.1, cz + 10.8),
+        new THREE.Vector3(cx - 0.2, 0.75, cz + 12.1)
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
+      gxSlideRibbon(g, curve, 34, 2.1, true, 4, ['#ffb3d1', '#ffd6e8', '#ff9ec4', '#ffe8f2']);
+      WSL.push({ id: 'wp2', name: '분홍 나선 슬라이드', emo: '💦', curve: curve, start: pts[0].clone(), topY: H + 0.2, cx: cx, cz: cz, dur: 3.4 });
+      const end = curve.getPoint(1);
+      const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.08, 22), mat('#ffe8f2'));
+      rug.position.set(end.x, po.water + 0.02, end.z); g.add(rug);
+    })();
+    /* ---------- 파라솔 · 선베드 ---------- */
+    const parasol = (x, z, col) => {
+      addBox(g, 0.16, 2.3, 0.16, x, 1.15, z, '#e6d3ae');
+      const top = new THREE.Mesh(new THREE.ConeGeometry(1.55, 0.7, 12), mat(col));
+      top.position.set(x, 2.5, z); top.castShadow = true; g.add(top);
+      addBox(g, 1.7, 0.16, 0.7, x + 1.75, 0.34, z, '#ffffff');
+      addBox(g, 0.62, 0.34, 0.7, x + 2.5, 0.5, z, '#ffffff', { rotZ: -0.5 });
+    };
+    parasol(34.4, 17.6, '#ff9ec4');
+    parasol(34.4, 22.4, '#8fe3ff');
+    parasol(34.4, 27.2, '#ffd75e');
+    parasol(45.6, 32.6, '#8fe3a0');
+    parasol(48.6, 33.2, '#ffb3d1');
+    parasol(59.6, 12.4, '#c3a6ff');
+    parasol(59.6, 17.2, '#8fe3ff');
+    /* ---------- 튜브 거치대 ---------- */
+    [['duck', 44.2, 33.0], ['flamingo', 46.0, 33.4], ['donut', 47.8, 33.0]].forEach((t) => {
+      const mdl = wpTubeModel(t[0]);
+      mdl.position.set(t[1], 0.02, t[2]);
+      mdl.rotation.y = Math.random() * 2;
+      g.add(mdl);
+      WTUBES.push({ kind: t[0], x: t[1], z: t[2], g: mdl });
+    });
+    /* ---------- 비치볼 ---------- */
+    [[38.4, 26.6], [41.2, 24.0], [43.0, 28.2]].forEach((b, i) => {
+      const m = new THREE.Group();
+      const s = new THREE.Mesh(GEOS.sph, mat(i % 2 ? '#ff9ec4' : '#ffffff'));
+      s.scale.set(0.42, 0.42, 0.42); m.add(s);
+      const s2 = new THREE.Mesh(GEOS.sph, mat(i % 2 ? '#ffffff' : '#8fe3ff'));
+      s2.scale.set(0.435, 0.16, 0.435); m.add(s2);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+      m.add(hit);
+      m.position.set(b[0], po.water + 0.3, b[1]);
+      g.add(m);
+      WBALL.push({ g: m, hx: b[0], hz: b[1], x: b[0], y: po.water + 0.3, z: b[1], vx: 0, vy: 0, vz: 0, cool: 0 });
+    });
+    /* ---------- 물대포 ---------- */
+    [[45.5, 29.2, -Math.PI / 2], [45.5, 21.6, -Math.PI / 2]].forEach((c, i) => {
+      const gg = new THREE.Group();
+      gg.position.set(c[0], 0, c[1]); gg.rotation.y = c[2]; g.add(gg);
+      meshP(gg, GEOS.cyl, 0, 0.22, 0, 0.36, 0.44, 0.36, '#8fe3ff');
+      const bar = meshP(gg, GEOS.cyl, 0, 0.86, 0.42, 0.24, 0.1, 0.2, '#ffd75e');
+      bar.rotation.x = 1.25;
+      meshP(gg, GEOS.cone, 0, 1.02, 0.95, 0.3, 0.35, 0.3, '#ff9ec4', { rx: Math.PI / 2 });
+      /* 톡! 치기 쉽게 투명한 손잡이 상자 (그려지지 않지만 레이는 맞아요) */
+      const hitBox = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.9, 1.7), new THREE.MeshBasicMaterial({ visible: false }));
+      hitBox.position.set(0, 0.9, 0.2);
+      gg.add(hitBox);
+      WCANNON.push({ x: c[0], z: c[1], g: gg, cool: 0 });
+      void i; void bar;
+    });
+    wzSign(g, ['🚿 물대포', '톡! 치면 물줄기가 슝~'], 46.2, 2.4, 25.4, 2.3, 1.15, '#f2fbff');
+    /* ---------- 돌아가기 발판 ---------- */
+    const ep = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 26), mat('#e6d3ae'));
+    ep.position.set(WP.exit.x, 0.09, WP.exit.z); g.add(ep);
+    addBox(g, 0.16, 2.0, 0.16, WP.exit.x - 1.3, 1.0, WP.exit.z, '#c9a675');
+    addBox(g, 0.16, 2.0, 0.16, WP.exit.x + 1.3, 1.0, WP.exit.z, '#c9a675');
+    addBox(g, 2.9, 0.3, 0.3, WP.exit.x, 2.0, WP.exit.z, '#ffffff');
+    wzSign(g, ['🚪 마을로', '발판에 서면 광장으로'], WP.exit.x, 2.9, WP.exit.z, 2.1, 1.05, '#ffffff');
+    WPAD.push({ from: 'water', to: 'hub', x: WP.exit.x, z: WP.exit.z, r: 1.25, id: 'water-exit' });
+    /* 튜브 발판 안내 */
+    wzSign(g, ['🛟 튜브 타기', '튜브 앞에서 버튼을 눌러요'], 49.6, 2.5, 31.2, 2.2, 1.1, '#f2fbff');
+    for (let i = c0; i < colliders.length; i++) colliders[i].zone = 'water';
+    camBlkInvalidate();
+  })();
+
+  /* 입구 발판 목록 (허브 5개 + 구역별 나가기) */
+  WPGATES.forEach((G) => { WPAD.push({ from: 'hub', to: G.id, x: G.pad.x, z: G.pad.z, r: 1.2, id: 'hub-' + G.id }); });
+  WPAD.push({ from: 'school', to: 'hub', x: 36.6, z: -2.6, r: 1.2, id: 'school-exit' });
+  WPAD.push({ from: 'zoo', to: 'hub', x: -36.4, z: -2.8, r: 1.2, id: 'zoo-exit' });
+  WPAD.push({ from: 'boss', to: 'hub', x: -36.9, z: -25.4, r: 1.2, id: 'boss-exit' });
+  WPAD.push({ from: 'home', to: 'hub', x: 2.7, z: -20.2, r: 1.2, id: 'home-exit' });
+  (function exitPads() {
+    const mk = (zone, x, z, label) => {
+      const g = ZG[zone];
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 22), mat('#e6d3ae'));
+      d.position.set(x, 0.09, z); g.add(d);
+      addBox(g, 0.14, 1.9, 0.14, x - 1.1, 0.95, z, '#c9a675');
+      addBox(g, 0.14, 1.9, 0.14, x + 1.1, 0.95, z, '#c9a675');
+      addBox(g, 2.5, 0.26, 0.26, x, 1.9, z, '#ffffff');
+      wzSign(g, ['🚪 마을로', label || '광장으로 돌아가기'], x, 2.7, z, 2.0, 1.0, '#ffffff');
+    };
+    mk('school', 36.6, -2.6, '발판에 서면 이동');
+    mk('zoo', -36.4, -2.8, '발판에 서면 이동');
+    mk('boss', -36.9, -25.4, '발판에 서면 이동');
+    mk('home', 2.7, -20.2, '발판에 서면 이동');
+  })();
+
+  /* ---------- 튜브 타기 · 내리기 ---------- */
+  function wpRideModel(kind) {
+    if (!TUBE.g) { TUBE.g = wpTubeModel(kind); ZG.water.add(TUBE.g); TUBE.g.visible = false; }
+    ZG.water.remove(TUBE.g);
+    TUBE.g = wpTubeModel(kind);
+    TUBE.g.visible = false;
+    ZG.water.add(TUBE.g);
+    return TUBE.g;
+  }
+  function tubeOn(kind) {
+    const k = TUBE_KINDS[kind] ? kind : 'duck';
+    wpRideModel(k);
+    const spot = wpWaterSpot(P.x, P.z);
+    P.x = spot.x; P.z = spot.z;
+    const w = wpWaterAt(P.x, P.z);
+    TUBE.on = true; TUBE.kind = k; TUBE.hop = 0; TUBE.hopV = 0; TUBE.sp = 0; TUBE.fresh = performance.now();
+    P.y = (w ? w.y : 0.5) - 0.05; P.vy = 0; P.grounded = true;
+    P.riding = null; P.swim = false; P.stuck = null; P.lockUntil = 0;
+    TUBE.g.visible = true;
+    TUBE.g.position.set(P.x, P.y + 0.02, P.z);
+    wpSplashAt(P.x, P.z, 16);
+    try { AU.splash(); } catch (e) {}
+    toast(TUBE_KINDS[k].emo + ' ' + TUBE_KINDS[k].nm + '에 올라탔어요! 조이스틱으로 둥둥~ · ⬆️ 점프는 물장구', 2600);
+  }
+  function tubeOff(silent) {
+    if (!TUBE.on) return;
+    TUBE.on = false; TUBE.hop = 0; TUBE.hopV = 0;
+    if (TUBE.g) TUBE.g.visible = false;
+    P.y = 0; P.vy = 0; P.grounded = true;
+    if (!silent) toast('🛟 튜브에서 내렸어요', 1400);
+  }
+  function tubeMove(dt, dx, dz, mag, ix, iy, rx, rz, fx, fz) {
+    const w = wpWaterAt(P.x, P.z);
+    const sp = (w ? 3.1 : 2.2);
+    let mx = dx, mz = dz;
+    if (w && w.cur) { mx += w.cur.x * 1.7 * dt; mz += w.cur.z * 1.7 * dt; }
+    if (mag > 0) { mx *= sp / 4.4; mz *= sp / 4.4; }
+    const nx = P.x + mx, nz = P.z + mz;
+    if (!blockedAt(nx, P.z)) P.x = nx;
+    if (!blockedAt(P.x, nz)) P.z = nz;
+    if (mag > 0.06) {
+      const want = Math.atan2(ix * rx + iy * fx, ix * rz + iy * fz);
+      let d = want - P.face;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      P.face += d * Math.min(1, dt * 12);
+    }
+    const w2 = wpWaterAt(P.x, P.z);
+    if (!w2 && performance.now() - TUBE.fresh > 400) { tubeOff(false); return; }
+    if (TUBE.hopV) {
+      TUBE.hop += TUBE.hopV * dt;
+      TUBE.hopV -= 7.5 * dt;
+      if (TUBE.hop <= 0) { TUBE.hop = 0; TUBE.hopV = 0; }
+    }
+    const wy = (w2 ? w2.y : 0.5);
+    P.y = wy - 0.05 + TUBE.hop + Math.sin(performance.now() / 320) * 0.055;
+    P.vy = 0; P.grounded = true;
+    if (TUBE.g) {
+      TUBE.g.position.set(P.x, P.y + 0.02, P.z);
+      TUBE.g.rotation.y = P.face + Math.PI;
+      TUBE.g.rotation.z = Math.sin(performance.now() / 480) * 0.05;
+    }
+    TUBE.sp += dt;
+    if (TUBE.sp > 0.34 && w2) { TUBE.sp = 0; wpRipple(P.x, P.z, wy + 0.03, 0xffffff); }
+  }
+
+  /* ---------- 워터슬라이드 타기 ---------- */
+  function wpSlideStart(i) {
+    const sl = WSL[i];
+    if (!sl || WSLIDE.on || TUBE.on) return;
+    ZONE.cool = performance.now() + 400;
+    WSLIDE.on = true; WSLIDE.t = 0; WSLIDE.curve = sl.curve; WSLIDE.dur = sl.dur; WSLIDE.name = sl.name; WSLIDE.idx = i;
+    P.vy = 0; P.grounded = true; P.riding = null; P.swim = false; P.stuck = null;
+    P.lockUntil = performance.now() + 700;
+    document.body.classList.add('gx-ride');
+    try { AU.slide(); AU.whoosh(); } catch (e) {}
+    toast('💦 ' + sl.name + ' 탑승! 슈웅~', 1800);
+  }
+  function wpSlideTick(dt) {
+    WSLIDE.t += dt / WSLIDE.dur;
+    const t = Math.min(1, WSLIDE.t);
+    const p = WSLIDE.curve.getPointAt(Math.min(0.999, t));
+    const tan = WSLIDE.curve.getTangentAt(Math.min(0.999, t));
+    P.x = p.x; P.y = Math.max(0.25, p.y); P.z = p.z;
+    P.vy = 0; P.grounded = true; P.lockUntil = performance.now() + 140;
+    P.face = Math.atan2(tan.x, tan.z);
+    const want = Math.atan2(-tan.x, -tan.z);
+    let d = want - yaw;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    yaw += d * Math.min(1, dt * 5);
+    pitch += (0.28 - pitch) * Math.min(1, dt * 3);
+    WSLIDE.sp += dt;
+    if (WSLIDE.sp > 0.13) { WSLIDE.sp = 0; burst(new THREE.Vector3(P.x, P.y + 0.25, P.z), 0xd8f4ff, 3); }
+    if (meAvatar) { meAvatar.position.set(P.x, P.y, P.z); meAvatar.rotation.order = 'YXZ'; meAvatar.rotation.set(0, P.face, 0); }
+    if (t >= 1) {
+      WSLIDE.on = false;
+      document.body.classList.remove('gx-ride');
+      const e = WSLIDE.curve.getPointAt(1);
+      P.x = e.x; P.z = e.z; P.y = WP.pool.floor; P.vy = 0; P.grounded = true;
+      P.lockUntil = performance.now() + 600;
+      wpSplashAt(P.x, P.z, 30);
+      try { AU.splash(); AU.land(); } catch (err) {}
+      toast('💦 물보라와 함께 풍덩! 시원하다~', 2200);
+    }
+  }
+
+  /* ---------- 구역별 매 프레임 처리 ---------- */
+  function wpTick(dt) {
+    const cur = curZoneId();
+    /* 물결 · 분수 · 포털 반짝임 */
+    if (wpPoolTex) wpPoolTex.offset.x = (wpPoolTex.offset.x + dt * 0.035) % 1;
+    if (wpRiverTex) wpRiverTex.offset.x = (wpRiverTex.offset.x - dt * 0.05) % 1;
+    if (cur === 'hub') {
+      const t = performance.now() / 1000;
+      WPHUB.drops.forEach((d) => {
+        const k = (t * 0.9 + d.ph) % 1;
+        d.m.position.y = 1.6 + Math.sin(k * Math.PI) * 0.95;
+        d.m.position.x = Math.cos(d.a) * (1.0 + k * 1.2);
+        d.m.position.z = Math.sin(d.a) * (1.0 + k * 1.2);
+      });
+      WPGATES.forEach((G) => {
+        if (!G.portal) return;
+        G.portal.opacity = 0.42 + Math.sin(t * 2.4 + G.x) * 0.16;
+        if (G.padMesh) G.padMesh.material.opacity = 0.55 + Math.sin(t * 3 + G.z) * 0.25;
+      });
+    }
+    if (cur === 'water') {
+      WBALL.forEach((b, i) => {
+        if (b.vy || b.vx || b.vz) {
+          b.vy -= 16 * dt;
+          b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+          const wy = WP.pool.water + 0.3;
+          if (b.y < wy) { b.y = wy; b.vy = -b.vy * 0.5; b.vx *= 0.82; b.vz *= 0.82; if (Math.abs(b.vy) < 0.6) { b.vy = 0; b.vx = 0; b.vz = 0; } }
+          b.x = Math.max(WP.pool.x0 + 0.5, Math.min(WP.pool.x1 - 0.5, b.x));
+          b.z = Math.max(WP.pool.z0 + 0.5, Math.min(WP.pool.z1 - 0.5, b.z));
+        } else {
+          b.x += (b.hx - b.x) * dt * 0.6; b.z += (b.hz - b.z) * dt * 0.6;
+          b.y = WP.pool.water + 0.3 + Math.sin(performance.now() / 520 + i) * 0.05;
+        }
+        b.g.position.set(b.x, b.y, b.z);
+        b.g.rotation.x += b.vz * dt * 0.5; b.g.rotation.z -= b.vx * dt * 0.5;
+      });
+      for (let i = WJETS.length - 1; i >= 0; i--) {
+        const j = WJETS[i];
+        j.t += dt;
+        if (j.t > 0.32) { try { ZG.water.remove(j.m); j.m.geometry.dispose(); j.m.material.dispose(); } catch (e) {} WJETS.splice(i, 1); continue; }
+        j.m.material.opacity = 0.85 * (1 - j.t / 0.32);
+      }
+    }
+    /* ---------- 발판 ---------- */
+    wpPadTick(dt);
+    /* ---------- 구역 밖으로 못 나가게 ---------- */
+    wpClampTick();
+    /* ---------- 타는 중 ---------- */
+    if (WSLIDE.on) wpSlideTick(dt);
+  }
+
+  function wpPadTick(dt) {
+    const cur = curZoneId();
+    const now = performance.now();
+    let best = null, bd = 1e9;
+    for (let i = 0; i < WPAD.length; i++) {
+      const pd = WPAD[i];
+      if (pd.from !== cur) continue;
+      const d = Math.hypot(P.x - pd.x, P.z - pd.z);
+      if (d < pd.r && d < bd) { bd = d; best = pd; }
+    }
+    if (!best || TUBE.on || WSLIDE.on) { ZONE.hold = 0; ZONE.holdId = ''; return; }
+    if (FG.on || MG.on || ESC.on || MC.mode || RACE.on || P.stuck) { ZONE.hold = 0; ZONE.holdId = ''; return; }
+    if (ZONE.holdId !== best.id) { ZONE.holdId = best.id; ZONE.hold = 0; }
+    ZONE.hold += dt;
+    if (now < ZONE.cool) return;
+    if (ZONE.hold > 0.5) { ZONE.hold = 0; zoneEnter(best.to, {}); }
+  }
+  function wpClampTick() {
+    const d = ZDEFS[curZoneId()];
+    if (!d) return;
+    if (P.riding || BUSS.on || SLRIDE.on || WSLIDE.on || TUBE.on || FG.on || MG.on || RACE.on || P.stuck) return;
+    if (P.y > 2.2) return;                       // 타워 위에서는 그대로
+    const b = d.box, m = 0.15;
+    const nx = Math.max(b[0] + m, Math.min(b[1] - m, P.x));
+    const nz = Math.max(b[2] + m, Math.min(b[3] - m, P.z));
+    if (Math.abs(nx - P.x) > 0.001 || Math.abs(nz - P.z) > 0.001) {
+      P.x = nx; P.z = nz;
+      if (performance.now() - ZONE.clampAt > 3200) {
+        ZONE.clampAt = performance.now();
+        toast('🚪 여기까지예요! 다른 구역은 마을 광장 입구로 가요', 2200);
+      }
+    }
+  }
+
+  /* ---------- 버튼(도구) 목록 ---------- */
+  function wpNearTube() {
+    if (curZoneId() !== 'water' || TUBE.on) return null;
+    let best = null, bd = 3.4;
+    WTUBES.forEach((t) => {
+      const d = Math.hypot(P.x - t.x, P.z - t.z);
+      if (d < bd) { bd = d; best = t; }
+    });
+    return best;
+  }
+  function wpNearGate() {
+    if (curZoneId() !== 'hub') return null;
+    let best = null, bd = 4.2;
+    WPGATES.forEach((G) => {
+      const d = Math.hypot(P.x - G.pad.x, P.z - G.pad.z);
+      if (d < bd) { bd = d; best = G; }
+    });
+    return best;
+  }
+  function wslOn() { return !!(WSLIDE && WSLIDE.on); }
+  function wpActions() {
+    const out = [];
+    if (!ZONE) return out;
+    const cur = curZoneId();
+    if (WSLIDE.on || TUBE.on) {
+      if (TUBE.on) out.push({ a: 'wp:off', cls: 'gray', label: '🛟 튜브에서 내리기' });
+      return out;
+    }
+    if (cur === 'hub') {
+      const G = wpNearGate();
+      if (G) out.push({ a: 'wp:go:' + G.id, cls: 'gold', label: G.emo + ' ' + ZDEFS[G.id].nm + ' 들어가기' });
+    } else if (cur === 'water') {
+      for (let i = 0; i < WSL.length; i++) {
+        const s = WSL[i];
+        const nearTop = Math.hypot(P.x - s.start.x, P.z - s.start.z) < 3.4 && Math.abs(P.y - s.topY) < 1.6;
+        const nearBase = Math.hypot(P.x - s.cx, P.z - s.cz) < 7.5;
+        if (nearTop || nearBase) out.push({ a: 'wp:slide' + i, cls: 'blue', label: '💦 ' + s.name + ' 타기!' });
+      }
+      const t = wpNearTube();
+      if (t) out.push({ a: 'wp:tube', cls: 'pink', label: TUBE_KINDS[t.kind].emo + ' ' + TUBE_KINDS[t.kind].nm + ' 타기' });
+    }
+    return out;
+  }
+  function wpAct(a) {
+    if (a === 'zoneBack') { if (curZoneId() === 'hub') return; zoneEnter('hub', {}); return; }
+    if (a.lastIndexOf('wp:go:', 0) === 0) { zoneEnter(a.slice(6), {}); return; }
+    if (a === 'wp:tube') { const t = wpNearTube(); if (t) tubeOn(t.kind); return; }
+    if (a === 'wp:off') { tubeOff(false); return; }
+    if (a.lastIndexOf('wp:slide', 0) === 0) { wpSlideStart(parseInt(a.slice(8), 10) || 0); return; }
+  }
+  /* ---------- 화면 톡 (비치볼 · 물대포) ---------- */
+  function wpTap(cx, cy) {
+    if (curZoneId() !== 'water') return false;
+    if (WSLIDE.on) return false;
+    const w = window.innerWidth || 1, hh = window.innerHeight || 1;
+    gxNdc.set((cx / w) * 2 - 1, -(cy / hh) * 2 + 1);
+    gxRay.setFromCamera(gxNdc, camera);
+    for (let i = 0; i < WBALL.length; i++) {
+      const hits = gxRay.intersectObject(WBALL[i].g, true);
+      if (hits && hits.length && hits[0].distance < 26) {
+        const b = WBALL[i];
+        b.vx = (Math.random() - 0.5) * 7; b.vz = (Math.random() - 0.5) * 7; b.vy = 5.4;
+        try { AU.pop(); } catch (e) {}
+        burst(new THREE.Vector3(b.x, b.y + 0.2, b.z), 0xfff0a8, 8);
+        if (performance.now() > (b.cool || 0)) { b.cool = performance.now() + 9000; earn(1); toast('🏐 비치볼 톡! +1 코인', 1400); }
+        return true;
+      }
+    }
+    for (let i = 0; i < WCANNON.length; i++) {
+      const c = WCANNON[i];
+      const hits = gxRay.intersectObject(c.g, true);
+      if (hits && hits.length && hits[0].distance < 22) {
+        if (performance.now() < c.cool) return true;
+        c.cool = performance.now() + 600;
+        const from = new THREE.Vector3(c.x, 1.05, c.z);
+        const to = new THREE.Vector3(41.4, WP.pool.water + 0.2, c.z + 0.3);
+        const mid = from.clone().add(to).multiplyScalar(0.5);
+        const len = from.distanceTo(to);
+        const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, len, 8, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0.85 }));
+        jet.position.copy(mid);
+        jet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+        ZG.water.add(jet);
+        WJETS.push({ m: jet, t: 0 });
+        setTimeout(() => { try { wpSplashAt(41.4, c.z + 0.3, 14); } catch (e) {} }, 130);
+        try { AU.splash(); } catch (e) {}
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* 시작: 마을 광장부터 */
+  zoneShow('hub');
+  paintZoneChip(false);
+
+
   function step(dt) {
     tickWorldFx(dt);
     const busy = locked() || sheetOpen() || raceOpen || raceLocked() || !!P.stuck || GAME.blocksInput();
@@ -8075,6 +9131,9 @@ function boot() {
         while (df < -Math.PI) df += Math.PI * 2;
         P.face += df * Math.min(1, dt * 10);
       }
+    } else if (TUBE && TUBE.on) {
+      // 🛟 튜브를 탄 채 물 위를 둥둥 (유수풀 물결이 자동으로 떠밀어요)
+      tubeMove(dt, dx, dz, mag, ix, iy, rx, rz, fx, fz);
     } else if (!P.stuck) {
       // 좌우 · 앞뒤 따로 움직여 벽에 부딪혀도 미끄러져요
       pushOutColliders();
@@ -8132,6 +9191,7 @@ function boot() {
     // 수영장 · 진흙탕 · 대결
     updatePool(dt);
     updateMud(dt);
+    wpTick(dt);
     updateRace(dt);
     updatePull(dt);
     updateRope(dt);
@@ -8147,7 +9207,7 @@ function boot() {
     meAvatar.rotation.y = P.face + (P.swim && P.stroke === 'back' ? Math.PI : 0);
     meAvatar.rotation.x = tilt * (Math.PI / 2);
     if (P.swim) swimPose(meAvatar, dt, P.stroke, P.speed > 0.6 ? 1 : 0.25);
-    else animateAvatar(meAvatar, dt, P.speed, P.grounded, !!(P.riding || BUSS.on));
+    else animateAvatar(meAvatar, dt, P.speed, P.grounded, !!(P.riding || BUSS.on || (TUBE && TUBE.on)));
     GAME.update(dt);
 
     // 코인 회전 · 되살아나기
@@ -8218,7 +9278,7 @@ function boot() {
     if (!ready) {
       frameNo++;
       if (frameNo === 3) { ready = true; $('#loading').classList.add('hide'); setTimeout(() => { const l = $('#loading'); if (l) l.style.display = 'none'; }, 500); showHint();
-        setTimeout(() => { try { toast('🎀 동쪽은 꿈의 학교, 서쪽은 🦁 모프 동물원! 길을 따라 걸어가 보세요', 4400); } catch (e) {} }, 1400); }
+        setTimeout(() => { try { toast('🏡 마을 광장이에요! 반짝이는 입구 발판에 서면 학교·워터파크·동물원·보스·우리 집으로 가요', 5000); } catch (e) {} }, 1400); }
     }
   }
 
@@ -8556,7 +9616,63 @@ function boot() {
       return { who: n.who, x: n.av.position.x, z: n.av.position.z };
     },
     stuckMap: () => FB.stuckMap,
-    raceState: () => FB.swimState
+    raceState: () => FB.swimState,
+    /* 🗺️ 구역(존) · 🏖️ 워터파크 테스트 창구 */
+    zone() {
+      return {
+        cur: curZoneId(), ids: Object.keys(ZDEFS),
+        box: (ZDEFS[curZoneId()] || {}).box,
+        gates: WPGATES.map((g) => ({ id: g.id, x: +g.x.toFixed(2), z: +g.z.toFixed(2), padX: +g.pad.x.toFixed(2), padZ: +g.pad.z.toFixed(2) })),
+        pads: WPAD.map((p) => ({ id: p.id, from: p.from, to: p.to, x: p.x, z: p.z })),
+        chip: (function () { const c = $('#zoneChip'); return c ? c.textContent.trim() : null; })(),
+        visible: Object.keys(ZG).filter((k) => ZG[k].visible),
+        colliders: colliders.length,
+        colByZone: colliders.reduce((o, c) => { const k = c.zone || 'common'; o[k] = (o[k] || 0) + 1; return o; }, {})
+      };
+    },
+    zoneGo(id) { zoneEnter(id, {}); return curZoneId(); },
+    zoneBack() { zoneEnter('hub', {}); return curZoneId(); },
+    zonePads() { return WPAD.filter((p) => p.from === curZoneId()).map((p) => ({ id: p.id, to: p.to, x: p.x, z: p.z, d: +Math.hypot(P.x - p.x, P.z - p.z).toFixed(2) })); },
+    wp() {
+      const w = wpWaterAt(P.x, P.z);
+      return {
+        zone: curZoneId(), tubeOn: !!TUBE.on, tube: TUBE.kind, slide: !!WSLIDE.on, water: w ? w.body : null,
+        pos: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2)],
+        pool: WP.pool, river: WP.river,
+        balls: WBALL.map((b) => ({ x: +b.x.toFixed(2), y: +b.y.toFixed(2), z: +b.z.toFixed(2), v: +Math.hypot(b.vx, b.vz).toFixed(2), cool: b.cool > 0 })),
+        slides: WSL.map((s) => ({ id: s.id, name: s.name, start: [+s.start.x.toFixed(2), +s.start.y.toFixed(2), +s.start.z.toFixed(2)], topY: s.topY, len: +s.curve.getLength().toFixed(1) })),
+        tubes: WTUBES.map((t) => ({ kind: t.kind, x: t.x, z: t.z })),
+        coins: WC ? WC.get(me) : null,
+        hud: (function () { const c = $('#zoneChip'); return c ? c.textContent.trim() : null; })()
+      };
+    },
+    wpTube(kind) { tubeOn(kind || 'duck'); return { on: TUBE.on, kind: TUBE.kind, pos: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2)] }; },
+    wpTubeOff() { tubeOff(false); return { on: TUBE.on }; },
+    wpGoTube(kind) { const t = WTUBES.filter((q) => q.kind === (kind || 'duck'))[0]; if (t) { P.x = t.x; P.z = t.z; P.y = 0; } return { x: P.x, z: P.z }; },
+    wpSlide(i) { wpSlideStart(i || 0); return { on: WSLIDE.on, name: WSLIDE.name }; },
+    wpSlideState() { return { on: !!WSLIDE.on, t: +WSLIDE.t.toFixed(2), name: WSLIDE.name, pos: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2)], grounded: P.grounded }; },
+    wpBallScreen() {
+      return WBALL.map((b) => {
+        const v = new THREE.Vector3(b.x, b.y, b.z).project(camera);
+        return { x: Math.round((v.x * 0.5 + 0.5) * window.innerWidth), y: Math.round((-v.y * 0.5 + 0.5) * window.innerHeight) };
+      });
+    },
+    wpCannonScreen() {
+      return WCANNON.map((c) => {
+        const v = new THREE.Vector3(c.x, 1.05, c.z).project(camera);
+        return { x: Math.round((v.x * 0.5 + 0.5) * window.innerWidth), y: Math.round((-v.y * 0.5 + 0.5) * window.innerHeight) };
+      });
+    },
+    tapAt(x, y) { GAME.tap(x, y); return { jets: WJETS.length, balls: WBALL.map((b) => +Math.hypot(b.vx, b.vz).toFixed(2)) }; },
+    wpJets() { return WJETS.length; },
+    cam(x, y, z, tx, ty, tz) {
+      FREECAM.on = true;
+      camera.position.set(x, y, z);
+      camera.lookAt(tx || 0, (ty == null ? 0 : ty), tz || 0);
+      camera.updateProjectionMatrix();
+      return { on: true, pos: [x, y, z] };
+    },
+    camOff() { FREECAM.on = false; return { on: false }; }
   };
 }
 </script>
