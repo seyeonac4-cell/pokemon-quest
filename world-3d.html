@@ -273,6 +273,19 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .gxX{width:26px;height:26px;border-radius:50%;background:#eef2fb;color:#7d89a8;font-size:13px;font-weight:900;display:inline-grid;place-items:center;pointer-events:auto;border:1px solid #dfe6f4;line-height:1}
 #mgTop{pointer-events:auto}
 
+/* ---------- 🍰 학교 미니 챌린지 (매점 먹방 · 술래잡기) ---------- */
+#mchud{position:absolute;left:8px;top:calc(128px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
+  height:34px;padding:0 10px 0 12px;border-radius:999px;background:linear-gradient(180deg,rgba(255,244,249,.98),rgba(255,228,240,.98));
+  border:2px solid #ffd0e2;box-shadow:var(--shadow);font-size:12.5px;font-weight:900;color:#8a2145;white-space:nowrap;z-index:4;pointer-events:auto}
+#mchud.show{display:inline-flex}
+#mchud b{font-size:15px;color:#d63b6a}
+#mchud .sep{opacity:.3;margin:0 3px}
+#mchud.hot{background:linear-gradient(180deg,#fff2d9,#ffe0a8);border-color:#ffc766;color:#8a4a00;animation:mcPulse .9s ease-in-out infinite}
+#mchud.hot b{color:#c93a00}
+#mchud .mcbar{width:44px;height:6px;border-radius:99px;background:rgba(150,80,110,.18);overflow:hidden;margin-left:2px}
+#mchud .mcbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#ff8fb8,#ffd05e)}
+@keyframes mcPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+
 #jumpBtn.hammer{background:radial-gradient(circle at 42% 32%,#ffd0a8,#ff9f43 60%,#ef7a12);color:#5a2a00}
 
 #gxSheet{position:absolute;inset:0;z-index:9;display:none;align-items:flex-end;justify-content:center;
@@ -391,6 +404,7 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #tools{display:none!importa
 
   <!-- 🎮 미니게임 (청기백기 · 두더지 · 블록 타워) -->
   <div id="mgTop" class="mhead" aria-live="polite"></div>
+  <div id="mchud" aria-live="polite"></div>
   <div id="twHud" class="mhead" aria-live="polite"></div>
   <div id="escHud" aria-live="polite"></div>
   <div id="bossHud" aria-live="polite">
@@ -1906,6 +1920,13 @@ function boot() {
       }
     }
 
+    /* ---------- 🍰 먹방 배 (매점 챌린지에서만 동글동글 부풀어요) ---------- */
+    const belly = new THREE.Mesh(GEOS.sph, mat(topC));
+    belly.position.set(0, 1.13, 0.09);
+    belly.scale.set(0.30, 0.26, 0.24);
+    belly.visible = false; belly.castShadow = true;
+    upper.add(belly);
+
     /* ---------- 팔 (어깨 관절) ---------- */
     function armPivot(x) {
       const piv = new THREE.Group(); piv.position.set(x, 1.46, 0);
@@ -1930,47 +1951,47 @@ function boot() {
     face.position.set(0, 1.88, 0.254);
     upper.add(face);
 
-    /* ---------- 머리카락 (가족마다 다른 헤어) ---------- */
-    addRBox(upper, 0.58, 0.22, 0.52, 0.09, 0, 2.055, 0, hairC);            // 위
-    addRBox(upper, 0.54, 0.085, 0.09, 0.03, 0, 2.028, 0.236, hairC, { cast: false });  // 앞머리
-    [-1, 1].forEach((s) => {
-      addRBox(upper, 0.09, 0.16, 0.08, 0.03, s * 0.235, 1.975, 0.205, hairC, { cast: false, rz: s * 0.16 });  // 옆머리 술
-    });
+    /* ---------- 머리카락 (가족마다 다른 헤어 · 살색이 비치지 않는 헤어 캡) ---------- */
+    // 둥근 상자(rboxGeo)는 모서리 베벨 때문에 실제 크기가 부풀어요(0.54 → 0.846).
+    // 그래서 진짜 머리 크기(가로 0.846 · 세로 0.826 · 깊이 0.50)를 알고, '실제 크기'로 감싸는 도우미를 써요.
+    function hairPart(ax, ay, az, x, y, z, col, r0) {
+      const rr = Math.max(0.02, Math.min(r0 == null ? 0.09 : r0, (ax - 0.006) / 3.8, (ay - 0.006) / 3.8, az / 2 - 0.004));
+      return addRBox(upper, ax - 1.8 * rr, ay - 1.8 * rr, az, rr, x, y, z, col, { cast: false });
+    }
+    hairPart(0.94, 0.42, 0.60, 0, 2.190, -0.050, hairC, 0.12);      // 정수리 덮개  y 1.98 ~ 2.40
+    hairPart(0.90, 0.47, 0.16, 0, 2.165, 0.210, hairC, 0.05);       // 앞머리      y 1.93 ~ 2.40
+    function capSides(ay, cy) {
+      [-1, 1].forEach((s) => { hairPart(0.20, ay, 0.52, s * 0.370, cy, -0.030, hairC, 0.06); });  // 옆머리
+    }
+    function capBack(ay, cy) {
+      hairPart(0.90, ay, 0.17, 0, cy, -0.275, hairC, 0.08);          // 뒤통수
+    }
+    if (p.kind === 'dad') { capBack(0.50, 1.950); capSides(0.38, 1.970); }
+    else { capBack(0.64, 1.880); capSides(0.52, 1.920); }
     if (p.kind === 'girl') {
       // 윤진: 깔끔하게 묶은 포니테일
-      addRBox(upper, 0.50, 0.42, 0.14, 0.06, 0, 1.90, -0.22, hairC);
-      addRBox(upper, 0.16, 0.10, 0.12, 0.04, 0, 2.10, -0.235, (W0.hairTie || '#2b2b33'), { cast: false });  // 머리끈
-      const tail = new THREE.Mesh(capGeo(0.10, 0.34), mat(hairC));
-      tail.position.set(0, 1.80, -0.30); tail.rotation.x = -0.25; tail.castShadow = true;
+      addRBox(upper, 0.17, 0.10, 0.12, 0.04, 0, 2.070, -0.370, (W0.hairTie || '#2b2b33'), { cast: false });  // 머리끈
+      const tail = new THREE.Mesh(capGeo(0.11, 0.40), mat(hairC));
+      tail.position.set(0, 1.80, -0.430); tail.rotation.x = -0.30; tail.castShadow = true;
       upper.add(tail);
-      addRBox(upper, 0.10, 0.26, 0.10, 0.03, -0.255, 1.94, 0.17, hairC, { cast: false });
-      addRBox(upper, 0.10, 0.26, 0.10, 0.03, 0.255, 1.94, 0.17, hairC, { cast: false });
-      addRBox(upper, 0.09, 0.20, 0.08, 0.03, 0.10, 2.12, 0.17, hairC, { cast: false });   // 가르마
     } else if (p.kind === 'girl2') {
       // 형원: 앞머리 + 만두머리(번)
-      addRBox(upper, 0.52, 0.34, 0.13, 0.05, 0, 1.93, -0.21, hairC);
       const bun = new THREE.Mesh(GEOS.sph, mat(hairC));
-      bun.scale.set(0.19, 0.17, 0.17); bun.position.set(0, 2.23, -0.10); bun.castShadow = true;
+      bun.scale.set(0.20, 0.18, 0.18); bun.position.set(0, 2.440, -0.080); bun.castShadow = true;
       upper.add(bun);
-      addRBox(upper, 0.13, 0.05, 0.13, 0.02, 0, 2.135, -0.10, '#ff9ec4', { cast: false });   // 머리끈
-      addRBox(upper, 0.07, 0.22, 0.10, 0.03, -0.25, 1.95, 0.17, hairC, { cast: false });
-      addRBox(upper, 0.07, 0.22, 0.10, 0.03, 0.25, 1.95, 0.17, hairC, { cast: false });
+      addRBox(upper, 0.15, 0.05, 0.15, 0.025, 0, 2.350, -0.080, '#ff9ec4', { cast: false });  // 머리끈
     } else if (p.kind === 'mom') {
       // 엄마: 어깨 아래로 내려오는 긴 흑발 생머리
-      addRBox(upper, 0.54, 0.86, 0.17, 0.07, 0, 1.68, -0.24, hairC);
-      addRBox(upper, 0.11, 0.80, 0.44, 0.05, -0.285, 1.66, -0.02, hairC, { cast: false });
-      addRBox(upper, 0.11, 0.80, 0.44, 0.05, 0.285, 1.66, -0.02, hairC, { cast: false });
-      addRBox(upper, 0.08, 0.34, 0.10, 0.03, -0.26, 1.90, 0.17, hairC, { cast: false });
-      addRBox(upper, 0.08, 0.34, 0.10, 0.03, 0.26, 1.90, 0.17, hairC, { cast: false });
+      hairPart(0.90, 1.00, 0.18, 0, 1.560, -0.290, hairC, 0.07);
+      hairPart(0.14, 0.90, 0.40, -0.400, 1.600, -0.060, hairC, 0.05);
+      hairPart(0.14, 0.90, 0.40, 0.400, 1.600, -0.060, hairC, 0.05);
     } else {
-      // 아빠: 짧은 자연스러운 웨이브 흑발
-      addRBox(upper, 0.56, 0.12, 0.50, 0.04, 0, 2.12, 0, hairC, { cast: false });
-      addRBox(upper, 0.57, 0.08, 0.09, 0.03, 0, 2.01, 0.24, hairC, { cast: false });
-      [[-0.20, 2.10, 0.20], [-0.06, 2.14, 0.24], [0.10, 2.13, 0.23], [0.22, 2.09, 0.19]].forEach((q) => {
-        meshP(upper, GEOS.sph, q[0], q[1], q[2], 0.07, 0.05, 0.05, hairC, { cast: false });
+      // 아빠: 짧은 자연스러운 웨이브 흑발 (정수리 위 잔머리 · 짧은 옆머리)
+      [[-0.260, 2.395, 0.060], [-0.100, 2.415, 0.120], [0.090, 2.410, 0.110], [0.260, 2.390, 0.030]].forEach((q) => {
+        meshP(upper, GEOS.sph, q[0], q[1], q[2], 0.095, 0.055, 0.075, hairC, { cast: false });
       });
-      addRBox(upper, 0.10, 0.16, 0.10, 0.03, -0.27, 2.00, 0.05, hairC, { cast: false });
-      addRBox(upper, 0.10, 0.16, 0.10, 0.03, 0.27, 2.00, 0.05, hairC, { cast: false });
+      hairPart(0.14, 0.18, 0.10, -0.430, 1.960, 0.180, hairC, 0.03);    // 구레나룻
+      hairPart(0.14, 0.18, 0.10, 0.430, 1.960, 0.180, hairC, 0.03);
     }
 
     /* ---------- 🎀 리본 · 👑 왕관 · 🐰 토끼귀 ---------- */
@@ -1984,33 +2005,33 @@ function boot() {
       return b;
     }
     if (of.crown) {
-      [-0.12, 0, 0.12].forEach((x, i) => {
-        meshP(upper, GEOS.cone, x, 2.26 + (i === 1 ? 0.04 : 0), 0.02, 0.055, 0.15, 0.055, '#ffd34f', { cast: false });
+      [-0.14, 0, 0.14].forEach((x, i) => {
+        meshP(upper, GEOS.cone, x, 2.520 + (i === 1 ? 0.045 : 0), 0.02, 0.062, 0.17, 0.062, '#ffd34f', { cast: false });
       });
-      addRBox(upper, 0.34, 0.05, 0.10, 0.02, 0, 2.18, 0.02, '#ffc31f', { cast: false });
+      addRBox(upper, 0.42, 0.06, 0.12, 0.02, 0, 2.435, 0.02, '#ffc31f', { cast: false });
     }
     if (of.hood) {
       [-1, 1].forEach((s) => {
-        addRBox(upper, 0.11, 0.32, 0.08, 0.04, s * 0.16, 2.34, -0.02, '#fffaf5', { rz: s * 0.18, cast: false });
-        addRBox(upper, 0.055, 0.20, 0.04, 0.02, s * 0.16, 2.34, 0.03, '#ffc2da', { rz: s * 0.18, cast: false });
+        addRBox(upper, 0.13, 0.36, 0.09, 0.04, s * 0.185, 2.620, -0.02, '#fffaf5', { rz: s * 0.18, cast: false });
+        addRBox(upper, 0.065, 0.22, 0.045, 0.02, s * 0.185, 2.620, 0.03, '#ffc2da', { rz: s * 0.18, cast: false });
       });
     }
     if (of.ribbon) {
-      if (p.kind === 'girl2' || p.kind === 'girl') bow(0.26, 2.12, 0.05, of.ribbon, 1.0, 0.3);
-      else if (p.kind === 'mom') bow(-0.24, 1.98, -0.16, of.ribbon, 0.8, 0.5);
+      if (p.kind === 'girl2' || p.kind === 'girl') bow(0.300, 2.300, 0.290, of.ribbon, 1.1, 0.3);
+      else if (p.kind === 'mom') bow(-0.260, 1.560, -0.375, of.ribbon, 0.85, 0.5);
     }
 
     if (of.hat === 'cap') {
       const hc = of.hatColor || '#ff9ec4';
-      addRBox(upper, 0.60, 0.15, 0.54, 0.06, 0, 2.20, 0, hc);
-      addRBox(upper, 0.62, 0.06, 0.20, 0.03, 0, 2.13, 0.29, hc, { cast: false });
-      meshP(upper, GEOS.sph, 0, 2.28, -0.02, 0.045, 0.045, 0.045, of.hatColor2 || '#ffffff', { cast: false });
+      hairPart(1.00, 0.30, 0.66, 0, 2.400, -0.020, hc, 0.06);
+      hairPart(1.04, 0.10, 0.30, 0, 2.290, 0.400, hc, 0.03);
+      meshP(upper, GEOS.sph, 0, 2.555, -0.02, 0.05, 0.05, 0.05, of.hatColor2 || '#ffffff', { cast: false });
     } else if (of.hat === 'beret') {
       const bc = of.hatColor || '#ffc2da';
-      const ber = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.10, 16), mat(bc));
-      ber.position.set(0, 2.17, -0.02); ber.rotation.z = 0.13;
+      const ber = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.12, 18), mat(bc));
+      ber.position.set(0, 2.450, -0.02); ber.rotation.z = 0.13;
       upper.add(ber);
-      meshP(upper, GEOS.sph, 0, 2.25, -0.02, 0.05, 0.05, 0.05, bc, { cast: false });
+      meshP(upper, GEOS.sph, 0, 2.272, -0.02, 0.05, 0.05, 0.05, bc, { cast: false });
     }
 
     /* ---------- 👓 안경 (형원 시그니처 · 어떤 옷을 입어도 항상) ---------- */
@@ -2037,7 +2058,7 @@ function boot() {
     }
     if (isDef && W0.flower) {
       // 형원: 머리 꽃핀 · 반팔 위 빨간 플라워 포인트
-      [[0.19, 2.05, 0.21], [-0.13, 2.09, 0.20]].forEach((q) => {
+      [[0.240, 2.010, 0.310], [-0.180, 2.055, 0.310]].forEach((q) => {
         for (let i = 0; i < 5; i++) {
           const a = (i / 5) * Math.PI * 2;
           meshP(upper, GEOS.sph, q[0] + Math.cos(a) * 0.042, q[1] + Math.sin(a) * 0.042, q[2], 0.026, 0.026, 0.016, '#ff7f9c', { cast: false });
@@ -2073,7 +2094,7 @@ function boot() {
 
     g.userData = {
       who: who, outfit: ofId, legL: legL, legR: legR, armL: armL, armR: armR,
-      upper: upper, phase: 0, tag: tagSp
+      upper: upper, phase: 0, tag: tagSp, belly: belly
     };
     return g;
   }
@@ -4433,11 +4454,11 @@ function boot() {
     if (w) w.classList.remove('open');
   }
   const GAME = {
-    get mode() { return FG.on ? 'flag' : (MG.on ? 'mole' : (TWRIDE.on || SLRIDE.on ? 'ride' : null)); },
+    get mode() { return MC.mode || (FG.on ? 'flag' : (MG.on ? 'mole' : (TWRIDE.on || SLRIDE.on ? 'ride' : null))); },
     blocksInput() { return FG.on || TWRIDE.on || SLRIDE.on || BUSS.on; },
-    busy() { return FG.on || MG.on || TWRIDE.on || SLRIDE.on || BUSS.on; },
+    busy() { return FG.on || MG.on || TWRIDE.on || SLRIDE.on || BUSS.on || !!MC.mode; },
     nearActions() {
-      if (FG.on || MG.on || TWRIDE.on || SLRIDE.on || BUSS.on) return [];
+      if (FG.on || MG.on || TWRIDE.on || SLRIDE.on || BUSS.on || MC.mode) return [];
       const out = [];
       for (let i = 0; i < SLIDES.length; i++) {
         const sl = SLIDES[i];
@@ -4483,9 +4504,13 @@ function boot() {
         if (Math.hypot(P.x - ARENA.x1, P.z - ARENA.gateZ) < 8.0) out.push({ a: 'bossSheet', cls: 'blue', label: '🐉 보스 아레나 안내' });
       }
       if (morphId) out.push({ a: 'unmorph', cls: 'blue', label: '👤 원래 모습' });
+      // 🍰 매점 먹방 · 🏃‍♀️ 학교 술래잡기
+      const mca = mcNearActions();
+      for (let mi = 0; mi < mca.length; mi++) out.push(mca[mi]);
       return out;
     },
     act(a) {
+      if (mcAct(a)) return;
       if (a === 'zoo') { zooSheet(); return; }
       if (a === 'escape') { escapeSheet(); return; }
       if (a === 'unmorph') { morphTo(null); return; }
@@ -4519,6 +4544,11 @@ function boot() {
       }
     },
     tap(cx, cy) {
+      if (SNACK.on) {
+        if (document.querySelector('#gxSheet.open')) return;
+        snackTap(cx, cy);
+        return;
+      }
       if (MG.on) {
         if (document.querySelector('#gxSheet.open')) return;
         gxMoleTap(cx, cy);
@@ -4540,6 +4570,7 @@ function boot() {
     },
     reset() {
       gxSayStop();
+      try { mcStop(true); } catch (e) {}
       if (FG.on) { FG.on = false; document.body.classList.remove('gx-flag'); const p = $('#fxPanel'); if (p) p.classList.remove('open'); }
       if (MG.on) { MG.on = false; document.body.classList.remove('gx-mole'); const t = $('#mgTop'); if (t) t.classList.remove('show'); const jb = $('#jumpBtn'); if (jb && jb.dataset.gxHammer) { delete jb.dataset.gxHammer; jb.classList.remove('hammer'); jb.innerHTML = '<span class="ji">⬆️</span><span>점프</span>'; } }
       if (TWRIDE.on) { TWRIDE.on = false; document.body.classList.remove('gx-ride'); }
@@ -4560,6 +4591,7 @@ function boot() {
       gxHandsTick(dt);
       zooTick(dt);
       bossTick(dt);
+      mcUpdate(dt);
     }
   };
 
@@ -4580,6 +4612,15 @@ function boot() {
     if (mt) mt.addEventListener('click', (e) => {
       const b = e.target.closest('[data-gxquit]');
       if (b) { e.preventDefault(); e.stopPropagation(); gxMoleEnd(); }
+    });
+    const mcEl = $('#mchud');
+    if (mcEl) mcEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mcquit]');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if (SNACK.on) snackEnd();
+      else if (TAG.on) tagEnd(true);
+      else mcStop();
     });
     const fp = $('#fxPanel');
     if (fp) fp.addEventListener('click', (e) => {
@@ -4602,6 +4643,10 @@ function boot() {
         else if (a === 'flag-hard') gxStartFlag('hard');
         else if (a === 'flag-again') gxStartFlag(FG.diff);
         else if (a === 'mole-start' || a === 'mole-again') gxStartMole();
+        else if (a === 'snack-start' || a === 'snack-again') snackStart();
+        else if (a === 'tag-chase') tagStart('chaser');
+        else if (a === 'tag-run') tagStart('runner');
+        else if (a === 'tag-again') tagStart(TAG.mode || 'chaser');
         else if (a === 'escape-start') { gxSheetClose(); escapeStart(); }
         else if (a === 'morph-off') { morphTo(null); gxSheetClose(); }
         else if (a.lastIndexOf('morph:', 0) === 0) { morphTo(a.slice(6)); gxSheetClose(); }
@@ -5376,6 +5421,7 @@ function boot() {
     const now = performance.now();
     for (let i = 0; i < NPCS.length; i++) {
       const n = NPCS[i];
+      if (TAG.on && n.tagPart) { tagNpcTick(n, dt, now); continue; }   // 🏃‍♀️ 술래잡기 중엔 따로 움직여요
       n.t -= dt;
       let spd = 0;
       if (n.t <= 0) {
@@ -7174,6 +7220,635 @@ function boot() {
     if (ARENA.rim) ARENA.rim.material.opacity = 0.55 + Math.sin(now / 600) * 0.2;
   }
 
+  /* ============================================================
+     10-D) 🍰 매점 많이 먹기 챌린지 · 🏃‍♀️ 학교 술래잡기
+        · 꿈의 학교 매점 · 운동장에서 즐기는 30초 미니게임
+        · 한 번에 하나만 돌아가요 (MC.mode = 'snack' | 'tag')
+     ============================================================ */
+  const MC = { mode: null };
+  const SHOPPAD = { x: 53.4, z: -18.4, r: 1.3 };
+  const TAGPAD = { x: 47.0, z: -4.4, r: 1.35 };
+  const TAG_RUN = { x0: 42.0, x1: 60.2, z0: -7.4, z1: 0.4 };
+  const SNACK = { on: false, t: 0, total: 30, count: 0, best: 0, gold: 0, items: [], n: 9, sig: '', bounce: 0, phase: 'idle' };
+  const TAG = { on: false, t: 0, total: 30, phase: 'idle', mode: 'chaser', caught: 0, best: 0, part: [], tagger: null, sig: '', hitAt: 0, graceUntil: 0 };
+  const TAG_FRIENDS = ['npc_minji', 'npc_seojun', 'npc_haneul', 'npc_yuna', 'npc_coco'];
+
+  /* ---------- 발판 · 안내판 ---------- */
+  (function buildMCPads() {
+    function padLabel(x, z, w, d, bg, fg, l1, l2) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+      const g2 = c.getContext('2d');
+      g2.fillStyle = bg; g2.fillRect(0, 0, 512, 320);
+      g2.strokeStyle = fg; g2.lineWidth = 10; g2.strokeRect(9, 9, 494, 302);
+      g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = fg;
+      g2.font = 'bold 70px "Jua", sans-serif'; g2.fillText(l1, 256, 118);
+      g2.font = 'bold 44px "Jua", sans-serif'; g2.fillText(l2, 256, 226);
+      const tx = new THREE.CanvasTexture(c);
+      if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map: tx }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.145, z);
+      m.receiveShadow = true;
+      scene.add(m);
+      return m;
+    }
+    function pad(x, z, c1, c2) {
+      const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+      meshP(g, GEOS.cyl, 0, 0.045, 0, 1.52, 0.09, 1.52, c1, { cast: false });
+      meshP(g, GEOS.cyl, 0, 0.100, 0, 1.28, 0.05, 1.28, c2, { cast: false });
+      return g;
+    }
+    pad(SHOPPAD.x, SHOPPAD.z, '#ffd6e8', '#fff4fa');
+    padLabel(SHOPPAD.x, SHOPPAD.z, 2.10, 1.25, '#fff4fa', '#d63b6a', '🍰 많이 먹기 챌린지!', '30초 동안 냠냠냠 · 여기서 시작');
+    pad(TAGPAD.x, TAGPAD.z, '#cdf3e4', '#f2fffb');
+    padLabel(TAGPAD.x, TAGPAD.z, 2.10, 1.25, '#f2fffb', '#12866a', '🏃‍♀️ 학교 술래잡기', '친구들을 잡아 봐라~ · 여기서 시작');
+  })();
+
+  /* ---------- 말풍선 (냠냠 · 잡았다) ---------- */
+  const MCBUB = (function () {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const g2 = c.getContext('2d');
+    const tx = new THREE.CanvasTexture(c);
+    if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false }));
+    sp.scale.set(1.85, 0.92, 1); sp.renderOrder = 32; sp.visible = false;
+    scene.add(sp);
+    let hideAt = 0;
+    function draw(text) {
+      g2.clearRect(0, 0, 512, 256);
+      const r = 40, x0 = 10, y0 = 10, x1 = 502, y1 = 190;
+      g2.fillStyle = 'rgba(255,255,255,.97)';
+      g2.strokeStyle = 'rgba(214,120,160,.62)';
+      g2.lineWidth = 9;
+      g2.beginPath();
+      g2.moveTo(x0 + r, y0); g2.lineTo(x1 - r, y0); g2.quadraticCurveTo(x1, y0, x1, y0 + r);
+      g2.lineTo(x1, y1 - r); g2.quadraticCurveTo(x1, y1, x1 - r, y1);
+      g2.lineTo(286, y1); g2.lineTo(252, 242); g2.lineTo(230, y1);
+      g2.lineTo(x0 + r, y1); g2.quadraticCurveTo(x0, y1, x0, y1 - r);
+      g2.lineTo(x0, y0 + r); g2.quadraticCurveTo(x0, y0, x0 + r, y0);
+      g2.closePath(); g2.fill(); g2.stroke();
+      g2.fillStyle = '#3a2a1a'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.font = 'bold 64px "Jua", sans-serif';
+      g2.fillText(text, 256, 100);
+      tx.needsUpdate = true;
+    }
+    return {
+      sp: sp,
+      say(text, ms) { try { draw(text); } catch (e) {} sp.visible = true; hideAt = performance.now() + (ms || 950); },
+      hide() { sp.visible = false; },
+      tick() { if (sp.visible && performance.now() > hideAt) sp.visible = false; }
+    };
+  })();
+
+  /* ---------- HUD ---------- */
+  function mcHud(html, hot, bar) {
+    const el = $('#mchud');
+    if (!el) return;
+    el.innerHTML = html + (bar == null ? '' : '<span class="mcbar"><i style="width:' + Math.max(0, Math.min(100, bar * 100)).toFixed(0) + '%"></i></span>') +
+      '<button type="button" class="gxX" data-mcquit="1" aria-label="그만하기">✕</button>';
+    el.classList.add('show');
+    el.classList.toggle('hot', !!hot);
+  }
+  function mcHudHide() {
+    const el = $('#mchud');
+    if (!el) return;
+    el.classList.remove('show', 'hot');
+    el.innerHTML = '';
+  }
+
+  /* ---------- 공통 시작/종료 ---------- */
+  function inCafeNow() { return P.x > 50.7 && P.x < 58.2 && P.z > -23.4 && P.z < -8.2 && Math.abs(P.y) < 2.4; }
+  function inSchoolYard() { return P.x > 33.5 && P.x < 62.5 && P.z > -30 && P.z < 2.5; }
+
+  function mcStop(silent) {
+    if (SNACK.on) snackStop();
+    if (TAG.on) tagStop();
+    MC.mode = null;
+    MCBUB.hide();
+    mcHudHide();
+    if (!silent) paintTools();
+  }
+
+  /* ============================================================
+     🍰 매점 많이 먹기 챌린지
+     ============================================================ */
+  function snackModel(kind) {
+    const g = new THREE.Group();
+    if (kind === 'cake') {
+      meshP(g, GEOS.cyl, 0, 0.10, 0, 0.34, 0.20, 0.34, '#ffd9a8');
+      meshP(g, GEOS.cyl, 0, 0.215, 0, 0.345, 0.06, 0.345, '#fff3e0');
+      meshP(g, GEOS.cyl, 0, 0.32, 0, 0.27, 0.16, 0.27, '#ff9ecd');
+      meshP(g, GEOS.sph, 0, 0.45, 0.20, 0.06, 0.06, 0.05, '#ff4f6d');
+      meshP(g, GEOS.sph, 0, 0.50, 0, 0.05, 0.055, 0.05, '#ffd23f', { matOpts: GLOWY });
+    } else if (kind === 'donut') {
+      meshP(g, GEOS.ring, 0, 0.20, 0, 0.24, 0.24, 0.26, '#ffb7d8', { rx: Math.PI / 2 });
+      meshP(g, GEOS.ring, 0, 0.20, 0, 0.235, 0.09, 0.255, '#ff8fbe', { rx: Math.PI / 2, cast: false });
+      meshP(g, GEOS.sph, 0.07, 0.28, 0.04, 0.03, 0.02, 0.03, '#fff2b0', { cast: false });
+      meshP(g, GEOS.sph, -0.08, 0.27, -0.03, 0.028, 0.018, 0.028, '#8fe0a0', { cast: false });
+    } else if (kind === 'milk') {
+      addRBox(g, 0.09, 0.30, 0.09, 0.02, 0, 0.15, 0, '#ffffff', { cast: true });
+      addBox(g, 0.14, 0.085, 0.14, 0, 0.24, 0, '#ff6b8a', { cast: false });
+      addBox(g, 0.055, 0.10, 0.055, 0.03, 0.35, -0.01, '#8fd4ff', { cast: false });
+      addBox(g, 0.10, 0.04, 0.10, 0, 0.02, 0, '#ffd6e8', { cast: false });
+    } else if (kind === 'burger') {
+      meshP(g, GEOS.sph, 0, 0.09, 0, 0.26, 0.12, 0.26, '#e8b06a');
+      meshP(g, GEOS.cyl, 0, 0.185, 0, 0.25, 0.06, 0.25, '#7a4a2a');
+      meshP(g, GEOS.cyl, 0, 0.235, 0, 0.27, 0.04, 0.27, '#7cd15a');
+      meshP(g, GEOS.cyl, 0, 0.265, 0, 0.25, 0.03, 0.25, '#ffd23f');
+      meshP(g, GEOS.sph, 0, 0.35, 0, 0.25, 0.14, 0.25, '#e8b06a');
+      meshP(g, GEOS.sph, 0, 0.44, 0, 0.05, 0.03, 0.05, '#fff6e0', { cast: false });
+    } else if (kind === 'pizza') {
+      meshP(g, GEOS.cyl, 0, 0.05, 0, 0.32, 0.08, 0.32, '#e0a86a');
+      meshP(g, GEOS.cyl, 0, 0.10, 0, 0.275, 0.04, 0.275, '#ffd45e');
+      [[-0.10, 0.06], [0.09, 0.07], [0, -0.11], [-0.12, -0.06], [0.12, -0.05]].forEach((q) => {
+        meshP(g, GEOS.cyl, q[0], 0.13, q[1], 0.055, 0.022, 0.055, '#e8433f', { cast: false });
+      });
+    } else if (kind === 'icecream') {
+      meshP(g, GEOS.cone, 0, 0.15, 0, 0.14, 0.30, 0.14, '#e8b878', { rx: Math.PI });
+      meshP(g, GEOS.sph, 0, 0.33, 0, 0.16, 0.15, 0.16, '#ffb7d8');
+      meshP(g, GEOS.sph, 0, 0.45, 0, 0.13, 0.12, 0.13, '#fff3c4');
+      meshP(g, GEOS.sph, 0, 0.55, 0, 0.035, 0.035, 0.035, '#ff4f6d', { cast: false });
+    } else {
+      // 푸딩
+      meshP(g, GEOS.cyl, 0, 0.10, 0, 0.21, 0.20, 0.21, '#ffe9b0');
+      meshP(g, GEOS.cyl, 0, 0.205, 0, 0.20, 0.055, 0.20, '#c97a2e');
+      meshP(g, GEOS.sph, 0, 0.20, 0, 0.215, 0.05, 0.215, '#fff6d8', { cast: false });
+      meshP(g, GEOS.sph, 0.07, 0.26, 0.05, 0.05, 0.045, 0.05, '#ffffff', { cast: false });
+      meshP(g, GEOS.sph, 0, 0.30, 0, 0.035, 0.035, 0.035, '#ff4f6d', { cast: false });
+    }
+    return g;
+  }
+  const SNACK_KINDS = ['cake', 'donut', 'milk', 'burger', 'pizza', 'icecream', 'pudding'];
+
+  function snackSpot() {
+    for (let i = 0; i < 16; i++) {
+      const x = 51.5 + Math.random() * 5.4;
+      const z = -22.4 + Math.random() * 13.0;
+      if (x > 55.2 && z > -20.2 && z < -14.6) { i += 4; continue; }   // 매점 카운터
+      if (x > 55.9 && z > -11.4) continue;                            // 음료대
+      if (Math.hypot(x - P.x, z - P.z) < 2.3) continue;               // 내 바로 옆엔 안 놓기
+      return { x: x, z: z };
+    }
+    return { x: 51.9, z: -21.6 };
+  }
+  function snackPlace(it) {
+    const p = snackSpot();
+    it.x = p.x; it.z = p.z;
+    it.baseY = 1.02 + Math.random() * 0.62;
+    it.gold = Math.random() < 0.14;
+    it.g.position.set(it.x, it.baseY, it.z);
+    it.g.visible = true;
+    it.g.scale.setScalar(it.gold ? 1.32 : 1);
+    if (it.ring) it.ring.visible = it.gold;
+    it.alive = true; it.respawnAt = 0; it.spin = Math.random() * 6.28;
+  }
+  function snackBuildItems() {
+    if (SNACK.items.length) return;
+    for (let i = 0; i < SNACK.n; i++) {
+      const kind = SNACK_KINDS[i % SNACK_KINDS.length];
+      const g = snackModel(kind);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9 }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; ring.visible = false;
+      g.add(ring);
+      scene.add(g);
+      const it = { i: i, kind: kind, g: g, ring: ring, x: 0, z: 0, baseY: 1.2, gold: false, alive: false, respawnAt: 0, spin: 0 };
+      g.userData.snack = it;
+      SNACK.items.push(it);
+    }
+  }
+  function snackStart() {
+    gxSheetClose();
+    mcStop(true);
+    MC.mode = 'snack';
+    snackBuildItems();
+    SNACK.on = true; SNACK.t = SNACK.total; SNACK.count = 0; SNACK.gold = 0; SNACK.phase = 'run'; SNACK.sig = ''; SNACK.bounce = 0;
+    SNACK.best = parseInt(gxGet('w3d.snack.best.' + me, '0'), 10) || 0;
+    P.swim = false; P.stuck = null; P.riding = null; P.vy = 0; P.grounded = true; P.lockUntil = 0; P.y = 0;
+    if (!inCafeNow()) { P.x = SHOPPAD.x; P.z = SHOPPAD.z + 0.6; }
+    SNACK.items.forEach((it) => snackPlace(it));
+    P.face = Math.PI / 2; yaw = -Math.PI / 2; pitch = 0.42; camDist = 6.2;
+    document.body.classList.add('gx-snack');
+    mcHud('🍰 <b>30초</b><span class="sep">·</span><b>0</b>개 먹음<span class="sep">·</span>🏆 <b>' + SNACK.best + '</b>개', false, 1);
+    gxGood();
+    toast('🍰 30초 동안 간식을 냠냠! 다가가거나 콕 찍어서 먹어요', 3600);
+    showBanner2('🍰 많이 먹기 챌린지!', '30초 · 10개 이상이면 코인!');
+    MCBUB.say('😋 냠냠 준비~!', 1400);
+  }
+  function snackStop() {
+    if (!SNACK.on) return;
+    SNACK.on = false;
+    if (MC.mode === 'snack') MC.mode = null;
+    document.body.classList.remove('gx-snack');
+    SNACK.items.forEach((it) => { it.g.visible = false; it.alive = false; });
+    const u = meAvatar.userData;
+    if (u && u.belly) { u.belly.visible = false; u.belly.scale.set(0.30, 0.26, 0.24); }
+    if (u && u.upper) u.upper.scale.set(1, 1, 1);
+    MCBUB.hide();
+    mcHudHide();
+    paintTools();
+  }
+  function snackEnd() {
+    if (!SNACK.on) return;
+    const n = SNACK.count;
+    const coins = n >= 20 ? 15 : (n >= 10 ? 10 : 0);
+    const isNew = n > SNACK.best;
+    snackStop();
+    if (isNew) { SNACK.best = n; gxPut('w3d.snack.best.' + me, n); }
+    if (coins) { earn(coins); gxFanfare(); burst(new THREE.Vector3(P.x, P.y + 1.3, P.z), 0xffd23f, 26); }
+    else gxTone(430, 0.22, 'sine', 0.12, 300);
+    gxSheet(
+      '<h3>🍰 많이 먹기 챌린지 끝!</h3><p>30초 동안 간식을 <b>' + n + '개</b> 먹었어요</p>' +
+      '<div class="gxScoreBig">' + n + '개</div>' +
+      '<div class="gxBest">' + (isNew ? '🎉 신기록! 최고 ' + SNACK.best + '개' : '최고 기록 ' + SNACK.best + '개') +
+      (coins ? ' · 🪙 코인 +' + coins + ' 받았어요!' : ' · 10개 넘으면 코인을 받아요') + '</div>' +
+      '<p style="text-align:center;margin-top:-6px">' + (n >= 20 ? '🏆 대단해! 매점 간식을 다 먹었어요!' : (n >= 10 ? '😋 잘 먹었어요! 한 번 더 해 볼까요?' : '🍩 조금 더 냠냠 해 볼까요?')) + '</p>' +
+      '<div class="gxRow"><button class="gxBtn go" data-gx="snack-again">한 번 더</button>' +
+      '<button class="gxBtn gray" data-gx="close">그만하기</button></div>'
+    );
+  }
+  function snackEat(it, viaTap) {
+    if (!SNACK.on || !it || !it.alive) return false;
+    it.alive = false;
+    it.g.visible = false;
+    it.respawnAt = performance.now() + 1000;
+    const add = it.gold ? 3 : 1;
+    if (it.gold) SNACK.gold++;
+    SNACK.count += add;
+    SNACK.bounce = Math.min(1, SNACK.bounce + 0.55);
+    const pos = new THREE.Vector3(it.x, it.baseY + 0.2, it.z);
+    burst(pos, it.gold ? 0xffd23f : 0xffc2dd, it.gold ? 22 : 12);
+    // 냠냠 소리
+    gxTone(it.gold ? 520 : 300, 0.06, 'square', 0.14, it.gold ? 700 : 190);
+    setTimeout(() => { try { gxTone(it.gold ? 780 : 240, 0.06, 'square', 0.12, it.gold ? 980 : 160); } catch (e) {} }, 75);
+    setTimeout(() => { try { gxTone(it.gold ? 1180 : 880, 0.09, 'triangle', 0.10); } catch (e) {} }, 150);
+    const s = it.gold ? ['🌟 황금 간식! +3', '🍰 달콤해!', '👑 우와, 황금 케이크!'] : ['😋 냠냠!', '🍰 달콤해!', '🍩 우와~', '🥛 꿀꺽!', '🍕 냠냠냠!'];
+    MCBUB.say(s[Math.floor(Math.random() * s.length)] + (it.gold ? ' +3' : ' +1'), 820);
+    if (it.gold) { gxGood(); toast('🌟 황금 간식! +3', 1200); }
+    const u = meAvatar.userData;
+    if (u && u.belly) {
+      const k = Math.min(1, SNACK.count / 18);
+      u.belly.visible = true;
+      u.belly.scale.set(0.30 + 0.17 * k, 0.26 + 0.15 * k, 0.24 + 0.15 * k);
+    }
+    return true;
+  }
+  function snackTick(dt) {
+    const now = performance.now();
+    SNACK.t -= dt;
+    for (let i = 0; i < SNACK.items.length; i++) {
+      const it = SNACK.items[i];
+      if (!it.alive) {
+        if (it.respawnAt && now >= it.respawnAt) snackPlace(it);
+        continue;
+      }
+      it.spin += dt;
+      it.g.rotation.y += dt * 1.1;
+      it.g.position.y = it.baseY + Math.sin(now / 420 + it.spin) * 0.09;
+      if (it.ring && it.ring.visible) it.ring.rotation.z += dt * 2.2;
+      const d = Math.hypot(P.x - it.x, P.z - it.z);
+      if (d < 1.05 && Math.abs(P.y - it.baseY) < 2.0) snackEat(it, false);
+    }
+    const left = Math.max(0, Math.ceil(SNACK.t));
+    const sig = left + '|' + SNACK.count + '|' + SNACK.best;
+    if (sig !== SNACK.sig) {
+      SNACK.sig = sig;
+      mcHud('🍰 <b>' + left + '초</b><span class="sep">·</span><b>' + SNACK.count + '</b>개 먹음<span class="sep">·</span>🏆 <b>' + SNACK.best + '</b>개', SNACK.t <= 10, SNACK.t / SNACK.total);
+    }
+    // 통통 바운스
+    if (SNACK.bounce > 0) {
+      SNACK.bounce = Math.max(0, SNACK.bounce - dt * 1.6);
+      const u = meAvatar.userData;
+      if (u && u.upper) u.upper.position.y = Math.abs(Math.sin(now / 90)) * 0.10 * SNACK.bounce;
+    }
+    if (SNACK.t <= 0) snackEnd();
+  }
+  function snackTap(cx, cy) {
+    if (!SNACK.on) return false;
+    const r = renderer.domElement.getBoundingClientRect();
+    gxNdc.x = ((cx - r.left) / r.width) * 2 - 1;
+    gxNdc.y = -((cy - r.top) / r.height) * 2 + 1;
+    gxRay.setFromCamera(gxNdc, camera);
+    const live = SNACK.items.filter((it) => it.alive).map((it) => it.g);
+    const hits = gxRay.intersectObjects(live, true);
+    for (let i = 0; i < hits.length; i++) {
+      let o = hits[i].object;
+      while (o && !o.userData.snack) o = o.parent;
+      const it = o && o.userData.snack;
+      if (it && it.alive && Math.hypot(P.x - it.x, P.z - it.z) < 4.2) { snackEat(it, true); return true; }
+    }
+    if (hits.length) toast('🍰 조금 더 가까이 가서 콕!', 1100);
+    return false;
+  }
+
+  /* ============================================================
+     🏃‍♀️ 학교 술래잡기
+     ============================================================ */
+  const TAGMAT = { say: null, got: null };
+  (function tagBubbles() {
+    const a = makeBubbleSprite(['잡아 봐라~!'], 1.7, 0.85);
+    const b = makeBubbleSprite(['👏 잡혔다~!'], 1.7, 0.85);
+    TAGMAT.say = a.material; TAGMAT.got = b.material;
+  })();
+  function tagNpc(who) {
+    for (let i = 0; i < NPCS.length; i++) if (NPCS[i].who === who) return NPCS[i];
+    return null;
+  }
+  function tagStart(mode) {
+    gxSheetClose();
+    mcStop(true);
+    MC.mode = 'tag';
+    TAG.on = true; TAG.t = TAG.total; TAG.phase = 'run'; TAG.mode = mode === 'runner' ? 'runner' : 'chaser';
+    TAG.caught = 0; TAG.sig = ''; TAG.part = []; TAG.tagger = null; TAG.hitAt = 0;
+    TAG.best = parseInt(gxGet('w3d.tag.best.' + me, '0'), 10) || 0;
+    P.swim = false; P.stuck = null; P.riding = null; P.vy = 0; P.grounded = true; P.lockUntil = 0; P.y = 0;
+    P.x = (TAG_RUN.x0 + TAG_RUN.x1) / 2; P.z = (TAG_RUN.z0 + TAG_RUN.z1) / 2 + 0.2;
+    P.face = 0; yaw = 0; pitch = 0.42; camDist = 7.0;
+    TAG.graceUntil = performance.now() + 1400;
+    // 친구들은 내게서 조금 떨어진 자리에서 시작해요
+    function farSpot(minD, minX, maxX) {
+      for (let k = 0; k < 26; k++) {
+        const x = (minX || (TAG_RUN.x0 + 1.5)) + Math.random() * ((maxX || (TAG_RUN.x1 - 1.5)) - (minX || (TAG_RUN.x0 + 1.5)));
+        const z = TAG_RUN.z0 + 1.0 + Math.random() * (TAG_RUN.z1 - TAG_RUN.z0 - 2.0);
+        if (Math.hypot(x - P.x, z - P.z) < minD) continue;
+        if (blockedAt(x, z)) continue;                 // 발판·버스·포토존 안엔 서지 않기
+        return { x: x, z: z };
+      }
+      return { x: TAG_RUN.x0 + 2, z: TAG_RUN.z0 + 1.2 };
+    }
+    TAG_FRIENDS.forEach((id) => {
+      const n = tagNpc(id);
+      if (!n) return;
+      if (!n.tagBase) n.tagBase = { x: n.home.x, z: n.home.z, face: n.av.rotation.y };
+      n.tagS = { caught: false };
+      n.tagPart = true;
+      n.pause = true; n.wave = 0;
+      const sp = farSpot(5.0);
+      let spot = sp;
+      for (let k = 0; k < 12; k++) {
+        if (!TAG.part.some((o) => Math.hypot(o.av.position.x - spot.x, o.av.position.z - spot.z) < 2.6)) break;
+        spot = farSpot(5.0);
+      }
+      n.av.position.set(spot.x, 0, spot.z);
+      if (n.bub) {
+        if (!n.bubBase) n.bubBase = { mat: n.bub.material, sx: n.bub.scale.x, sy: n.bub.scale.y };
+        n.bub.material = TAGMAT.say;
+        n.bub.scale.set(1.7, 0.85, 1);
+        n.bub.visible = true;
+      }
+      if (!n.tagRing) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.05, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.95 }));
+        ring.rotation.x = Math.PI / 2; ring.visible = false;
+        n.tagRing = ring;
+        n.av.add(ring);
+      }
+      n.tagRing.visible = false;
+      TAG.part.push(n);
+    });
+    if (TAG.mode === 'runner') {
+      const t = tagNpc('npc_seojun');
+      if (t) {
+        TAG.tagger = t;
+        const sp = farSpot(8.0);
+        t.av.position.set(sp.x, 0, sp.z);
+        if (t.bub) { t.bub.material = TAGMAT.say; t.bub.visible = true; }
+      }
+      TAG.part.forEach((n) => { if (n !== TAG.tagger && n.bub) { n.bub.material = TAGMAT.say; n.bub.visible = true; } });
+    }
+    document.body.classList.add('gx-tag');
+    mcHud(TAG.mode === 'runner' ? ('🏃 <b>30초</b><span class="sep">·</span>😱 서준이한테 잡히지 마!') :
+      ('🏃 <b>30초</b><span class="sep">·</span><b>0</b>/5 잡음<span class="sep">·</span>🏆 <b>' + TAG.best + '</b>명'), false, 1);
+    gxGood();
+    showBanner2(TAG.mode === 'runner' ? '😱 내가 도망자!' : '🏃‍♀️ 술래다! 친구를 잡아라!', '30초 동안!');
+    toast(TAG.mode === 'runner' ? '😱 서준이가 술래! 30초 동안 도망쳐요' : '🏃‍♀️ 친구들에게 다가가면 잡혀요! 3명 이상 잡으면 성공', 3800);
+    MCBUB.say(TAG.mode === 'runner' ? '😱 도망가자~!' : '🏃‍♀️ 잡으러 간다!', 1500);
+  }
+  function tagStop() {
+    if (!TAG.on) return;
+    TAG.on = false;
+    if (MC.mode === 'tag') MC.mode = null;
+    document.body.classList.remove('gx-tag');
+    TAG.part.forEach((n) => {
+      n.tagPart = false;
+      if (n.tagRing) n.tagRing.visible = false;
+      if (n.bub) {
+        if (n.bubBase) { n.bub.material = n.bubBase.mat; n.bub.scale.set(n.bubBase.sx, n.bubBase.sy, 1); }
+        n.bub.visible = false;
+      }
+      if (n.tagBase) {
+        n.av.position.set(n.tagBase.x, 0, n.tagBase.z);
+        n.av.rotation.y = n.tagBase.face;
+      }
+      n.tx = n.home.x; n.tz = n.home.z; n.t = 1 + Math.random() * 2; n.pause = true;
+    });
+    TAG.part = []; TAG.tagger = null;
+    MCBUB.hide();
+    mcHudHide();
+    paintTools();
+  }
+  function tagCatch(n) {
+    if (!n || !n.tagS || n.tagS.caught) return;
+    n.tagS.caught = true;
+    TAG.caught++;
+    TAG.hitAt = performance.now();
+    n.tagRing.visible = true;
+    if (n.bub) { n.bub.material = TAGMAT.got; n.bub.visible = true; }
+    burst(new THREE.Vector3(n.av.position.x, 1.5, n.av.position.z), 0xffe066, 18);
+    gxTone(880, 0.07, 'square', 0.16);
+    setTimeout(() => { try { gxTone(1180, 0.09, 'triangle', 0.14); } catch (e) {} }, 70);
+    setTimeout(() => { try { gxTone(760, 0.08, 'square', 0.10); } catch (e) {} }, 140);
+    MCBUB.say('👏 ' + TAG.caught + '명 잡았다!', 900);
+    toast('👏 ' + TAG.caught + '명 잡았다!', 1000);
+    if (TAG.caught >= TAG.part.length && TAG.mode === 'chaser') setTimeout(tagEnd, 700);
+  }
+  function tagNpcTick(n, dt, now) {
+    const av = n.av;
+    if (n.tagS && n.tagS.caught) {
+      av.rotation.y += dt * 2.6;
+      animateAvatar(av, dt, 0, true, false);
+      return;
+    }
+    let speed = 3.0, tx = null, tz = null;
+    if (TAG.mode === 'runner' && n !== TAG.tagger) {
+      // 구경하는 친구들
+      const want = Math.atan2(P.x - av.position.x, P.z - av.position.z);
+      let df = want - av.rotation.y;
+      while (df > Math.PI) df -= Math.PI * 2;
+      while (df < -Math.PI) df += Math.PI * 2;
+      av.rotation.y += df * Math.min(1, dt * 5);
+      animateAvatar(av, dt, 0, true, false);
+      const u = av.userData;
+      if (u && u.upper) u.upper.position.y = Math.abs(Math.sin(now / 260)) * 0.06;
+      return;
+    }
+    if (TAG.mode === 'runner') {
+      tx = P.x; tz = P.z; speed = 2.95;
+    } else {
+      const dx = av.position.x - P.x, dz = av.position.z - P.z;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d < 6.8) {
+        tx = av.position.x + (dx / d) * 3.4 + Math.sin(now / 700 + n.home.x) * 1.5;
+        tz = av.position.z + (dz / d) * 3.4 + Math.cos(now / 820 + n.home.z) * 1.5;
+        speed = d < 3.4 ? 3.5 : 3.1;
+      } else if (n.tx == null || Math.hypot(n.tx - av.position.x, n.tz - av.position.z) < 0.7) {
+        tx = TAG_RUN.x0 + 1.5 + Math.random() * (TAG_RUN.x1 - TAG_RUN.x0 - 3);
+        tz = TAG_RUN.z0 + 1.0 + Math.random() * (TAG_RUN.z1 - TAG_RUN.z0 - 2);
+        speed = 2.5;
+      } else { tx = n.tx; tz = n.tz; }
+    }
+    tx = Math.max(TAG_RUN.x0, Math.min(TAG_RUN.x1, tx));
+    tz = Math.max(TAG_RUN.z0, Math.min(TAG_RUN.z1, tz));
+    const ddx = tx - av.position.x, ddz = tz - av.position.z;
+    const dd = Math.hypot(ddx, ddz);
+    let spd = 0;
+    if (dd > 0.12) {
+      const step = Math.min(dd, speed * dt);
+      const ux = ddx / dd, uz = ddz / dd;
+      const nx = av.position.x + ux * step;
+      const nz = av.position.z + uz * step;
+      if (!blockedAt(nx, nz)) {
+        av.position.x = nx; av.position.z = nz; spd = speed;
+      } else if (!blockedAt(nx, av.position.z)) {
+        av.position.x = nx; spd = speed * 0.8;              // 벽을 따라 미끄러지기
+      } else if (!blockedAt(av.position.x, nz)) {
+        av.position.z = nz; spd = speed * 0.8;
+      } else {
+        const side = Math.sin(now / 240 + av.position.z * 3) > 0 ? 1 : -1;
+        const sx = av.position.x - uz * side * step;
+        const sz = av.position.z + ux * side * step;
+        if (!blockedAt(sx, sz)) { av.position.x = sx; av.position.z = sz; spd = speed * 0.6; }
+        else if (TAG.mode === 'chaser') {
+          n.tx = TAG_RUN.x0 + 1.5 + Math.random() * (TAG_RUN.x1 - TAG_RUN.x0 - 3);
+          n.tz = TAG_RUN.z0 + 1.0 + Math.random() * (TAG_RUN.z1 - TAG_RUN.z0 - 2);
+        }
+      }
+    }
+    n.tx = tx; n.tz = tz;
+    if (spd > 0) {
+      const want = Math.atan2(ddx, ddz);
+      let df = want - av.rotation.y;
+      while (df > Math.PI) df -= Math.PI * 2;
+      while (df < -Math.PI) df += Math.PI * 2;
+      av.rotation.y += df * Math.min(1, dt * 9);
+    }
+    animateAvatar(av, dt, spd, true, false);
+  }
+  function tagTick(dt) {
+    const now = performance.now();
+    TAG.t -= dt;
+    // 잡기 판정 (시작 직후 1.4초는 봐줘요)
+    if (now < TAG.graceUntil) {
+      // 준비 시간
+    } else if (TAG.mode === 'chaser') {
+      for (let i = 0; i < TAG.part.length; i++) {
+        const n = TAG.part[i];
+        if (!n.tagS || n.tagS.caught) continue;
+        const d = Math.hypot(P.x - n.av.position.x, P.z - n.av.position.z);
+        if (d < 1.55) tagCatch(n);
+      }
+    } else if (TAG.tagger && TAG.tagger.tagS) {
+      const d = Math.hypot(P.x - TAG.tagger.av.position.x, P.z - TAG.tagger.av.position.z);
+      if (d < 1.30) { tagRunnerCaught(); return; }
+    }
+    // 잡힌 친구 반짝 링
+    TAG.part.forEach((n) => {
+      if (n.tagS && n.tagS.caught && n.tagRing) {
+        n.tagRing.visible = true;
+        n.tagRing.position.y = 2.62 + Math.sin(now / 260) * 0.10;
+        n.tagRing.rotation.z += dt * 3.4;
+      }
+    });
+    const left = Math.max(0, Math.ceil(TAG.t));
+    const sig = left + '|' + TAG.caught + '|' + TAG.best;
+    if (sig !== TAG.sig) {
+      TAG.sig = sig;
+      if (TAG.mode === 'runner') mcHud('🏃 <b>' + left + '초</b><span class="sep">·</span>😱 서준이한테 잡히지 마!', TAG.t <= 10, TAG.t / TAG.total);
+      else mcHud('🏃 <b>' + left + '초</b><span class="sep">·</span><b>' + TAG.caught + '</b>/5 잡음<span class="sep">·</span>🏆 <b>' + TAG.best + '</b>명', TAG.t <= 10, TAG.t / TAG.total);
+    }
+    if (TAG.t <= 0) tagEnd();
+  }
+  function tagRunnerCaught() {
+    if (!TAG.on) return;
+    burst(new THREE.Vector3(P.x, 1.4, P.z), 0xff8fb0, 22);
+    gxMiss();
+    tagEnd(true);
+  }
+  function tagEnd(failed) {
+    if (!TAG.on) return;
+    const mode = TAG.mode;
+    const caught = TAG.caught;
+    const coins = mode === 'runner' ? (failed ? 0 : 10) : (caught >= 5 ? 15 : (caught >= 3 ? 10 : 0));
+    const isNew = mode === 'chaser' && caught > TAG.best;
+    tagStop();
+    if (isNew) { TAG.best = caught; gxPut('w3d.tag.best.' + me, caught); }
+    if (coins) { earn(coins); gxFanfare(); }
+    else gxTone(420, 0.22, 'sine', 0.12, 300);
+    let title, msg;
+    if (mode === 'runner') {
+      title = failed ? '😱 잡혔다!' : '🎉 30초 무사히 도망쳤어요!';
+      msg = failed ? '서준이에게 잡혔어요. 한 번 더 해 볼까요?' : '30초 동안 꼬리 잡히지 않았어요!';
+    } else {
+      title = caught >= 5 ? '🏆 올클리어! 5명 다 잡았어요!' : (caught >= 3 ? '🎉 성공! ' + caught + '명 잡았어요!' : '😅 ' + caught + '명 잡았어요');
+      msg = caught >= 5 ? '친구들이 다 숨었지만 다 잡았어요!' : (caught >= 3 ? '3명 이상 잡으면 성공이에요!' : '3명 이상 잡으면 코인을 받아요');
+    }
+    gxSheet(
+      '<h3>' + title + '</h3><p>' + msg + '</p>' +
+      '<div class="gxScoreBig">' + (mode === 'runner' ? (failed ? '잡힘' : '30초') : caught + '명') + '</div>' +
+      '<div class="gxBest">' + (mode === 'chaser'
+        ? ((isNew ? '🎉 신기록! 최고 ' + TAG.best + '명' : '최고 기록 ' + TAG.best + '명') + (coins ? ' · 🪙 코인 +' + coins + ' 받았어요!' : ' · 3명 이상이면 코인 +10'))
+        : (coins ? '🪙 코인 +10 받았어요!' : '30초를 버티면 코인 +10!')) + '</div>' +
+      '<div class="gxRow"><button class="gxBtn go" data-gx="tag-again">한 번 더</button>' +
+      '<button class="gxBtn gray" data-gx="close">그만하기</button></div>'
+    );
+  }
+
+  /* ---------- 도구 버튼 · 탭 연결 ---------- */
+  function mcNearActions() {
+    if (MC.mode) return [];
+    const out = [];
+    const nearShop = Math.hypot(P.x - SHOPPAD.x, P.z - SHOPPAD.z) < 6.4;
+    if (nearShop || inCafeNow()) out.push({ a: 'snack', cls: 'pink', label: '🍰 매점 많이 먹기 챌린지!' });
+    const nearTag = Math.hypot(P.x - TAGPAD.x, P.z - TAGPAD.z) < 7.6;
+    if (nearTag || inSchoolYard()) out.push({ a: 'tag', cls: 'green', label: '🏃‍♀️ 학교 술래잡기' });
+    return out;
+  }
+  function mcAct(a) {
+    if (a === 'snack') { snackSheet(); return true; }
+    if (a === 'tag') { tagSheet(); return true; }
+    return false;
+  }
+  function snackSheet() {
+    const best = parseInt(gxGet('w3d.snack.best.' + me, '0'), 10) || 0;
+    gxSheet(
+      '<h3>🍰 매점 많이 먹기 챌린지</h3><p>매점에 둥둥 뜬 간식을 30초 동안 냠냠냠!<br>다가가거나 콕 찍으면 먹어요. 황금 간식은 +3!</p>' +
+      '<div class="gxPick gxPick3" style="gap:8px">' +
+      '<button data-gx="snack-start" style="background:linear-gradient(180deg,#fff2f8,#ffd6e8);border-color:#ffc2da"><span>🍰 시작!</span><small>30초 타임어택</small></button>' +
+      '</div>' +
+      '<div class="gxBest">최고 기록 ' + best + '개 · 10개 이상 코인 +10 · 20개 이상 +15</div>' +
+      '<div class="gxRow"><button class="gxBtn gray" data-gx="close">닫기</button></div>'
+    );
+  }
+  function tagSheet() {
+    const best = parseInt(gxGet('w3d.tag.best.' + me, '0'), 10) || 0;
+    gxSheet(
+      '<h3>🏃‍♀️ 학교 술래잡기</h3><p>30초 동안 학교 마당에서 친구들과 술래잡기!<br>3명 이상 잡으면 성공, 5명 다 잡으면 올클리어 보너스!</p>' +
+      '<div class="gxPick">' +
+      '<button data-gx="tag-chase"><span>🏃‍♀️ 내가 술래</span><small>친구들을 잡기</small></button>' +
+      '<button data-gx="tag-run"><span>🙈 내가 도망자</span><small>30초 버티기</small></button></div>' +
+      '<div class="gxBest">술래 최고 기록 ' + best + '명 · 성공 코인 +10 · 올클리어 +15</div>' +
+      '<div class="gxRow"><button class="gxBtn gray" data-gx="close">닫기</button></div>'
+    );
+  }
+  function mcUpdate(dt) {
+    MCBUB.tick();
+    if (MCBUB.sp.visible) MCBUB.sp.position.set(P.x, P.y + 3.02, P.z);
+    if (SNACK.on) snackTick(dt);
+    if (TAG.on) tagTick(dt);
+  }
+  function mcTap(cx, cy) {
+    if (SNACK.on) return snackTap(cx, cy);
+    return false;
+  }
+
   /* ---------- 오른쪽 도구 버튼 ---------- */
   const toolActions = $('#toolActions');
   let toolSig = '#';
@@ -7230,6 +7905,7 @@ function boot() {
       else if (a === 'bus' || a === 'horn' || a.lastIndexOf('outfit:', 0) === 0) GAME.act(a);
       else if (a === 'flag' || a === 'mole' || a === 'twslide' || a === 'twcp' || a.lastIndexOf('slide:', 0) === 0) GAME.act(a);
       else if (a === 'zoo' || a === 'escape' || a === 'unmorph' || a === 'bossBeam' || a === 'bossSheet' || a.lastIndexOf('morph:', 0) === 0) GAME.act(a);
+      else if (a === 'snack' || a === 'tag') GAME.act(a);
     });
   }
   const swimPanelEl = $('#swimPanel');
@@ -7617,6 +8293,7 @@ function boot() {
       yaw = Math.atan2(-tan.x, -tan.z);
     },
     look(y, p) { yaw = y; if (p !== undefined) pitch = p; },
+    pose(f, y, p, d) { if (f !== undefined && f !== null) P.face = f; if (y !== undefined) yaw = y; if (p !== undefined) pitch = p; if (d) camDist = d; return { face: P.face, yaw: yaw, pitch: pitch, camDist: camDist }; },
     zoom(d) { camDist = Math.max(1.5, Math.min(14, d)); return camDist; },
     setView, toggleView,
     jump: doJump,
@@ -7842,6 +8519,42 @@ function boot() {
     },
     busStop() { busStop(); return BUSS.on; },
     rescueSelf() { doRescue(null); },
+    /* 🍰 매점 먹방 · 🏃‍♀️ 술래잡기 */
+    mc() {
+      return {
+        mode: MC.mode,
+        snack: { on: SNACK.on, t: +SNACK.t.toFixed(1), count: SNACK.count, best: SNACK.best, gold: SNACK.gold,
+          alive: SNACK.items.filter((it) => it.alive).length, total: SNACK.items.length },
+        tag: { on: TAG.on, t: +TAG.t.toFixed(1), caught: TAG.caught, mode: TAG.mode, best: TAG.best,
+          part: TAG.part.map((n) => ({ who: n.who, caught: !!(n.tagS && n.tagS.caught), x: +n.av.position.x.toFixed(2), z: +n.av.position.z.toFixed(2) })) },
+        hud: (function () { const el = $('#mchud'); return el ? { show: el.classList.contains('show'), hot: el.classList.contains('hot'), text: el.textContent } : null; })(),
+        belly: (function () { const b = meAvatar.userData && meAvatar.userData.belly; return b ? { on: b.visible, s: +b.scale.x.toFixed(3) } : null; })(),
+        bub: MCBUB.sp.visible ? MCBUB.sp.position.toArray().map((v) => +v.toFixed(2)) : null,
+        sheet: (function () { const el = $('#gxSheetBody'); return el ? el.textContent.slice(0, 200) : null; })()
+      };
+    },
+    snackStart() { snackStart(); return this.mc(); },
+    snackStop() { snackEnd(); return this.mc(); },
+    snackItems() { return SNACK.items.map((it) => ({ i: it.i, kind: it.kind, gold: it.gold, alive: it.alive, x: +it.x.toFixed(2), z: +it.z.toFixed(2), y: +it.baseY.toFixed(2) })); },
+    snackGoto(i) {
+      const it = SNACK.items[i];
+      if (!it) return null;
+      P.x = it.x; P.z = it.z; P.y = 0; P.lockUntil = 0;
+      return { x: it.x, z: it.z };
+    },
+    snackTapAt(i) {
+      const it = SNACK.items[i];
+      if (!it) return false;
+      return snackEat(it, true);
+    },
+    tagStart(mode) { tagStart(mode || 'chaser'); return this.mc(); },
+    tagStop() { tagEnd(true); return this.mc(); },
+    tagGoto(i) {
+      const n = TAG.part[i];
+      if (!n) return null;
+      P.x = n.av.position.x; P.z = n.av.position.z; P.y = 0; P.lockUntil = 0;
+      return { who: n.who, x: n.av.position.x, z: n.av.position.z };
+    },
     stuckMap: () => FB.stuckMap,
     raceState: () => FB.swimState
   };
