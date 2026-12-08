@@ -1179,6 +1179,19 @@ function boot() {
         if (Math.abs(wl.mat.opacity - wo) > 0.002) wl.mat.opacity = wo;
       }
     }
+    // 🏫 꿈의 학교 칸막이 — 카메라가 벽 반대편에 있으면 그 칸막이만 비쳐요
+    const sc = SCHOOL_OBJ;
+    if (sc.parts.length) {
+      const k2 = Math.min(1, dt * 9);
+      for (let i = 0; i < sc.parts.length; i++) {
+        const pt = sc.parts[i];
+        const wallX = sc.x + pt.x;
+        const want = ((cx - wallX) * (P.x - wallX) < 0) ? 1 : 0;
+        pt.cut += (want - pt.cut) * k2;
+        const op = 1 - pt.cut * 0.88;
+        if (Math.abs(pt.mat.opacity - op) > 0.002) pt.mat.opacity = op;
+      }
+    }
     // 🚪 문 앞에 오면 한 번만 알려 줘요
     // 집 안에서는 내 이름표가 화면을 가리지 않게 잠깐 숨겨요
     for (let i = 0; i < meAvatar.children.length; i++) {
@@ -1416,7 +1429,9 @@ function boot() {
     [0, 1.1, 7.4], [3.4, 1.1, 4.6], [-3.4, 1.1, 4.6], [0, 1.1, -1.4], [-4.6, 1.1, 0.4], [4.6, 1.1, 0.4],
     [TOWER.x, 1.7, TOWER.z + 10.81], [TOWER.x, 4.1, TOWER.z + 8.41], [TOWER.x, 6.5, TOWER.z + 6.01],
     [TRAMP.x, 3.4, TRAMP.z], [TRAMP.x, 5.0, TRAMP.z],
-    [-8.6, 1.2, 12.2], [-13.5, 1.4, 10.4]
+    [-8.6, 1.2, 12.2], [-13.5, 1.4, 10.4],
+    // 🎀 꿈의 학교 캠퍼스
+    [43.0, 1.1, -12.0], [47.0, 1.1, -17.6], [54.2, 1.1, -11.0], [40.6, 3.1, -6.2], [43.4, 1.1, -4.6]
   ];
   const coins = [];
   coinPos.forEach((p, i) => {
@@ -4652,7 +4667,7 @@ function boot() {
     yard: { x0: 34, x1: 62, z0: -30, z1: 2 }
   };
   const SCHOOL_OBJ = { who: 'school', school: true, x: SCHOOL.x, z: SCHOOL.z, W: SCHOOL.w, D: SCHOOL.d, H: SCHOOL.h,
-    roofMat: null, ceilMat: null, walls: [], wallSet: new Set(), cut: 0 };
+    roofMat: null, ceilMat: null, walls: [], wallSet: new Set(), cut: 0, parts: [] };
   HOUSE_OBJS.push(SCHOOL_OBJ);
   const SCHOOL_HANGERS = [];      // 옷걸이 {id, x, z, name}
   const BUSS = { on: false, t: 0, curve: null, group: null, dur: 17 };
@@ -4701,9 +4716,17 @@ function boot() {
       addBox(scene, 0.10, 0.55, D + 0.12, SX + s * (hw + 0.02), 0.28, SZ, '#ffb9d6', { cast: false });
     });
     // 안쪽 칸막이 (교실 | 드레스룸 | 매점) — 가운데는 문틈
+    //   카메라가 반대편에 있으면 칸막이만 살짝 비쳐 보이게 (카메라가 끌려가지 않아요)
     [-3.6, 3.6].forEach((px) => {
       [[-4.28, 6.15], [4.35, 6.3]].forEach((seg) => {
-        wall(t, H, seg[1], px, H / 2, seg[0], 0, 0, true);
+        const pm = new THREE.MeshLambertMaterial({ color: '#fff4f9', transparent: true, opacity: 1 });
+        const ms = new THREE.Mesh(BOX, pm);
+        ms.scale.set(t, H, seg[1]);
+        ms.position.set(SX + px, H / 2, SZ + seg[0]);
+        ms.castShadow = true; ms.receiveShadow = true;
+        scene.add(ms);
+        SCHOOL_OBJ.parts.push({ mat: pm, x: px, cut: 0 });
+        solidRect(SX + px, SZ + seg[0], t, seg[1], H);
       });
     });
     // 앞면 — 기둥 + 긴 간판 기둥(열린 입구)
@@ -4847,7 +4870,7 @@ function boot() {
       return tx;
     }
     const dw = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.7), new THREE.MeshLambertMaterial({ map: dressWallTex(), transparent: true }));
-    dw.position.set(SX, 3.3, SZ - hd + 0.20);
+    dw.position.set(SX, 3.15, SZ - hd + 0.36);
     scene.add(dw);
     // 옷걸이 5개
     const SHORTS = { uniform: '교복', kindergarten: '원복', princess: '드레스', gym: '체육복', bunny: '토끼 후드' };
@@ -4873,9 +4896,9 @@ function boot() {
     // 거울 (오른쪽 칸막이 벽)
     const mir = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.8), new THREE.MeshLambertMaterial({ color: '#dff2ff', emissive: 0x9fd4ee, emissiveIntensity: 0.5 }));
     mir.rotation.y = -Math.PI / 2;
-    mir.position.set(SX + 3.44, 1.9, SZ - 3.6);
+    mir.position.set(SX + 3.41, 1.9, SZ - 3.6);
     scene.add(mir);
-    addBox(scene, 0.08, 3.0, 2.6, SX + 3.4, 1.9, SZ - 3.6, '#ffd6e8', { cast: false });
+    addBox(scene, 0.08, 3.0, 2.6, SX + 3.47, 1.9, SZ - 3.6, '#ffd6e8', { cast: false });
 
     /* ---------- 매점 · 카페테리아 (오른쪽) ---------- */
     addRBox(scene, 1.1, 1.05, 4.6, 0.08, SX + 9.4, 0.52, SZ - 1.4, '#ffe0ee');
