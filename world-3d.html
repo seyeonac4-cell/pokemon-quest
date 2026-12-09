@@ -62,6 +62,33 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 #viewBtn[data-mode="first"]{background:linear-gradient(180deg,#fff4c9,#ffe28c);color:#6b4a00;border-color:#fff3c4}
 #sndBtn{pointer-events:auto;min-width:38px;padding:0 8px;font-size:15px}
 #sndBtn[data-on="0"]{opacity:.62;background:linear-gradient(180deg,#f2f4f9,#e6ebf5)}
+/* 🎵 가요 주크박스 */
+#jbBtn{pointer-events:auto;padding:0 9px;font-size:13px;gap:3px}
+#jbBtn[data-on="1"]{background:linear-gradient(180deg,#fff0f7,#ffd9ea);border-color:#ffc2da;color:#a02b5c}
+#jukebox{position:fixed;right:10px;top:calc(54px + env(safe-area-inset-top,0px));width:270px;max-width:calc(100vw - 24px);
+  background:linear-gradient(180deg,#ffffff,#fdf4fa);border:2px solid #ffd6e8;border-radius:18px;
+  box-shadow:0 16px 38px rgba(120,70,140,.26);padding:9px;z-index:2147483003;display:none;pointer-events:auto}
+#jukebox.show{display:block;animation:jbIn .18s ease-out}
+@keyframes jbIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#jukebox .jbHead{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:900;color:#7a3a63;letter-spacing:-.02em}
+#jukebox .jbHead .jbSp{flex:1}
+#jukebox .jbX{border:0;background:#ffe3ee;color:#a4396a;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:900;line-height:1}
+#jbVid{position:relative;width:100%;aspect-ratio:16/9;border-radius:11px;overflow:hidden;background:#1c2233;margin:7px 0 6px}
+#jbVid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#jbShield{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;justify-content:flex-end;padding:4px 6px;
+  font-size:9.5px;font-weight:900;color:rgba(255,255,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:auto}
+#jbNow{font-size:11.5px;font-weight:900;color:#4a3a58;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
+#jbCtl{display:flex;align-items:center;gap:6px;margin-top:5px}
+#jbCtl button{border:0;border-radius:12px;background:#fff0f6;color:#a02b5c;font-size:14px;font-weight:900;height:34px;min-width:34px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.06)}
+#jbCtl button.jbPlay{flex:1;background:linear-gradient(180deg,#ff9ec4,#ff6fa8);color:#fff;font-size:13.5px}
+#jbCtl button:active{transform:scale(.95)}
+#jbSongs{display:flex;gap:5px;overflow-x:auto;margin-top:6px;padding-bottom:2px;scrollbar-width:none}
+#jbSongs::-webkit-scrollbar{display:none}
+#jbSongs button{flex:0 0 auto;border:2px solid #ffe0ee;background:#fff;border-radius:999px;padding:5px 9px;font-size:10.5px;font-weight:900;color:#6b4a7a;white-space:nowrap}
+#jbSongs button.on{background:linear-gradient(180deg,#ffe0ee,#ffc2da);border-color:#ff9ec4;color:#8e2350}
+#jbSongs button.bad{opacity:.45;text-decoration:line-through}
+#jbMsg{font-size:10px;font-weight:800;color:#a4396a;min-height:12px;margin-top:3px}
+@media (max-width:430px){#jukebox{width:calc(100vw - 20px);right:10px;left:10px;top:calc(50px + env(safe-area-inset-top,0px))}}
 .trial{pointer-events:none;position:absolute;left:8px;top:calc(50px + env(safe-area-inset-top,0px));
   font-size:11px;font-weight:800;color:#fff;background:rgba(90,60,160,.72);padding:3px 9px;border-radius:999px}
 
@@ -412,6 +439,7 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
       <span class="vico" id="viewIco">🎥</span><span id="viewTxt">3인칭</span>
     </button>
     <button class="tb" id="sndBtn" type="button" data-on="1" aria-label="소리 끄기" title="소리 켜기/끄기">🔊</button>
+    <button class="tb" id="jbBtn" type="button" aria-label="가요 주크박스 열기" title="가요 듣기">🎵 <span>가요</span></button>
     <button class="tb" id="wxBtn" type="button" aria-label="날씨: 맑음" title="날씨 바꾸기 (☀️/🌧️/❄️)">☀️</button>
   </div>
 
@@ -421,6 +449,21 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="banner" role="status" aria-live="polite"></div>
   <div id="cross" aria-hidden="true"></div>
+
+  <!-- 🎵 가요 주크박스 (유튜브 임베드 · 바깥으로 나가지 않게 막아 둠) -->
+  <div id="jukebox" role="dialog" aria-label="가요 주크박스">
+    <div class="jbHead"><span>🎵</span><span>가요 주크박스</span><span class="jbSp"></span><button type="button" class="jbX" id="jbClose" aria-label="주크박스 닫기">✕</button></div>
+    <div id="jbVid"><div id="jbPlayer"></div><div id="jbShield" aria-hidden="true">우리 버튼으로만 조작해요</div></div>
+    <div id="jbNow">곡을 골라요</div>
+    <div id="jbCtl">
+      <button type="button" id="jbPrev" aria-label="이전 곡">⏮</button>
+      <button type="button" class="jbPlay" id="jbPlay">▶ 재생</button>
+      <button type="button" id="jbNext" aria-label="다음 곡">⏭</button>
+      <button type="button" id="jbMute" aria-label="가요 끄기">🔇</button>
+    </div>
+    <div id="jbSongs"></div>
+    <div id="jbMsg" aria-live="polite"></div>
+  </div>
 
   <div id="joy" aria-label="이동 조이스틱"><div id="joyKnob">🕹️</div></div>
   <button id="jumpBtn" type="button" aria-label="점프"><span class="ji">⬆️</span><span>점프</span></button>
@@ -729,10 +772,253 @@ function boot() {
       store('w3d.sound', AU.on ? '1' : '0');
       if (AU.on) { try { AU.unlock(); AU.pop(); } catch (err) {} }
       else { try { AU.windStop(); } catch (err) {} }
+      try { JUKE.syncMute(); } catch (err) {}
       paint();
       try { toast(AU.on ? '🔊 소리를 켰어요' : '🔇 소리를 껐어요', 1300); } catch (err) {}
     });
   })();
+
+  /* ============================================================
+     🎵 가요 주크박스 (유튜브 임베드)
+       · 유튜브 앱·웹으로 새지 않게 영상 위에 막을 덮고 우리 버튼으로만 조작해요
+       · 🔊 버튼을 끄면 가요도 같이 음소거돼요
+     ============================================================ */
+  const JUKE = {
+    el: null, on: false, idx: -1, playing: false, apiReady: false, apiLoading: false, pending: 0,
+    player: null, state: -1, err: '', failed: {}, volume: 42,
+    songs: [
+      { id: 'D968qfUZMUE', t: 'A2O LITE – NEON', e: '✨' },
+      { id: 'x_RYZsOfpKY', t: '아일릿 – NOT CUTE ANYMORE', e: '🐰' },
+      { id: 'lUQM07u-8sE', t: '거북이 – 빙고', e: '🎲' },
+      { id: 'm21yJMRu5Ug', t: '코요태 – 순정', e: '💗' },
+      { id: 'yZOGnRcTjRQ', t: '장윤정 – 돼지토끼', e: '🐷' }
+    ],
+    init() {
+      this.el = $('#jukebox');
+      const box = $('#jbSongs');
+      if (!this.el || !box) return;
+      if (this.el.parentElement && this.el.parentElement !== document.body) document.body.appendChild(this.el);
+      const last = parseInt(store('w3d.juke.last') || '-1', 10);
+      this.idx = (last >= 0 && last < this.songs.length) ? last : 0;
+      box.innerHTML = this.songs.map((s, i) =>
+        '<button type="button" data-jb="' + i + '">' + s.e + ' ' + s.t + '</button>').join('');
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest ? e.target.closest('[data-jb]') : null;
+        if (!b) return;
+        e.preventDefault();
+        this.select(parseInt(b.dataset.jb, 10), true);
+      });
+      const btn = $('#jbBtn');
+      if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); this.togglePanel(); });
+      const x = $('#jbClose'); if (x) x.addEventListener('click', (e) => { e.preventDefault(); this.close(); });
+      const pl = $('#jbPlay'); if (pl) pl.addEventListener('click', (e) => { e.preventDefault(); this.playPause(); });
+      const pv = $('#jbPrev'); if (pv) pv.addEventListener('click', (e) => { e.preventDefault(); this.step(-1); });
+      const nx = $('#jbNext'); if (nx) nx.addEventListener('click', (e) => { e.preventDefault(); this.step(1); });
+      const mu = $('#jbMute'); if (mu) mu.addEventListener('click', (e) => { e.preventDefault(); this.toggleMute(); });
+      this.paint();
+    },
+    paint() {
+      const s = this.songs[this.idx] || this.songs[0];
+      const now = $('#jbNow');
+      if (now) now.textContent = (this.playing ? '▶ ' : '') + s.e + ' ' + s.t;
+      const pl = $('#jbPlay');
+      if (pl) pl.textContent = this.playing ? '⏸ 멈춤' : '▶ 재생';
+      const mu = $('#jbMute');
+      if (mu) mu.textContent = AU.on ? '🔇' : '🔊';
+      const btn = $('#jbBtn');
+      if (btn) btn.dataset.on = this.playing ? '1' : '0';
+      const chips = document.querySelectorAll('#jbSongs [data-jb]');
+      chips.forEach((b) => {
+        const i = parseInt(b.dataset.jb, 10);
+        b.classList.toggle('on', i === this.idx);
+        b.classList.toggle('bad', !!this.failed[this.songs[i].id]);
+      });
+      const msg = $('#jbMsg');
+      if (msg) msg.textContent = this.err || (this.apiReady ? '' : '처음 누를 때 유튜브에서 불러와요');
+    },
+    open() {
+      if (!this.el) return;
+      this.el.classList.add('show');
+      this.on = true;
+      this.paint();
+    },
+    close() {
+      if (!this.el) return;
+      this.el.classList.remove('show');
+      this.on = false;
+      this.pause();
+    },
+    togglePanel() { this.on ? this.close() : this.open(); },
+    api() {
+      if (this.apiReady) return true;
+      if (this.apiLoading) return false;
+      this.apiLoading = true;
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => { this.err = '인터넷이 있어야 가요를 틀 수 있어요'; this.paint(); };
+      document.head.appendChild(tag);
+      return false;
+    },
+    onApi() {
+      this.apiReady = true;
+      this.paint();
+      if (this.pending) { const p = this.pending; this.pending = 0; this.select(this.idx, p === 2); }
+    },
+    mk(i, autoplay) {
+      if (this.player) return this.player;
+      if (!window.YT || !window.YT.Player) return null;
+      const host = $('#jbPlayer');
+      if (!host) return null;
+      this.idx = i;
+      this.player = new window.YT.Player('jbPlayer', {
+        width: '100%', height: '100%',
+        videoId: this.songs[i].id,
+        playerVars: { autoplay: autoplay ? 1 : 0, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, fs: 0, iv_load_policy: 3 },
+        events: {
+          onReady: () => {
+            const p = this.player;
+            try { p.setVolume(this.volume); } catch (e) {}
+            try { if (!AU.on) p.mute(); } catch (e) {}
+            if (autoplay) { this.playing = true; try { p.playVideo(); } catch (e) {} this.watch(); }
+            this.paint();
+          },
+          onStateChange: (e) => {
+            this.state = e.data;
+            if (e.data === 1) { this.playing = true; this.err = ''; }
+            else if (e.data === 2) this.playing = false;
+            else if (e.data === 0) { this.playing = false; this.paint(); this.step(1); return; }
+            this.paint();
+          },
+          onError: (e) => { this.onErr(e.data); }
+        }
+      });
+      return this.player;
+    },
+    load(i, play) {
+      const s = this.songs[i];
+      if (!s) return;
+      this.idx = i;
+      try { store('w3d.juke.last', String(i)); } catch (e) {}
+      this.err = '';
+      const p = this.player;
+      if (p && p.loadVideoById) {
+        if (play) {
+          this.playing = true;
+          try { if (!AU.on) p.mute(); else { p.unMute(); p.setVolume(this.volume); } } catch (e) {}
+          try { p.loadVideoById(s.id); p.playVideo(); } catch (e) {}
+          this.watch();
+        } else { try { p.cueVideoById(s.id); } catch (e) {} }
+      }
+      this.paint();
+    },
+    /* 실제로 재생이 시작됐는지 잠시 뒤에 확인 (모바일 자동재생 차단 대비) */
+    watch() {
+      clearTimeout(this._wt);
+      this._wt = setTimeout(() => {
+        let s = this.state;
+        try { if (this.player && this.player.getPlayerState) s = this.player.getPlayerState(); } catch (e) {}
+        if (s !== 1 && this.playing) {
+          this.playing = false;
+          this.err = '▶ 재생 버튼을 한 번 눌러 주세요';
+          this.paint();
+        }
+      }, 5000);
+    },
+    select(i, play) {
+      this.open();
+      const s = this.songs[i];
+      if (!s) return;
+      if (this.failed[s.id]) { this.err = '이 곡은 유튜브에서 막혀 있어요'; this.paint(); return; }
+      this.idx = i;
+      try { store('w3d.juke.last', String(i)); } catch (e) {}
+      this.err = '';
+      this.paint();
+      if (this.player) { this.load(i, !!play); return; }
+      if (!this.apiReady) { this.pending = play ? 2 : 1; this.err = '가요를 불러오는 중이에요…'; this.paint(); return; }
+      this.playing = !!play;
+      this.mk(i, !!play);
+      this.paint();
+    },
+    playPause() {
+      this.open();
+      if (!this.player && this.apiReady) {
+        const i = Math.max(0, this.idx);
+        this.playing = true;
+        this.mk(i, true);
+        this.paint();
+        return;
+      }
+      if (!this.player) {
+        this.pending = 2;
+        this.err = '가요를 불러오는 중이에요…';
+        this.paint();
+        this.api();
+        return;
+      }
+      if (this.playing) this.pause(); else this.resume();
+    },
+    resume() {
+      const p = this.player;
+      if (!p || !p.playVideo) return;
+      try { if (!AU.on) p.mute(); else { p.unMute(); p.setVolume(this.volume); } } catch (e) {}
+      try { p.playVideo(); } catch (e) {}
+      this.playing = true; this.err = ''; this.paint(); this.watch();
+    },
+    pause() {
+      const p = this.player;
+      if (p && p.pauseVideo) { try { p.pauseVideo(); } catch (e) {} }
+      this.playing = false; this.paint();
+    },
+    step(dir, from) {
+      const n = this.songs.length;
+      const base = (from == null ? this.idx : from);
+      for (let k = 1; k <= n; k++) {
+        const i = ((base + dir * k) % n + n) % n;
+        if (!this.failed[this.songs[i].id]) {
+          if (this.player) this.load(i, this.playing);
+          else this.select(i, this.playing);
+          return;
+        }
+      }
+    },
+    toggleMute() {
+      AU.on = !AU.on;
+      try { store('w3d.sound', AU.on ? '1' : '0'); } catch (e) {}
+      const b = $('#sndBtn');
+      if (b) { b.textContent = AU.on ? '🔊' : '🔇'; b.dataset.on = AU.on ? '1' : '0'; }
+      this.syncMute();
+      this.paint();
+    },
+    syncMute() {
+      const p = this.player;
+      if (p && p.mute) { try { if (AU.on) { p.unMute(); p.setVolume(this.volume); } else p.mute(); } catch (e) {} }
+      this.paint();
+    },
+    onErr(code) {
+      const s = this.songs[this.idx];
+      this.playing = false;
+      if (s && (code === 101 || code === 150 || code === 153 || code === 100)) {
+        this.failed[s.id] = true;
+        this.err = '이 곡은 유튜브에서 막혀 있어요 — 다음 곡으로 넘어갈게요';
+        try { toast('🎵 이 곡은 재생할 수 없어 다음 곡으로 넘어가요', 2200); } catch (e) {}
+        this.paint();
+        this.step(1);
+        return;
+      }
+      this.err = '가요를 재생하지 못했어요 (오류 ' + code + ')';
+      this.paint();
+    },
+    dbg() {
+      return { on: this.on, idx: this.idx, playing: this.playing, state: this.state, api: this.apiReady,
+        song: (this.songs[this.idx] || {}).id, err: this.err, vol: (this.player && this.player.getVolume) ? this.player.getVolume() : null,
+        failed: Object.keys(this.failed) };
+    }
+  };
+  window.onYouTubeIframeAPIReady = function () { try { JUKE.onApi(); } catch (e) {} };
+  JUKE.init();
+  // 가요를 바로 틀 수 있게, 화면이 뜨고 잠시 뒤에 유튜브 플레이어 코드만 미리 받아 둡니다
+  setTimeout(() => { try { JUKE.api(); } catch (e) {} }, 2200);
+
 
   /* ============================================================
      4. 화면 · 장면 기본
@@ -838,12 +1124,12 @@ function boot() {
     }
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(34, 34);
+    t.repeat.set(58, 58);
     if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
-  const GROUND = 70;
+  const GROUND = 120;          // 🏞️ 넓어진 마을 바깥까지 잔디가 끊기지 않게 (240 × 240)
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(GROUND * 2, GROUND * 2),
     new THREE.MeshLambertMaterial({ map: grassTexture() })
@@ -864,9 +1150,10 @@ function boot() {
       top: top, bottom: bottom || 0
     });
   }
-  /* ---------- 울타리 (꿈의 학교 쪽으로 동쪽을 넓혔어요) ---------- */
+  /* ---------- 울타리 (6개 구역을 넓히며 사방으로 크게 밀었어요) ---------- */
+  const WORLD = { halfX: 78, halfZ: 54 };   // 🌍 마을 바깥 울타리 반지름
   (function fence() {
-    const halfX = 63, halfZ = 36, step = 4;
+    const halfX = WORLD.halfX, halfZ = WORLD.halfZ, step = 4;
     const wood = '#f7ecd9', wood2 = '#e8d9bd';
     function side(fixed, isX, a0, a1) {
       for (let v = a0; v <= a1; v += step) {
@@ -2308,7 +2595,7 @@ function boot() {
     face: Math.PI, riding: null, rideT: 0, rideSpeed: 0, lockUntil: 0, coyote: 0
   };
   const GRAV = 25, JUMP_V = 9.2, SPEED = 6.8, RUN_SPEED = 10.2, RADIUS = 0.36, MAX_STEP = 0.72;
-  let yaw = 0, pitch = 0.36, camDist = 6.6;
+  let yaw = 0, pitch = 0.36, camDist = 7.2;      // 🏞️ 넓어진 공간에 맞춰 카메라를 살짝 뒤로
   let viewMode = 'third';
 
   /* 🏃 달리기 — 모바일은 버튼 토글, PC 는 Shift 를 누르고 있는 동안 */
@@ -5185,7 +5472,7 @@ function boot() {
     play: { x: 40.6, z: -6.2 },
     photo: { x: 43.4, z: -2.6 },
     gate: { x0: 34, z0: -2, z1: 2 },
-    yard: { x0: 34, x1: 62, z0: -30, z1: 2 }
+    yard: { x0: 34, x1: 73.5, z0: -46.5, z1: 2 }        // 🏞️ 2026-12-09e — 운동장을 사방으로 넓혔어요
   };
   const SCHOOL_OBJ = { who: 'school', school: true, x: SCHOOL.x, z: SCHOOL.z, W: SCHOOL.w, D: SCHOOL.d, H: SCHOOL.h,
     roofMat: null, ceilMat: null, walls: [], wallSet: new Set(), cut: 0, parts: [] };
@@ -5672,6 +5959,53 @@ function boot() {
     makeSign(['🎀 꿈의 학교', 'KAWAII SCHOOL'], YD.x0 - 1.4, 2.5, SCHOOL.gate.z1 - 0.2, 2.3, 1.1, { post: true, bg: '#fff2fa' });
     // 광장에서 학교로 가는 안내판
     makeSign(['🎀 꿈의 학교 →', '길을 따라 동쪽으로'], 10.0, 2.4, -1.6, 2.4, 1.2, { post: true, bg: '#fff2fa' });
+
+    /* ---------- 🏞️ 넓어진 운동장 (북쪽·동쪽 새 잔디) ---------- */
+    const tree = (x, z, k, col) => {
+      const t = new THREE.Group(); t.position.set(x, 0, z); scene.add(t);
+      const s = k || 1;
+      addBox(t, 0.7 * s, 2.2 * s, 0.7 * s, 0, 1.1 * s, 0, '#c9ae90');
+      addBox(t, 2.9 * s, 1.5 * s, 2.9 * s, 0, 2.7 * s, 0, col || '#a8e8b8');
+      addBox(t, 2.2 * s, 1.2 * s, 2.2 * s, 0, 3.8 * s, 0, '#7fe08c');
+      addBox(t, 1.3 * s, 0.9 * s, 1.3 * s, 0, 4.6 * s, 0, '#8ff09a');
+      return t;
+    };
+    // 분홍 트랙 (학교 뒤 큰 잔디)
+    addBox(scene, 38, 0.05, 20, 55, 0.025, -36, '#ffd3e4', { cast: false });
+    addBox(scene, 33, 0.06, 15, 55, 0.04, -36, '#aee9a4', { cast: false });
+    [0.55, -0.55].forEach((o) => {
+      addBox(scene, 38, 0.02, 0.18, 55, 0.06, -36 + 9.4 * (o > 0 ? 1 : -1), '#ffffff', { cast: false });
+      addBox(scene, 0.18, 0.02, 20, 55 + 18.4 * (o > 0 ? 1 : -1), 0.06, -36, '#ffffff', { cast: false });
+    });
+    makeSign(['🏃‍♀️ 달리기 트랙', '한 바퀴 달려 봐요!'], 55, 2.3, -25.4, 2.4, 1.2, { post: true, bg: '#fff2fa' });
+    // 골대 (동쪽 잔디)
+    const goal = (gx, gz) => {
+      [-1, 1].forEach((s) => addBox(scene, 0.14, 1.9, 0.14, gx + s * 2.2, 0.95, gz, '#ffffff'));
+      addBox(scene, 4.5, 0.14, 0.14, gx, 1.9, gz, '#ffffff');
+      addBox(scene, 4.4, 0.9, 0.06, gx, 0.5, gz - 0.02, '#eaf6ff', { cast: false, matOpts: { transparent: true, opacity: 0.45 } });
+      solidRect(gx + 2.2, gz, 0.2, 0.2, 1.9); solidRect(gx - 2.2, gz, 0.2, 0.2, 1.9);
+    };
+    goal(66, -40);
+    goal(66, -30);
+    meshP(scene, GEOS.sph, 68.6, 0.24, -35, 0.24, 0.24, 0.24, '#ffffff');
+    // 벤치 · 피크닉 테이블
+    const bench = (bx, bz, rot) => {
+      const b = new THREE.Group(); b.position.set(bx, 0, bz); b.rotation.y = rot || 0; scene.add(b);
+      addBox(b, 2.2, 0.14, 0.6, 0, 0.46, 0, '#fff7ec');
+      addBox(b, 0.14, 0.44, 0.14, -0.9, 0.22, 0, '#c9a675');
+      addBox(b, 0.14, 0.44, 0.14, 0.9, 0.22, 0, '#c9a675');
+      addBox(b, 2.2, 0.46, 0.12, 0, 0.72, -0.3, '#ffc2da');
+    };
+    bench(47, -25.6, Math.PI); bench(63, -25.6, Math.PI);
+    bench(74, -14, -Math.PI / 2); bench(74, 0, -Math.PI / 2);
+    // 나무 · 꽃밭으로 동·북쪽 둘레 채우기
+    [[71, -44], [63, -45], [55, -45], [47, -45], [39, -45], [71.5, -38], [71.5, -26], [71.5, -20], [71.5, -6],
+     [40, -42], [45, -40], [60, -42], [69, -30]].forEach((p, i) => tree(p[0], p[1], 0.9 + (i % 3) * 0.12));
+    [[36.2, -32], [36.2, -38], [36.2, -44], [40, -26], [50, -26], [60, -26], [70, -26]].forEach((p) => {
+      addBox(scene, 1.6, 0.3, 1.6, p[0], 0.15, p[1], '#e8cfa8', { cast: false });
+      addBox(scene, 1.4, 0.16, 1.4, p[0], 0.4, p[1], '#a8e6a0', { cast: false });
+      ['#ff9ec4', '#ffd75e', '#c3a6ff'].forEach((c, k) => meshP(scene, GEOS.sph, p[0] + (k - 1) * 0.36, 0.56, p[1] + (k % 2 ? 0.2 : -0.2), 0.12, 0.12, 0.12, c));
+    });
   })();
 
   /* ============================================================
@@ -5902,7 +6236,7 @@ function boot() {
           느릿느릿 따라와요. 35초 안에 정문 탈출 포털까지! 성공 +🪙15
      ============================================================ */
   const ZOO = {
-    x0: -59, x1: -38, z0: -14, z1: 14,
+    x0: -63, x1: -38, z0: -19, z1: 21,          // 🏞️ 2026-12-09e — 우리 앞마당·통로를 넓혔어요
     gate: { x: -38, z: 0, w: 4.8 },
     portal: { x: -39.4, z: 0 },
     start: { x: -55.8, z: 0 },
@@ -5942,7 +6276,7 @@ function boot() {
     zooRail(ZOO.x1, ZOO.z0, ZOO.x1, ZOO.gate.z - gw, true);        // 동 (남쪽 조각)
     zooRail(ZOO.x1, ZOO.gate.z + gw, ZOO.x1, ZOO.z1, true);        // 동 (북쪽 조각)
     // 알록달록 깃발
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 22; i++) {
       const x = ZOO.x0 + 1.5 + i * 1.5;
       addBox(scene, 0.22, 0.26, 0.05, x, 1.5, ZOO.z1 - 0.05, i % 3 === 0 ? '#ff9ec4' : (i % 3 === 1 ? '#8fd4ff' : '#ffd75e'), { cast: false, rotZ: 0.2 });
       addBox(scene, 0.22, 0.26, 0.05, x, 1.5, ZOO.z0 + 0.05, i % 3 === 0 ? '#8ff0cf' : (i % 3 === 1 ? '#ffd75e' : '#ff9ec4'), { cast: false, rotZ: -0.2 });
@@ -6027,6 +6361,65 @@ function boot() {
     addBox(scene, 0.5, 1.5, 0.5, -36.7, 0.75, 3.4, '#ffd0e2');
     addBox(scene, 0.7, 0.16, 0.7, -36.7, 1.56, 3.4, '#ff9ec4', { cast: false });
     makeSign(['🚨 탈출 시작', '오른쪽 아래 버튼'], -36.7, 2.5, 3.4, 2.2, 1.1, { post: false, bg: '#fff0f6' });
+  })();
+
+  /* ---------- 🏞️ 넓어진 동물원 산책 정원 (둘레 잔디 · 연못 · 토피어리) ---------- */
+  (function zooGarden() {
+    const tree = (x, z, k, col) => {
+      const s = k || 1;
+      addBox(scene, 0.7 * s, 2.2 * s, 0.7 * s, x, 1.1 * s, z, '#c9ae90');
+      addBox(scene, 2.9 * s, 1.5 * s, 2.9 * s, x, 2.7 * s, z, col || '#a8e8b8');
+      addBox(scene, 2.2 * s, 1.2 * s, 2.2 * s, x, 3.8 * s, z, '#7fe08c');
+      addBox(scene, 1.3 * s, 0.9 * s, 1.3 * s, x, 4.6 * s, z, '#8ff09a');
+    };
+    const bench = (bx, bz, rot) => {
+      const b = new THREE.Group(); b.position.set(bx, 0, bz); b.rotation.y = rot || 0; scene.add(b);
+      addBox(b, 2.2, 0.14, 0.62, 0, 0.46, 0, '#fff7ec');
+      addBox(b, 0.14, 0.44, 0.14, -0.9, 0.22, 0, '#c9a675');
+      addBox(b, 0.14, 0.44, 0.14, 0.9, 0.22, 0, '#c9a675');
+      addBox(b, 2.2, 0.46, 0.12, 0, 0.72, -0.3, '#ffe0ef');
+      solidRect(bx, bz, 2.2, 0.7, 0.6);
+    };
+    // 연못 (정문 안쪽 북동쪽 조용한 정원)
+    const px = -41.4, pz = 17.8;
+    const pond = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.1, 30), mat('#bfe9ff'));
+    pond.position.set(px, 0.07, pz); pond.receiveShadow = true; scene.add(pond);
+    const pondRim = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.18, 8, 34), mat('#e8dcc4'));
+    pondRim.rotation.x = Math.PI / 2; pondRim.position.set(px, 0.14, pz); scene.add(pondRim);
+    [[0.0, 1.8], [1.6, -1.0], [-1.7, -1.2], [-0.9, 1.4]].forEach((q, i) => {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 + (i % 2) * 0.12), mat('#d8dfe8'));
+      r.position.set(px + q[0], 0.24, pz + q[1]); r.castShadow = true; scene.add(r);
+    });
+    // 오리 가족
+    [[0.5, 0.4, 0.9], [-0.9, -0.3, 0.6], [1.0, -1.1, 0.5]].forEach((d) => {
+      const m = new THREE.Group(); m.position.set(px + d[0], 0.12, pz + d[1]); scene.add(m);
+      zm(m, GEOS.sph, 0, 0.14, 0, 0.30 * d[2], 0.22 * d[2], 0.36 * d[2], '#fffdf5', { cast: true });
+      zm(m, GEOS.sph, 0, 0.36 * d[2], 0.22 * d[2], 0.17 * d[2], 0.17 * d[2], 0.17 * d[2], '#fffdf5');
+      zm(m, GEOS.cone, 0, 0.35 * d[2], 0.39 * d[2], 0.09 * d[2], 0.14 * d[2], 0.09 * d[2], '#ffb347', { rx: Math.PI / 2 });
+    });
+    makeSign(['🦆 연못 정원', '쉬어 가는 자리'], px, 1.9, pz - 3.6, 2.2, 1.1, { post: true, bg: '#effff8' });
+    // 토피어리 동물 (동물원답게)
+    const topiary = (x, z, col, emo) => {
+      addBox(scene, 0.5, 0.5, 0.5, x, 0.25, z, '#c9a675', { cast: false });
+      zm(scene, GEOS.sph, x, 1.15, z, 0.85, 0.9, 0.85, col, { cast: true });
+      zm(scene, GEOS.sph, x, 2.0, z + 0.42, 0.42, 0.4, 0.4, col);
+      [-1, 1].forEach((s) => zm(scene, GEOS.sph, x + s * 0.24, 2.06, z + 0.72, 0.09, 0.1, 0.06, '#2b2b3a'));
+      void emo;
+    };
+    topiary(-44.0, 17.4, '#7fd7a0'); topiary(-49.6, 18.0, '#8fe0c0'); topiary(-55.2, 17.6, '#a8e6b8');
+    topiary(-44.0, -16.4, '#9fe2b4'); topiary(-50.0, -16.8, '#7fd7a0');
+    // 나무 · 벤치 · 꽃밭
+    [[-61.0, -16.0], [-56.0, -18.2], [-48.0, -18.0], [-41.0, -17.0], [-60.4, 15.4], [-52.0, 15.8], [-45.5, 15.2], [-38.6, 15.6],
+     [-61.2, 1.0], [-61.2, -8.0], [-61.0, 17.6], [-37.0, 18.6], [-37.0, -17.6]].forEach((p, i) => tree(p[0], p[1], 0.85 + (i % 3) * 0.1));
+    bench(-58.0, 3.2, Math.PI / 2); bench(-58.0, -3.2, Math.PI / 2);
+    bench(-47.0, 20.2, 0); bench(-52.4, 20.2, 0);
+    [[-60.6, 4.4], [-59.0, 6.2], [-61.0, 6.4]].forEach((p) => {
+      addBox(scene, 1.3, 0.28, 1.3, p[0], 0.14, p[1], '#e8cfa8', { cast: false });
+      addBox(scene, 1.1, 0.16, 1.1, p[0], 0.38, p[1], '#a8e6a0', { cast: false });
+      ['#ff9ec4', '#ffd75e'].forEach((c, k) => meshP(scene, GEOS.sph, p[0] + (k - 0.5) * 0.4, 0.54, p[1], 0.12, 0.12, 0.12, c));
+    });
+    // 정문 안내판 자리도 넓은 잔디에 맞춰
+    makeSign(['🦁 동물원 산책길', '우리를 지나 연못까지'], -41.2, 2.0, 4.2, 2.4, 1.2, { post: true, bg: '#fff7e2' });
   })();
 
   /* ============================================================
@@ -6291,11 +6684,11 @@ function boot() {
   const PENS = [];
   const MORPH_PADS = [];
   const PEN_DEFS = [
-    { kind: 'lion',     x: -54.6, z: -9.6, name: '사자',      sub: 'MORPH LION',     floor: '#ffe6a8' },
-    { kind: 'flamingo', x: -48.2, z: -9.6, name: '플라밍고',  sub: 'MORPH FLAMINGO', floor: '#ffd9ea' },
-    { kind: 'croc',     x: -41.8, z: -9.6, name: '악어',      sub: 'MORPH CROC',     floor: '#d6f5de' },
-    { kind: 'elephant', x: -53.6, z:  9.6, name: '코끼리',    sub: 'MORPH ELEPHANT', floor: '#e2e9f8' },
-    { kind: 'jelly',    x: -46.6, z:  9.6, name: '거대 괴물',  sub: 'SCP JELLY · 무섭지 않아요', floor: '#ece0ff' }
+    { kind: 'lion',     x: -54.6, z: -12.4, name: '사자',      sub: 'MORPH LION',     floor: '#ffe6a8' },
+    { kind: 'flamingo', x: -48.2, z: -12.4, name: '플라밍고',  sub: 'MORPH FLAMINGO', floor: '#ffd9ea' },
+    { kind: 'croc',     x: -41.8, z: -12.4, name: '악어',      sub: 'MORPH CROC',     floor: '#d6f5de' },
+    { kind: 'elephant', x: -53.6, z:  12.4, name: '코끼리',    sub: 'MORPH ELEPHANT', floor: '#e2e9f8' },
+    { kind: 'jelly',    x: -46.6, z:  12.4, name: '거대 괴물',  sub: 'SCP JELLY · 무섭지 않아요', floor: '#ece0ff' }
   ];
   const PEN_W = 6.0, PEN_D = 6.4, PEN_H = 2.5, PEN_DOOR = 1.9;
 
@@ -6776,13 +7169,14 @@ function boot() {
         · 🥚 황금 알 3개를 들고 안전 바구니까지! 알 1개 +10 · 보스 처치 +20
      ============================================================ */
   const ARENA = {
-    x0: -59, x1: -35.5, z0: -34.5, z1: -24.5,
+    /* 🏞️ 2026-12-09e — 보스와 알을 피해 달릴 수 있게 아레나를 크게 넓혔어요 */
+    x0: -68, x1: -35.5, z0: -46, z1: -22,
     gateZ: -28, gateW: 4.6,
-    cx: -47.25, cz: -29.5,
-    stage: { x: -47.25, z: -32.4, w: 15.5, d: 3.8, top: 0.3 }
+    cx: -51.75, cz: -34,
+    stage: { x: -51.75, z: -43.9, w: 19, d: 3.8, top: 0.3 }
   };
-  const BASKET = { x: -38.6, z: -25.9, r: 2.4 };
-  const EGG_HOMES = [[-51.0, -28.4], [-47.25, -26.9], [-43.5, -28.4]];
+  const BASKET = { x: -38.6, z: -23.4, r: 2.4 };
+  const EGG_HOMES = [[-55.5, -39.9], [-51.75, -38.4], [-48.0, -39.9]];
   const EGG = { list: [], slots: [], carrying: -1, delivered: 0, cool: 0, clearAt: 0 };
   const BOSS = {
     hp: 100, maxHp: 100, g: null, hx: ARENA.stage.x, hz: ARENA.stage.z + 0.2,
@@ -6943,23 +7337,24 @@ function boot() {
   (function buildArena() {
     // 얼음 바닥
     const rink = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 46), new THREE.MeshLambertMaterial({ color: '#cfeeff' }));
-    rink.scale.set(11.6, 1, 4.85);
+    rink.scale.set(16.0, 1, 11.5);
     rink.position.set(ARENA.cx, 0.04, ARENA.cz);
     rink.receiveShadow = true;
     scene.add(rink);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 46), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.8 }));
     rim.rotation.x = Math.PI / 2;
-    rim.scale.set(11.55, 4.8, 1);
+    rim.scale.set(15.95, 11.45, 1);
     rim.position.set(ARENA.cx, 0.1, ARENA.cz);
     scene.add(rim);
     ARENA.rim = rim;
     const inner = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 6, 42), new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.5 }));
     inner.rotation.x = Math.PI / 2;
-    inner.scale.set(7.6, 3.2, 1);
+    inner.scale.set(10.6, 7.2, 1);
     inner.position.set(ARENA.cx, 0.09, ARENA.cz);
     scene.add(inner);
     // 눈 패치 · 얼음 갈라진 자국
-    [[-55.5, -26.2, 2.3], [-40.2, -31.4, 1.9], [-52.6, -32.2, 1.7], [-43.2, -25.6, 2.0], [-47.5, -31.0, 2.5]].forEach((s) => {
+    [[-60.0, -37.7, 2.3], [-44.7, -42.9, 1.9], [-57.1, -43.7, 1.7], [-47.7, -37.1, 2.0], [-52.0, -42.5, 2.5],
+     [-62.4, -30.0, 2.1], [-40.0, -26.0, 1.8], [-63.0, -24.6, 1.6]].forEach((s) => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(s[2], s[2] * 0.94, 0.05, 22), mat('#ffffff'));
       p.position.set(s[0], 0.105, s[1]);
       p.receiveShadow = true;
@@ -7002,17 +7397,18 @@ function boot() {
       solidRect(st.x + s * (st.w / 2 - 0.6), st.z - st.d / 2 + 0.4, 1.15, 1.15, 3.2);
     });
     // 둥지 (눈 그릇)
+    const NEST = { x: ARENA.cx, z: ARENA.stage.z + 3.8 };
     const nest = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.9, 0.18, 30), mat('#f4fcff'));
-    nest.position.set(-47.25, 0.09, -28.6);
+    nest.position.set(NEST.x, 0.09, NEST.z);
     nest.receiveShadow = true;
     scene.add(nest);
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2;
-      zm(scene, GEOS.sph, -47.25 + Math.cos(a) * 4.5, 0.2, -28.6 + Math.sin(a) * 4.2, 0.42, 0.26, 0.42, '#ffffff');
+      zm(scene, GEOS.sph, NEST.x + Math.cos(a) * 4.5, 0.2, NEST.z + Math.sin(a) * 4.2, 0.42, 0.26, 0.42, '#ffffff');
     }
-    zm(scene, GEOS.cone, -47.25, 0.9, -32.9, 0.3, 1.2, 0.3, '#c4ecff',
+    zm(scene, GEOS.cone, NEST.x, 0.9, NEST.z - 4.3, 0.3, 1.2, 0.3, '#c4ecff',
       { cast: false, material: new THREE.MeshLambertMaterial({ color: 0xc4ecff, emissive: 0x2f7fb0, emissiveIntensity: 0.3 }) });
-    makeSign(['🥚 황금 알 둥지', '들고 도망쳐요!'], -56.6, 2.35, -24.3, 2.2, 1.1, { post: true, bg: '#fffdf0' });
+    makeSign(['🥚 황금 알 둥지', '들고 도망쳐요!'], ARENA.x0 + 5.4, 2.35, ARENA.z1 - 1.0, 2.2, 1.1, { post: true, bg: '#fffdf0' });
     // 알 3개
     EGG_HOMES.forEach((h, i) => {
       const g = buildEggModel(0.94, [0xff9ec4, 0x8fd4ff, 0xffd75e][i]);
@@ -7059,7 +7455,7 @@ function boot() {
     scene.add(basketZone);
     const bs = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(['🧺 납품 존'], '#eafff4'), transparent: true }));
     bs.scale.set(2.0, 1.0, 1);
-    bs.position.set(-37.15, 2.35, -24.2);
+    bs.position.set(BASKET.x, 2.35, BASKET.z - 2.6);
     scene.add(bs);
     [[-0.46, 0.58, 0.16], [0.0, 0.74, -0.18], [0.46, 0.58, 0.16]].forEach((p) => {
       const e = buildEggModel(0.5, 0xffd75e);
@@ -7082,6 +7478,28 @@ function boot() {
       zm(scene, GEOS.cone, c[0], hh / 2, c[1], 0.5, hh, 0.5, '#d9f4ff', { material: iceMatX });
       zm(scene, GEOS.cone, c[0] + 0.55, hh * 0.31, c[1] + 0.35, 0.28, hh * 0.62, 0.28, '#e8faff', { material: iceMatX });
       solidRect(c[0], c[1], 1.0, 1.0, hh * 0.8);
+    });
+    /* ---------- 🏞️ 넓어진 아레나 빈터 채우기 (얼음 결정 · 눈 언덕 · 얼음 소나무) ---------- */
+    const pine = (x, z, k) => {
+      const s = k || 1;
+      addBox(scene, 0.5 * s, 1.4 * s, 0.5 * s, x, 0.7 * s, z, '#b9d8e8');
+      [1.5, 2.4, 3.2].forEach((y, i) => {
+        const c = new THREE.Mesh(new THREE.ConeGeometry((1.7 - i * 0.45) * s, (1.5 - i * 0.25) * s, 8), mat(i % 2 ? '#dff3ff' : '#c8ebff'));
+        c.position.set(x, y * s, z); c.castShadow = true; scene.add(c);
+      });
+    };
+    [[-65.0, -43.0, 1.0], [-64.2, -33.0, 0.9], [-65.2, -25.0, 1.05], [-59.0, -21.2, 0.85], [-41.0, -44.2, 0.9],
+     [-46.0, -21.0, 0.8], [-63.0, -21.6, 0.9], [-38.4, -44.0, 0.95]].forEach((p) => pine(p[0], p[1], p[2]));
+    [[-67.2, -46.0], [-67.2, -22.0], [-35.4, -46.0], [-46.0, -46.2], [-60.0, -46.2], [-67.2, -34.0], [-35.6, -34.0]].forEach((p, i) => {
+      const hh = 2.2 + (i % 3) * 0.7;
+      zm(scene, GEOS.cone, p[0], hh / 2, p[1], 0.42, hh, 0.42, '#d9f4ff', { material: iceMatX });
+      solidRect(p[0], p[1], 0.8, 0.8, hh * 0.75);
+    });
+    [[-62.0, -39.5, 2.6], [-44.0, -36.0, 2.2], [-57.0, -26.0, 2.0], [-48.5, -22.4, 1.8], [-39.0, -38.5, 2.4], [-66.0, -29.0, 1.7]].forEach((s) => {
+      const m = new THREE.Mesh(GEOS.sph, mat('#eaf9ff'));
+      m.scale.set(s[2], s[2] * 0.34, s[2] * 0.8);
+      m.position.set(s[0], 0.08, s[1]);
+      m.receiveShadow = true; scene.add(m);
     });
     // 보스
     BOSS.g = buildIceBoss();
@@ -8430,12 +8848,13 @@ function boot() {
   function curZoneId() { return (ZONE && ZONE.cur) ? ZONE.cur : 'hub'; }
 
   const ZDEFS = {
-    hub:    { ico: '🏡', nm: '마을 광장', sub: '구역 입구로 걸어가요', box: [-12.5, 12.5, -25.6, -3.0] },
-    home:   { ico: '🏠', nm: '우리 집 마을', sub: '집 4채 · 수영장 · 놀이터', box: [-32.6, 32.6, -35.8, 35.8] },
-    school: { ico: '🏫', nm: '꿈의 학교', sub: '교실 · 매점 · 운동장', box: [32.6, 63.4, -35.8, 3.4] },
-    water:  { ico: '🏖️', nm: '파스텔 워터파크', sub: '슬라이드 · 유수풀 · 튜브', box: [32.6, 63.4, 4.6, 35.8] },
-    zoo:    { ico: '🦁', nm: '모프 동물원', sub: '변신 · 35초 탈출', box: [-63.4, -32.6, -20.0, 35.8] },
-    boss:   { ico: '🐉', nm: '얼음 보스 아레나', sub: '아이스 설인 · 황금 알', box: [-63.4, -32.6, -35.8, -20.0] }
+    /* 🏞️ 2026-12-09e — 6개 구역을 넓히고 울타리를 사방으로 밀었어요 (넓어지기 전 → 후 면적은 보고서 참고) */
+    hub:    { ico: '🏡', nm: '마을 광장', sub: '구역 입구로 걸어가요', box: [-15.9, 15.9, -27.0, 3.6] },
+    home:   { ico: '🏠', nm: '우리 집 마을', sub: '집 4채 · 수영장 · 놀이터', box: [-32.6, 32.6, -54.0, 54.0] },
+    school: { ico: '🏫', nm: '꿈의 학교', sub: '교실 · 매점 · 운동장', box: [32.6, 78.0, -52.0, 3.4] },
+    water:  { ico: '🏖️', nm: '파스텔 워터파크', sub: '슬라이드 · 유수풀 · 튜브', box: [32.6, 78.0, 4.6, 54.0] },
+    zoo:    { ico: '🦁', nm: '모프 동물원', sub: '변신 · 35초 탈출', box: [-78.0, -32.6, -20.0, 54.0] },
+    boss:   { ico: '🐉', nm: '얼음 보스 아레나', sub: '아이스 설인 · 황금 알', box: [-78.0, -32.6, -54.0, -20.0] }
   };
   const ZSPAWN = {
     hub:    { x: 0, z: -3.7, face: Math.PI, yaw: 0, pitch: 0.3 },
@@ -8480,7 +8899,7 @@ function boot() {
       bb.getCenter(v);
       const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
       if (sx > 40 || sz > 40) return;                    // 바닥·하늘처럼 큰 것은 공통
-      if (Math.abs(v.x) > 62 || Math.abs(v.z) > 35) return;   // 울타리(맨 바깥)는 공통
+      if (Math.abs(v.x) > 77 || Math.abs(v.z) > 53) return;   // 울타리(맨 바깥)는 공통
       const to = pickZone(v.x, v.z);
       (ZG[to] || ZGCOMMON).add(ch);
       moved++;
@@ -8491,17 +8910,171 @@ function boot() {
       const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
       const w = c.maxX - c.minX, d = c.maxZ - c.minZ;
       if (w > 40 || d > 40) return;                      // 큰 울타리는 어디서나
-      if (Math.abs(cx) > 62 || Math.abs(cz) > 35) return;
+      if (Math.abs(cx) > 77 || Math.abs(cz) > 53) return;
       c.zone = pickZone(cx, cz);
       cc.push(c);
     });
     camBlockers.forEach((b) => {
       if (!b) return;
       const bx = b.position.x, bz = b.position.z;
-      if (Math.abs(bx) > 62 || Math.abs(bz) > 35) return;
+      if (Math.abs(bx) > 77 || Math.abs(bz) > 53) return;
       b.userData.zone = pickZone(bx, bz);
     });
     void moved;
+  })();
+
+  /* ============================================================
+     11-D-2) 🏞️ 넓어진 마당 채우기 (우리 집 뒷뜰·남쪽 잔디, 광장 둘레, 먼 풍경)
+       — 구역 그룹이 만들어진 뒤에 직접 넣어서 구역과 함께 보이고 사라져요
+     ============================================================ */
+  (function spaciousWorld() {
+    const GRN = ['#a8e8b8', '#8fe0a8', '#b8f0c4'];
+    function tree(g, x, z, k, col) {
+      const s = k || 1;
+      addBox(g, 0.7 * s, 2.2 * s, 0.7 * s, x, 1.1 * s, z, '#c9ae90');
+      addBox(g, 2.9 * s, 1.5 * s, 2.9 * s, x, 2.7 * s, z, col || GRN[0]);
+      addBox(g, 2.2 * s, 1.2 * s, 2.2 * s, x, 3.8 * s, z, '#7fe08c');
+      addBox(g, 1.3 * s, 0.9 * s, 1.3 * s, x, 4.6 * s, z, '#8ff09a');
+      if (col === 'fruit') {
+        [[0.7, 3.1, 0.7], [-0.8, 2.6, 0.5], [0.5, 4.0, -0.7]].forEach((f, i) => meshP(g, GEOS.sph, x + f[0], f[1], z + f[2], 0.18, 0.18, 0.18, i % 2 ? '#ff7d8a' : '#ffb347'));
+      }
+    }
+    function bench(g, bx, bz, rot) {
+      const b = new THREE.Group(); b.position.set(bx, 0, bz); b.rotation.y = rot || 0; g.add(b);
+      addBox(b, 2.2, 0.14, 0.62, 0, 0.46, 0, '#fff7ec');
+      addBox(b, 0.14, 0.44, 0.14, -0.9, 0.22, 0, '#c9a675');
+      addBox(b, 0.14, 0.44, 0.14, 0.9, 0.22, 0, '#c9a675');
+      addBox(b, 2.2, 0.46, 0.12, 0, 0.72, -0.3, '#ffd6e6');
+      solidRect(bx, bz, 2.2, 0.7, 0.6);
+    }
+    function bed(g, x, z, w, d, col) {
+      addBox(g, w, 0.26, d, x, 0.13, z, '#e8cfa8', { cast: false });
+      addBox(g, w - 0.3, 0.14, d - 0.3, x, 0.34, z, col || '#a8e6a0', { cast: false });
+      const nx = Math.max(2, Math.round(w / 1.5)), nz = Math.max(2, Math.round(d / 1.5));
+      for (let i = 0; i < nx * nz; i++) {
+        const fx = x - w / 2 + (w / nx) * (0.5 + (i % nx)), fz = z - d / 2 + (d / nz) * (0.5 + Math.floor(i / nx));
+        meshP(g, GEOS.sph, fx, 0.5, fz, 0.13, 0.13, 0.13, ['#ff9ec4', '#ffd75e', '#c3a6ff', '#8fd4ff', '#ffb3d1'][i % 5]);
+      }
+    }
+
+    /* ---------- 🏠 우리 집 마을: 북쪽 뒷뜰 과수원 · 남쪽 넓은 잔디 ---------- */
+    const H = ZG.home;
+    // 북쪽 뒷뜰 길 (집 뒤 → 과수원)
+    addBox(H, 56, 0.05, 2.6, 0, 0.03, -38.4, '#efe0c8', { cast: false });
+    addBox(H, 56, 0.04, 0.16, 0, 0.06, -39.6, '#ffffff', { cast: false });
+    addBox(H, 56, 0.04, 0.16, 0, 0.06, -37.2, '#ffffff', { cast: false });
+    // 과수원 (사과·귤 나무 — 집이 보이도록 한 줄로 성기게)
+    for (let i = 0; i < 6; i++) tree(H, -25 + i * 10, -48.4, 0.85, 'fruit');
+    tree(H, -29.5, -41.0, 0.8, 'fruit'); tree(H, 29.5, -41.0, 0.8, 'fruit');
+    // 그네 (뒷뜰 서쪽)
+    (function swing() {
+      const sx = -22.5, sz = -36.6;
+      [-1, 1].forEach((s) => addBox(H, 0.24, 3.0, 0.24, sx + s * 2.2, 1.5, sz, '#c9a675'));
+      addBox(H, 4.9, 0.22, 0.22, sx, 3.0, sz, '#c9a675');
+      [-0.9, 0.9].forEach((o) => {
+        addBox(H, 0.06, 2.0, 0.06, sx + o - 0.28, 1.9, sz, '#ffffff', { cast: false });
+        addBox(H, 0.06, 2.0, 0.06, sx + o + 0.28, 1.9, sz, '#ffffff', { cast: false });
+        addBox(H, 0.7, 0.12, 0.36, sx + o, 0.9, sz, '#ff9ec4');
+      });
+      solidRect(sx - 2.2, sz, 0.3, 0.3, 3.0); solidRect(sx + 2.2, sz, 0.3, 0.3, 3.0);
+      makeSign(['🛝 그네', '뒷뜰에서 흔들흔들'], sx, 3.6, sz + 1.4, 2.0, 1.0, '#ffffff');
+    })();
+    // 텃밭 (뒷뜰 동쪽)
+    [[15.0, -42.0], [19.4, -42.0], [15.0, -46.6], [19.4, -46.6]].forEach((p, i) => {
+      addBox(H, 3.6, 0.34, 3.6, p[0], 0.17, p[1], '#b98d63');
+      addBox(H, 3.3, 0.2, 3.3, p[0], 0.46, p[1], '#7a5a3e', { cast: false });
+      for (let k = 0; k < 4; k++) {
+        const fx = p[0] - 1.1 + (k % 2) * 2.2, fz = p[1] - 1.1 + Math.floor(k / 2) * 2.2;
+        meshP(H, GEOS.sph, fx, 0.62, fz, 0.3, 0.22, 0.3, i % 2 ? '#8fe08c' : '#7fd75e');
+        meshP(H, GEOS.sph, fx, 0.86, fz, 0.16, 0.14, 0.16, i % 2 ? '#ff9ec4' : '#ffd75e');
+      }
+    });
+    makeSign(['🥕 뒷뜰 텃밭', '우리 가족 채소밭'], 17.2, 2.0, -49.0, 2.4, 1.2, '#fffdf5');
+    tree(H, -30.0, -44.0, 1.15); tree(H, -30.0, -50.0, 1.0); tree(H, 27.5, -44.0, 1.1); tree(H, 27.5, -50.0, 0.95);
+    tree(H, -8.0, -50.6, 1.05); tree(H, 4.0, -51.0, 0.95); tree(H, 10.5, -44.0, 0.9);
+
+    // 남쪽 넓은 잔디 (수영장 아래) — 산책길 · 꽃밭 · 연못 · 피크닉
+    addBox(H, 60, 0.05, 2.8, 0, 0.03, 30.4, '#efe0c8', { cast: false });
+    addBox(H, 2.6, 0.05, 20, -2.0, 0.03, 41.0, '#efe0c8', { cast: false });
+    addBox(H, 26, 0.05, 2.6, 10.0, 0.03, 49.4, '#efe0c8', { cast: false });
+    // 연못 (남서쪽)
+    const pond = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.1, 34), mat('#bfe9ff'));
+    pond.position.set(-20.0, 0.07, 41.0); pond.receiveShadow = true; H.add(pond);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.24, 8, 38), mat('#e8dcc4'));
+    rim.rotation.x = Math.PI / 2; rim.position.set(-20.0, 0.14, 41.0); H.add(rim);
+    [[3.0, 2.0], [-3.2, 1.6], [0.6, -3.4]].forEach((q, i) => {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4 + (i % 2) * 0.2), mat('#d8dfe8'));
+      r.position.set(-20.0 + q[0], 0.28, 41.0 + q[1]); r.castShadow = true; H.add(r);
+    });
+    [0, 1, 2].forEach((i) => {
+      const m = new THREE.Group(); m.position.set(-20.6 + i * 0.9, 0.12, 40.4 + (i % 2) * 0.9); H.add(m);
+      zm(m, GEOS.sph, 0, 0.16, 0, 0.3, 0.22, 0.36, '#fffdf5', { cast: true });
+      zm(m, GEOS.sph, 0, 0.4, 0.22, 0.17, 0.17, 0.17, '#fffdf5');
+      zm(m, GEOS.cone, 0, 0.39, 0.39, 0.09, 0.14, 0.09, '#ffb347', { rx: Math.PI / 2 });
+    });
+    bench(H, -13.4, 41.0, Math.PI / 2); bench(H, -26.6, 41.0, -Math.PI / 2);
+    makeSign(['🦆 마당 연못', '산책하다 쉬어 가요'], -20.0, 2.0, 35.8, 2.4, 1.2, '#effff8');
+    // 꽃밭 (남동쪽)
+    bed(H, 8.0, 38.0, 6.0, 3.0, '#a8e6a0'); bed(H, 15.0, 38.0, 6.0, 3.0); bed(H, 22.0, 38.0, 6.0, 3.0);
+    bed(H, 8.0, 44.0, 6.0, 3.0); bed(H, 15.0, 44.0, 6.0, 3.0, '#b8f0c4'); bed(H, 22.0, 44.0, 6.0, 3.0);
+    // 피크닉 테이블 2개
+    [[-6.0, 46.0], [2.0, 46.0]].forEach((p) => {
+      addBox(H, 3.0, 0.16, 1.4, p[0], 0.8, p[1], '#fff7ec');
+      [[-1.2, -0.5], [1.2, -0.5], [-1.2, 0.5], [1.2, 0.5]].forEach((q) => addBox(H, 0.16, 0.8, 0.16, p[0] + q[0], 0.4, p[1] + q[1], '#c9a675'));
+      addBox(H, 3.0, 0.12, 0.6, p[0], 0.5, p[1] - 1.1, '#ffd6e6');
+      addBox(H, 3.0, 0.12, 0.6, p[0], 0.5, p[1] + 1.1, '#ffd6e6');
+      solidRect(p[0], p[1], 3.0, 1.4, 0.9);
+    });
+    tree(H, -30.4, 33.0, 1.1); tree(H, -30.4, 46.6, 1.0); tree(H, -28.0, 52.0, 0.95);
+    tree(H, 30.4, 33.0, 1.05); tree(H, 30.4, 46.6, 1.1); tree(H, 27.0, 52.0, 0.95);
+    tree(H, -12.0, 52.4, 0.9); tree(H, 4.0, 52.6, 1.0); tree(H, 20.0, 52.4, 0.9); tree(H, 30.0, 39.0, 0.85);
+    bench(H, -6.0, 33.0, Math.PI); bench(H, 14.0, 52.0, 0);
+    makeSign(['🌼 마당 산책길', '꽃밭 · 연못 · 피크닉'], 24.0, 2.2, 34.6, 2.6, 1.3, '#fffaf0');
+
+    /* ---------- 🏡 마을 광장 둘레 잔디 ---------- */
+    const HUB = ZG.hub;
+    [[-14.4, 1.8], [-14.6, -24.0], [14.2, 1.6], [14.4, -24.2], [-12.0, -26.2], [11.6, -26.4]].forEach((p, i) => tree(HUB, p[0], p[1], 0.85 + (i % 2) * 0.1));
+    bench(HUB, -13.0, -20.0, Math.PI / 2); bench(HUB, 13.0, -20.0, -Math.PI / 2);
+    bench(HUB, -6.0, 2.2, Math.PI); bench(HUB, 6.0, 2.2, Math.PI);
+    bed(HUB, -13.6, -12.0, 2.2, 3.0); bed(HUB, 13.6, -12.0, 2.2, 3.0);
+    /* 광장 너머로 보이는 산책 숲길 (걸어가진 못해도 눈이 트여요) */
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2 + 0.17;
+      const r = 19.5 + (i % 5) * 5.2;
+      const x = Math.cos(a) * r, z = -13 + Math.sin(a) * r * 0.94;
+      if (Math.abs(x) < 4 && z > -13) continue;                 // 광장 앞 남쪽 입구는 비워 둬요
+      tree(HUB, x, z, 0.8 + (i % 4) * 0.09, i % 3 === 0 ? GRN[1] : GRN[0]);
+      if (i % 3 === 0) {
+        addBox(HUB, 1.6, 0.3, 1.6, x + 1.6, 0.15, z + 0.4, '#e8cfa8', { cast: false });
+        addBox(HUB, 1.4, 0.16, 1.4, x + 1.6, 0.4, z + 0.4, '#a8e6a0', { cast: false });
+        ['#ff9ec4', '#ffd75e'].forEach((c, k) => meshP(HUB, GEOS.sph, x + 1.6 + (k - 0.5) * 0.4, 0.56, z + 0.4, 0.13, 0.13, 0.13, c));
+      }
+    }
+
+    /* ---------- 🌄 마을 울타리 밖 먼 풍경 (언덕 · 숲) ---------- */
+    const F = ZGCOMMON;
+    const hillM = new THREE.MeshLambertMaterial({ color: 0x9fdc9a });
+    const hillM2 = new THREE.MeshLambertMaterial({ color: 0x8ed2a4 });
+    /* 울타리(±78 · ±54) 안쪽으로는 절대 들어오지 않게 바깥에만 둡니다 */
+    [[118, 0, 22, 8], [-118, 0, 22, 8], [0, 108, 24, 9], [0, -108, 24, 9],
+     [92, 92, 14, 7], [-92, 92, 14, 7], [92, -92, 14, 7], [-92, -92, 14, 7]].forEach((h, i) => {
+      const m = new THREE.Mesh(GEOS.sph, i % 2 ? hillM : hillM2);
+      m.scale.set(h[2], h[3], h[2] * 0.8);
+      m.position.set(h[0], -1.5, h[1]);
+      m.receiveShadow = false;
+      F.add(m);
+    });
+    // 울타리 밖 숲 (멀리 보이는 나무선 — 담 바깥에만)
+    const line = [];
+    for (let x = -100; x <= 100; x += 25) { line.push([x, -64]); line.push([x, 64]); }
+    for (let z = -40; z <= 40; z += 20) { line.push([-86, z]); line.push([86, z]); }
+    line.forEach((p, i) => {
+      const t = new THREE.Group(); t.position.set(p[0], 0, p[1]); F.add(t);
+      const s = 1.25 + (i % 3) * 0.22;
+      addBox(t, 1.0 * s, 3.2 * s, 1.0 * s, 0, 1.6 * s, 0, '#b79b7e');
+      addBox(t, 4.2 * s, 2.2 * s, 4.2 * s, 0, 3.9 * s, 0, i % 2 ? '#7fd39a' : '#8fdfa8');
+      addBox(t, 3.0 * s, 1.6 * s, 3.0 * s, 0, 5.4 * s, 0, '#74cd8c');
+    });
   })();
 
   let camNowCache = null;
@@ -8579,7 +9152,7 @@ function boot() {
 
   /* ---------- 마을 광장(허브) 입구 건물 5채 ---------- */
   const WPGATES = (function () {
-    const cx = 0, cz = -13, R = 10.5;
+    const cx = 0, cz = -13, R = 12.4;
     const defs = [
       { id: 'home',   ang: -90,  col: '#ffbdd6', emo: '🏠', t1: '🏠 우리 집 마을', t2: '가족 4채 · 수영장 · 놀이터' },
       { id: 'school', ang: -18,  col: '#ffd0e6', emo: '🏫', t1: '🏫 꿈의 학교',    t2: '교실 · 매점 · 운동장' },
@@ -8635,11 +9208,11 @@ function boot() {
     const CX = 0, CZ = -13;
     const c0 = colliders.length;
     /* ---------- 바닥: 파스텔 돌 광장 ---------- */
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.16, 44), mat('#f7ecd9'));
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 13.6, 0.16, 48), mat('#f7ecd9'));
     disc.position.set(CX, 0.08, CZ); disc.receiveShadow = true; g.add(disc);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.2, 8, 48), mat('#e8d5b2'));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(13.6, 0.2, 8, 52), mat('#e8d5b2'));
     ring.rotation.x = Math.PI / 2; ring.position.set(CX, 0.2, CZ); g.add(ring);
-    const inner = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.06, 34), mat('#fff4e4'));
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.06, 36), mat('#fff4e4'));
     inner.position.set(CX, 0.17, CZ); inner.receiveShadow = true; g.add(inner);
     /* ---------- 가운데 분수 ---------- */
     const fp = new THREE.Group(); fp.position.set(CX, 0, CZ); g.add(fp);
@@ -8669,29 +9242,33 @@ function boot() {
       addBox(g, 1.7, 0.05, L * 0.62, mid.x, 0.19, mid.z, G.col, { rotY: Math.atan2(dx, dz), cast: false });
       addBox(g, 0.24, 0.06, L * 0.62, mid.x + 0.95 * Math.cos(Math.atan2(dx, dz)), 0.2, mid.z - 0.95 * Math.sin(Math.atan2(dx, dz)), '#ffffff', { rotY: Math.atan2(dx, dz), cast: false });
     });
-    /* ---------- 화단 · 가로등 ---------- */
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + 0.31;
-      const x = CX + Math.cos(a) * 12.9, z = CZ + Math.sin(a) * 12.9;
+    /* ---------- 화단 · 가로등 (입구 건물 사이로 벌려 놓았어요) ---------- */
+    const GATE_ANG = WPGATES.map((G) => Math.atan2(G.z - CZ, G.x - CX));
+    const nearGate = (a, lim) => GATE_ANG.some((g2) => Math.abs(Math.atan2(Math.sin(a - g2), Math.cos(a - g2))) < (lim || 0.42));
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + 0.31;
+      const x = CX + Math.cos(a) * 15.0, z = CZ + Math.sin(a) * 15.0;
       if (Math.abs(x) < 8 && z > CZ + 11) continue;
+      if (nearGate(a, 0.40)) continue;
       addBox(g, 1.7, 0.42, 1.7, x, 0.21, z, '#e8cfa8');
       addBox(g, 1.5, 0.16, 1.5, x, 0.46, z, '#a8e6a0', { cast: false });
       [['#ff9ec4', 0.3, 0.3], ['#ffd75e', -0.32, 0.25], ['#c3a6ff', 0.1, -0.34]].forEach((f) => {
         meshP(g, GEOS.sph, x + f[1], 0.62, z + f[2], 0.12, 0.12, 0.12, f[0]);
       });
     }
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.52;
-      const x = CX + Math.cos(a) * 8.0, z = CZ + Math.sin(a) * 8.0;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.52;
+      const x = CX + Math.cos(a) * 9.8, z = CZ + Math.sin(a) * 9.8;
       if (Math.abs(x) < 2.4) continue;
+      if (nearGate(a, 0.30)) continue;
       addBox(g, 0.16, 2.2, 0.16, x, 1.1, z, '#c9a675');
       const bulb = meshP(g, GEOS.sph, x, 2.36, z, 0.22, 0.24, 0.22, '#fff0b8', { matOpts: { emissive: 0xffd86a, emissiveIntensity: 0.9 } });
       WPHUB.glows.push(bulb);
     }
     /* 작은 의자 (가운데를 바라봐요) */
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + 0.94;
-      const x = CX + Math.cos(a) * 5.6, z = CZ + Math.sin(a) * 5.6;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.94;
+      const x = CX + Math.cos(a) * 6.8, z = CZ + Math.sin(a) * 6.8;
       const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = -a + Math.PI / 2; g.add(b);
       addBox(b, 1.7, 0.14, 0.62, 0, 0.46, 0, '#fff7ec');
       addBox(b, 0.14, 0.42, 0.14, -0.72, 0.23, -0.2, '#c9a675');
@@ -8767,7 +9344,7 @@ function boot() {
      11-E) 🏖️ 파스텔 워터파크 (WATER PARK) — 남동쪽 새 구역
      ============================================================ */
   const WP = {
-    x0: 33.2, x1: 62.8, z0: 5.2, z1: 35.2,
+    x0: 33.2, x1: 74.0, z0: 5.2, z1: 50.0,        // 🏞️ 2026-12-09e — 모래 해변을 사방으로 크게 넓혔어요
     pool: { x0: 35.0, x1: 44.8, z0: 20.4, z1: 30.0, floor: 0.10, water: 0.52 },
     river: { cx: 53.6, cz: 21.4, ri: 3.4, ro: 7.0, floor: 0.09, water: 0.48 },
     exit: { x: 42.6, z: 10.4 }
@@ -8914,13 +9491,19 @@ function boot() {
     };
     /* 울타리 (입구 자리는 비워 둬요) */
     for (let x = WP.x0 + 0.4; x <= WP.x1 - 0.4; x += 2.4) {
-      if (x > 37.6 && x < 43.4) continue;
-      fencePost(x, WP.z0 + 0.35); fencePost(x, WP.z1 - 0.35);
+      if (!(x > 37.6 && x < 43.4)) fencePost(x, WP.z0 + 0.35);
+      fencePost(x, WP.z1 - 0.35);
     }
     for (let z = WP.z0 + 2.6; z <= WP.z1 - 2.6; z += 2.4) {
       fencePost(WP.x0 + 0.35, z); fencePost(WP.x1 - 0.35, z);
     }
     addBox(g, 5.8, 0.06, 0.3, 40.5, 0.5, WP.z0 + 0.35, '#ffffff', { cast: false });
+    /* 울타리 충돌 — 입구(아치) 자리는 비워 두고 모래밭을 둘러쌉니다 */
+    solidRect((WP.x0 + 37.6) / 2, WP.z0 + 0.35, 37.6 - WP.x0, 0.4, 1.1);
+    solidRect((43.4 + WP.x1) / 2, WP.z0 + 0.35, WP.x1 - 43.4, 0.4, 1.1);
+    solidRect((WP.x0 + WP.x1) / 2, WP.z1 - 0.35, WP.x1 - WP.x0, 0.4, 1.1);
+    solidRect(WP.x0 + 0.35, (WP.z0 + WP.z1) / 2, 0.4, WP.z1 - WP.z0, 1.1);
+    solidRect(WP.x1 - 0.35, (WP.z0 + WP.z1) / 2, 0.4, WP.z1 - WP.z0, 1.1);
     /* ---------- 입구 아치 ---------- */
     const ax = 40.5, az = 6.1;
     addBox(g, 0.6, 4.2, 0.6, ax - 2.6, 2.1, az, '#ffffff');
@@ -9118,6 +9701,50 @@ function boot() {
     WPAD.push({ from: 'water', to: 'hub', x: WP.exit.x, z: WP.exit.z, r: 1.25, id: 'water-exit' });
     /* 튜브 발판 안내 */
     wzSign(g, ['🛟 튜브 타기', '튜브 앞에서 버튼을 눌러요'], 49.6, 2.5, 31.2, 2.2, 1.1, '#f2fbff');
+
+    /* ---------- 🏖️ 넓어진 남쪽 모래 해변 (넓은 파도 · 산책로 · 모래성 · 배구) ---------- */
+    // 해변 산책 데크 (남쪽 일자로)
+    addBox(g, WP.x1 - WP.x0 - 6, 0.08, 2.6, (WP.x0 + WP.x1) / 2, 0.05, WP.z1 - 4.2, '#e8d3b0', { cast: false });
+    addBox(g, WP.x1 - WP.x0 - 6, 0.05, 0.16, (WP.x0 + WP.x1) / 2, 0.1, WP.z1 - 5.5, '#ffffff', { cast: false });
+    for (let x = WP.x0 + 4; x < WP.x1 - 3; x += 6) addBox(g, 0.18, 0.18, 2.6, x, 0.12, WP.z1 - 4.2, '#d6bd97', { cast: false });
+    // 파도(물빛 띠) — 장식용
+    addBox(g, WP.x1 - WP.x0 - 8, 0.03, 3.4, (WP.x0 + WP.x1) / 2, 0.06, WP.z1 - 1.4, '#bfe9ff', { cast: false, matOpts: { transparent: true, opacity: 0.75 } });
+    addBox(g, WP.x1 - WP.x0 - 8, 0.02, 1.1, (WP.x0 + WP.x1) / 2, 0.075, WP.z1 - 0.6, '#e8f8ff', { cast: false, matOpts: { transparent: true, opacity: 0.7 } });
+    // 파라솔 · 선베드 남쪽·동쪽 추가
+    parasol(40.6, 39.0, '#ff9ec4'); parasol(47.6, 39.0, '#8fe3ff');
+    parasol(54.6, 39.0, '#ffd75e'); parasol(61.6, 39.0, '#c3a6ff'); parasol(68.6, 39.0, '#ffb3d1');
+    parasol(66.0, 12.0, '#8fe3ff'); parasol(66.0, 17.0, '#ffd75e'); parasol(66.0, 26.0, '#ff9ec4');
+    parasol(66.0, 31.0, '#c3a6ff'); parasol(44.0, 45.0, '#ffb3d1');
+    // 야자수 — 남쪽 해변 둘레
+    [[36.0, 41.0, 1], [43.0, 44.5, 1.1], [50.0, 44.0, 1], [57.0, 45.0, 1.05], [64.0, 43.5, 1], [70.0, 40.0, 1.05], [71.4, 21.0, 1], [71.4, 8.6, 1.05]].forEach((p) => palm(p[0], p[1], p[2]));
+    // 모래성
+    const castle = (cx2, cz2) => {
+      addBox(g, 3.2, 0.5, 3.2, cx2, 0.25, cz2, '#f3d8a8');
+      addBox(g, 2.4, 0.9, 2.4, cx2, 0.65, cz2, '#f7e3bd');
+      [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]].forEach((q) => {
+        addBox(g, 0.8, 1.5, 0.8, cx2 + q[0], 0.75, cz2 + q[1], '#f7e3bd');
+        meshP(g, GEOS.cone, cx2 + q[0], 1.75, cz2 + q[1], 0.5, 0.6, 0.5, '#ffd75e');
+      });
+      addBox(g, 0.1, 1.2, 0.1, cx2, 1.9, cz2, '#c9a675');
+      addBox(g, 0.7, 0.44, 0.05, cx2 + 0.36, 2.3, cz2, '#ff9ec4', { cast: false });
+      solidRect(cx2, cz2, 3.2, 3.2, 1.0);
+    };
+    castle(37.0, 35.6); castle(59.0, 36.0);
+    // 모래 삽 · 양동이 소품
+    [[44.0, 35.0], [52.0, 34.5], [66.0, 35.2]].forEach((p, i) => {
+      meshP(g, GEOS.cyl, p[0], 0.24, p[1], 0.34, 0.36, 0.34, i % 2 ? '#ff9ec4' : '#8fe3ff');
+      addBox(g, 0.08, 0.6, 0.08, p[0] + 0.35, 0.3, p[1] + 0.2, '#ffd75e', { cast: false, rotZ: 0.4 });
+    });
+    // 비치 발리볼 코트 (동쪽 모래)
+    const vx = 66.5, vz = 34.5;
+    [[-4, -4], [4, -4], [-4, 4], [4, 4]].forEach((q) => addBox(g, 0.14, 2.6, 0.14, vx + q[0], 1.3, vz + q[1], '#ffffff'));
+    addBox(g, 8.2, 0.05, 0.05, vx, 2.55, vz, '#ffffff', { cast: false });
+    addBox(g, 7.6, 0.9, 0.03, vx, 2.06, vz, '#e8f8ff', { cast: false, matOpts: { transparent: true, opacity: 0.55 } });
+    addBox(g, 8.4, 0.03, 8.4, vx, 0.04, vz, '#f7e6c8', { cast: false });
+    addBox(g, 8.4, 0.02, 0.2, vx, 0.07, vz, '#ffffff', { cast: false });
+    wzSign(g, ['🏐 모래 배구'], vx, 2.0, vz - 4.6, 2.0, 0.9, '#fffdf5');
+    // 해변 산책 안내판
+    wzSign(g, ['🏖️ 해변 산책로', '넓어진 모래밭을 걸어 봐요'], 45.0, 2.2, 46.2, 2.6, 1.2, '#ffffff');
     for (let i = c0; i < colliders.length; i++) colliders[i].zone = 'water';
     camBlkInvalidate();
   })();
@@ -9531,7 +10158,7 @@ function boot() {
       }
       P.y = Math.max(0, P.y);
       // 마을 밖으로 떨어지면 시작 자리로 (안전장치)
-      if (P.y < -6 || Math.abs(P.x) > 68 || Math.abs(P.z) > 52) { resetPlayer(me); toast('🏡 마을로 다시 돌아왔어요'); }
+      if (P.y < -6 || Math.abs(P.x) > WORLD.halfX + 6 || Math.abs(P.z) > WORLD.halfZ + 6) { resetPlayer(me); toast('🏡 마을로 다시 돌아왔어요'); }
       // 캐릭터 방향
       if (mag > 0.06) {
         const want = Math.atan2(ix * rx + iy * fx, ix * rz + iy * fz);
@@ -10043,6 +10670,10 @@ function boot() {
     },
     zoneGo(id) { zoneEnter(id, {}); return curZoneId(); },
     zoneBack() { zoneEnter('hub', {}); return curZoneId(); },
+    /* 🎵 가요 주크박스 테스트 창구 */
+    juke() { return JUKE.dbg(); },
+    jukeOpen(on) { if (on === false) JUKE.close(); else JUKE.open(); return JUKE.dbg(); },
+    jukeSelect(i) { JUKE.select(i, true); return JUKE.dbg(); },
     zonePads() { return WPAD.filter((p) => p.from === curZoneId()).map((p) => ({ id: p.id, to: p.to, x: p.x, z: p.z, d: +Math.hypot(P.x - p.x, P.z - p.z).toFixed(2) })); },
     wp() {
       const w = wpWaterAt(P.x, P.z);
