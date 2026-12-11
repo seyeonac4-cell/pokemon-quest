@@ -16,7 +16,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v23';
+const CACHE_NAME = 'pickle-offline-games-v24';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -136,6 +136,14 @@ const GAME_FILES = [
   './assets/chunk-reading/chunk-icon-192.png',
   './assets/chunk-reading/chunk-icon-512.png',
   './assets/chunk-reading/chunk-icon-512-maskable.png',
+  './daily-korean.html',
+  './daily-korean-data.js',
+  './daily-korean-art.js',
+  './manifest-daily-korean.json',
+  './assets/daily-korean/dk-icon-180.png',
+  './assets/daily-korean/dk-icon-192.png',
+  './assets/daily-korean/dk-icon-512.png',
+  './assets/daily-korean/dk-icon-512-maskable.png',
   './korean-to-english.html',
   './kte-data.js',
   './manifest-kte.json',
