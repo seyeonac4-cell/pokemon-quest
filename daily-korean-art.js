@@ -361,10 +361,10 @@
 
   /* ---------- 카드 ---------- */
   var BG = {
-    1: ['#F3F8FF', '#DDEBFA'],
-    2: ['#FFF8EC', '#FFEBC8'],
-    3: ['#F3FBF4', '#DAF0DE'],
-    4: ['#FBF3FF', '#EDDDFB']
+    1: ['#FBF4E4', '#F2E6CE'],
+    2: ['#FCF7EC', '#F1E6C9'],
+    3: ['#F6F2E2', '#E7E7D2'],
+    4: ['#FBF1E7', '#F0DFD2']
   };
 
   window.DK_ART_KEYS = Object.keys(A);
@@ -388,10 +388,7 @@
     return '<svg class="art" viewBox="0 0 200 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
       '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="' + bg[0] + '"/><stop offset="1" stop-color="' + bg[1] + '"/></linearGradient></defs>' +
-      '<rect width="200" height="150" rx="22" fill="url(#' + uid + ')"/>' +
-      '<circle cx="26" cy="26" r="3" fill="#FFFFFF" fill-opacity=".75"/>' +
-      '<circle cx="176" cy="118" r="4" fill="#FFFFFF" fill-opacity=".55"/>' +
-      '<circle cx="160" cy="26" r="2.4" fill="#FFFFFF" fill-opacity=".6"/>' +
+      '<rect width="200" height="150" rx="3" fill="url(#' + uid + ')"/>' +
       body + '</svg>';
   };
 
