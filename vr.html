@@ -181,6 +181,165 @@ body.vr #reticleL,body.vr #reticleR{display:block}
   #arBar{top:calc(96px + env(safe-area-inset-top,0px))}
   #arBar button{height:32px;font-size:12.5px;padding:0 11px}
 }
+
+/* ============================================================
+   🎯 포켓몬 AR 포획 모드
+   ============================================================ */
+.tabs{max-width:calc(100vw - 10px);overflow-x:auto;gap:5px;padding:5px;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{font-size:13px;padding:7px 12px}
+.tab.tab-catch{background:linear-gradient(180deg,#ff7a6b,#e0322a);color:#fff;
+  box-shadow:0 3px 12px rgba(190,35,35,.42);animation:catchPulse 2.6s ease-in-out infinite}
+.tab.tab-catch.on{background:linear-gradient(180deg,#ff9a6d,#e0322a);color:#fff;animation:none;
+  box-shadow:0 4px 16px rgba(190,35,35,.5),inset 0 0 0 2px rgba(255,255,255,.9)}
+@keyframes catchPulse{0%,100%{box-shadow:0 3px 12px rgba(190,35,35,.42)}50%{box-shadow:0 5px 22px rgba(230,50,50,.9),0 0 0 3px rgba(255,255,255,.4)}}
+@media (max-width:412px){.tab{font-size:11.5px;padding:6px 8px}.tabs{gap:4px;padding:4px}}
+
+body.catch{background:#0b1a2a}
+body.catch #gl,body.catch #hud,body.catch #cam,body.catch #load{display:none!important}
+
+#catchWrap{position:fixed;inset:0;z-index:12;display:none;overflow:hidden;touch-action:none;
+  font-family:var(--font);color:var(--ink);background:#8fd8ff}
+body.catch #catchWrap{display:block}
+#catchCam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+body.catch-live #catchCam{display:block}
+#catchGl{position:absolute;inset:0;width:100%;height:100%;z-index:2;touch-action:none}
+
+.cHud{position:absolute;inset:0;z-index:3;pointer-events:none}
+
+/* ------- 위쪽 바 ------- */
+.cTop{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));
+  display:flex;align-items:center;gap:6px}
+.cBtn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  height:38px;min-width:38px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.95);
+  border:2px solid #fff;box-shadow:0 6px 16px rgba(15,35,70,.24);font-size:15px;font-weight:900;color:#2f3d5e}
+.cBtn:active{transform:scale(.94)}
+#cDex b{font-size:11px;color:#e0322a;font-weight:900;margin-left:1px}
+.cTitle{flex:0 0 auto;min-width:0;max-width:min(52vw,330px);display:flex;align-items:center;justify-content:center;gap:6px;
+  height:38px;padding:0 12px;border-radius:999px;background:linear-gradient(180deg,#ff6f5f,#d92b23);
+  color:#fff;font-size:13.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;box-shadow:0 6px 16px rgba(180,30,30,.38);border:2px solid rgba(255,255,255,.85)}
+.cTitle .pokeDot{flex:0 0 auto;width:15px;height:15px;border-radius:50%;position:relative;
+  background:linear-gradient(180deg,#fff 0 48%,#20202a 48% 58%,#fff 58% 100%);
+  border:2px solid #20202a;box-shadow:inset 0 0 0 1px #fff}
+.cTitle .pokeDot:after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+  border-radius:50%;background:#fff;border:1.5px solid #20202a}
+
+.cGrow{flex:1 1 auto;min-width:4px}
+.cSub{position:absolute;left:8px;right:8px;top:calc(54px + env(safe-area-inset-top,0px));
+  display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.cChip{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 13px;
+  border-radius:999px;background:rgba(255,255,255,.93);border:2px solid #fff;
+  box-shadow:0 4px 12px rgba(15,35,70,.2);font-size:12.5px;font-weight:900;color:#37456a;white-space:nowrap}
+.cChip:active{transform:scale(.95)}
+
+/* ------- 안내 · 토스트 · 결과 ------- */
+#cHint{position:absolute;left:50%;transform:translate(-50%,6px);bottom:calc(208px + env(safe-area-inset-bottom,0px));
+  width:max-content;max-width:88vw;padding:8px 15px;border-radius:16px;background:rgba(24,36,62,.74);
+  color:#fff;font-size:12.5px;font-weight:800;text-align:center;line-height:1.42;word-break:keep-all;
+  box-shadow:0 8px 20px rgba(6,18,40,.28);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
+#cHint.show{opacity:1;transform:translate(-50%,0)}
+#cToast{position:absolute;left:50%;transform:translate(-50%,6px);bottom:calc(264px + env(safe-area-inset-bottom,0px));
+  width:max-content;max-width:86vw;padding:8px 15px;border-radius:14px;background:rgba(28,40,66,.92);
+  color:#fff;font-size:13px;font-weight:800;text-align:center;box-shadow:0 8px 22px rgba(10,20,40,.32);
+  opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#cToast.show{opacity:1;transform:translate(-50%,0)}
+
+#cResult{position:absolute;left:50%;transform:translate(-50%,-8px) scale(.92);top:calc(100px + env(safe-area-inset-top,0px));
+  display:flex;align-items:center;gap:10px;padding:9px 16px 9px 10px;border-radius:20px;
+  background:rgba(255,255,255,.98);border:3px solid #fff;box-shadow:0 16px 36px rgba(15,35,70,.32);
+  opacity:0;pointer-events:none;transition:opacity .26s,transform .26s;max-width:92vw}
+#cResult.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#cResult img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+#cResult .rt{max-width:250px;font-size:13.5px;font-weight:900;color:#22304d;line-height:1.4;word-break:keep-all}
+#cResult .rt small{display:block;font-size:11.5px;font-weight:800;color:#7b89a8}
+#cResult .rt em{font-style:normal;color:#e0322a}
+
+/* ------- 아래: 볼 선택 + 던지기 볼 ------- */
+.cBottom{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+.cBalls{display:flex;gap:7px;pointer-events:auto}
+.cBallSel{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 9px 5px;border-radius:14px;
+  background:rgba(255,255,255,.9);border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 4px 10px rgba(15,35,70,.18);font-size:10px;font-weight:900;color:#4a5a7c;white-space:nowrap;
+  transition:transform .12s,background .2s}
+.cBallSel.on{background:linear-gradient(180deg,#fff7cd,#ffe27a);border-color:#fff;color:#6b4c00;
+  transform:translateY(-2px);box-shadow:0 6px 16px rgba(150,110,0,.3)}
+.mini{width:25px;height:25px;border-radius:50%;position:relative;display:block;
+  background:radial-gradient(circle at 34% 26%,#fff,#eef0f6);border:2px solid #23232b;overflow:hidden}
+.mini:before{content:'';position:absolute;left:0;right:0;top:0;height:50%;
+  background:linear-gradient(180deg,#ff8b80,#d3241d)}
+.mini:after{content:'';position:absolute;left:-8%;right:-8%;top:calc(50% - 2px);height:5px;background:#23232b}
+.mini span{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
+  border-radius:50%;background:#fff;border:2px solid #23232b;z-index:2;box-sizing:border-box}
+.mini[data-kind="super"]:before{background:linear-gradient(180deg,#9dd2ff,#1f6ff2)}
+.mini[data-kind="super"] span{border-color:#e0322a;border-width:3px}
+.mini[data-kind="hyper"]:before{background:linear-gradient(180deg,#63637c,#171722)}
+.mini[data-kind="hyper"]:after{background:#f5c518}
+.mini[data-kind="hyper"] span{border-color:#f5c518;border-width:3px}
+
+#cThrowBall{position:relative;width:92px;height:92px;border-radius:50%;pointer-events:auto;touch-action:none;
+  cursor:grab;transition:transform .14s,opacity .2s;transform-origin:50% 62%;
+  background:radial-gradient(circle at 34% 26%,#fff 0%,#f0f1f6 42%,#ced1db 100%);
+  box-shadow:0 14px 28px rgba(8,20,45,.38),inset -10px -12px 22px rgba(0,0,0,.18),inset 6px 8px 16px rgba(255,255,255,.5)}
+#cThrowBall:after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.5),rgba(255,255,255,0) 46%)}
+#cThrowBall .tbTop{position:absolute;left:0;right:0;top:0;height:50%;border-radius:92px 92px 0 0;
+  background:linear-gradient(180deg,#ff8b80,#e3352f 55%,#b3140f);box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
+#cThrowBall .tbBand{position:absolute;left:-3%;right:-3%;top:calc(50% - 4px);height:9px;background:#20202a;
+  box-shadow:0 1px 0 rgba(255,255,255,.16)}
+#cThrowBall .tbHub{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+  background:#fbfbfd;border:5px solid #20202a;box-shadow:inset 0 2px 5px rgba(0,0,0,.25);z-index:2;box-sizing:border-box}
+#cThrowBall[data-kind="super"] .tbTop{background:linear-gradient(180deg,#9dd2ff,#2b7ef0 55%,#0d52c0)}
+#cThrowBall[data-kind="super"] .tbHub{border-color:#e0322a}
+#cThrowBall[data-kind="hyper"] .tbTop{background:linear-gradient(180deg,#63637c,#2b2b3b 55%,#0d0d15)}
+#cThrowBall[data-kind="hyper"] .tbBand{background:linear-gradient(180deg,#ffe06a,#d9a900)}
+#cThrowBall[data-kind="hyper"] .tbHub{border-color:#f5c518}
+#cThrowBall.drag{transform:scale(1.08) translateY(-6px)}
+#cThrowBall.gone{opacity:0;transform:scale(.5);pointer-events:none}
+.cThrowLbl{font-size:11px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4);
+  letter-spacing:-.01em;animation:throwBob 1.6s ease-in-out infinite}
+@keyframes throwBob{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(-3px);opacity:1}}
+
+/* ------- 도감 ------- */
+#cDexModal{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
+  padding:14px;background:rgba(10,18,34,.55);backdrop-filter:blur(6px);pointer-events:auto}
+#cDexModal.show{display:flex}
+.dexCard{width:min(94vw,540px);max-height:86vh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#fffdf6,#fff);border-radius:24px;border:3px solid #fff;
+  box-shadow:0 26px 60px rgba(6,16,38,.45);overflow:hidden}
+.dexHead{display:flex;align-items:center;gap:8px;padding:12px 14px;
+  background:linear-gradient(180deg,#ff6b5e,#d92b23);color:#fff;font-size:16px;font-weight:900}
+.dexHead button{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.24);
+  color:#fff;font-size:14px;font-weight:900}
+.dexTrainer{display:flex;gap:6px;padding:10px 12px 2px}
+.dexTrainer button{flex:1;height:36px;border-radius:12px;background:#f1f4fa;color:#5a6787;
+  font-size:13px;font-weight:900;border:2px solid transparent}
+.dexTrainer button.on{background:linear-gradient(180deg,#fff2c8,#ffd75e);color:#6b4800;border-color:#fff;
+  box-shadow:0 3px 8px rgba(150,110,0,.22)}
+.dexStats{padding:6px 14px 2px;font-size:12.5px;font-weight:800;color:#46567a;display:flex;gap:12px;flex-wrap:wrap}
+.dexStats b{color:#d92b23;font-size:15px}
+.dexGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px;
+  padding:10px 12px 14px;overflow:auto;-webkit-overflow-scrolling:touch}
+.dexCell{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:6px 2px 7px;border-radius:14px;background:#f6f8fc;border:2px solid #eef1f7}
+.dexCell img{width:54px;height:54px;object-fit:contain}
+.dexCell span{font-size:10px;font-weight:900;color:#46567a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dexCell b{position:absolute;right:4px;top:3px;font-size:10px;font-weight:900;color:#fff;background:#e0322a;
+  border-radius:999px;padding:0 5px;line-height:15px}
+.dexCell.no img{filter:brightness(0);opacity:.16}
+.dexCell.no span{color:#b7c0d0}
+.dexCell.leg{border-color:#ffe08a;background:linear-gradient(180deg,#fffbe9,#fff5cf)}
+.dexEmpty{grid-column:1/-1;padding:18px 6px 22px;text-align:center;font-size:12.5px;font-weight:800;color:#8b98b4}
+@media (max-height:600px){
+  #cHint{bottom:calc(196px + env(safe-area-inset-bottom,0px));font-size:11.5px;padding:6px 12px}
+  #cToast{bottom:calc(246px + env(safe-area-inset-bottom,0px))}
+  #cThrowBall{width:76px;height:76px}
+  #cThrowBall .tbTop{border-radius:76px 76px 0 0}
+  #cThrowBall .tbHub{width:28px;height:28px;margin:-14px 0 0 -14px;border-width:4px}
+  .cThrowLbl{display:none}
+}
+
 </style>
 </head>
 <body class="pet">
@@ -200,6 +359,7 @@ body.vr #reticleL,body.vr #reticleR{display:block}
   <div class="tabs">
     <button class="tab on" data-scene="pet">🐾 애완동물</button>
     <button class="tab" data-scene="ocean">🐠 바닷속</button>
+    <button class="tab tab-catch" data-scene="catch">🎯 포켓몬 AR 포획</button>
   </div>
 
   <div id="hint">👆 빈 곳을 드래그하면 360° 둘러보기 · 동물을 콕 누르면 인사해요 · 문지르면 쓰다듬기 💕</div>
@@ -233,6 +393,54 @@ body.vr #reticleL,body.vr #reticleR{display:block}
 
   <div id="vrExit"><button id="vrExitBtn">⨯ VR 종료</button></div>
   <div id="toast"></div>
+</div>
+
+<!-- ================= 🎯 포켓몬 AR 포획 모드 ================= -->
+<div id="catchWrap" aria-hidden="true">
+  <video id="catchCam" autoplay playsinline muted webkit-playsinline></video>
+  <canvas id="catchGl"></canvas>
+  <div class="cHud">
+    <div class="cTop">
+      <button class="cBtn" id="cExit" aria-label="VR 체험관으로 돌아가기">◀</button>
+      <div class="cTitle"><span class="pokeDot"></span>포켓몬 AR 포획</div>
+      <div class="cGrow"></div>
+      <button class="cBtn" id="cSnd" aria-label="소리 켜기 / 끄기">🔊</button>
+      <button class="cBtn" id="cDex" aria-label="잡은 도감 보기">📖<b id="cDexN">0</b></button>
+    </div>
+    <div class="cSub">
+      <button class="cChip" id="cFind">🔄 다른 포켓몬 찾기</button>
+      <button class="cChip" id="cCamBtn">📷 카메라 켜기</button>
+      <button class="cChip" id="cGyro">🧭 기울임</button>
+    </div>
+    <div id="cHint"></div>
+    <div id="cToast"></div>
+    <div id="cResult"></div>
+
+    <div class="cBottom">
+      <div class="cBalls">
+        <button class="cBallSel on" data-ball="poke" aria-label="몬스터볼"><i class="mini" data-kind="poke"><span></span></i><span>몬스터볼</span></button>
+        <button class="cBallSel" data-ball="super" aria-label="수퍼볼"><i class="mini" data-kind="super"><span></span></i><span>수퍼볼</span></button>
+        <button class="cBallSel" data-ball="hyper" aria-label="하이퍼볼"><i class="mini" data-kind="hyper"><span></span></i><span>하이퍼볼</span></button>
+      </div>
+      <div id="cThrowBall" data-kind="poke" role="button" aria-label="몬스터볼을 위로 휙 던지기">
+        <span class="tbTop"></span><span class="tbBand"></span><span class="tbHub"></span>
+      </div>
+      <div class="cThrowLbl">위로 휙! 던져요</div>
+    </div>
+
+    <div id="cDexModal">
+      <div class="dexCard" role="dialog" aria-label="잡은 도감">
+        <div class="dexHead"><span>📖 잡은 도감</span><button id="cDexClose" aria-label="도감 닫기">✕</button></div>
+        <div class="dexTrainer">
+          <button data-trainer="yunjin" class="on">윤진</button>
+          <button data-trainer="hyungwon">형원</button>
+          <button data-trainer="shared">공용</button>
+        </div>
+        <div class="dexStats" id="dexStats"></div>
+        <div class="dexGrid" id="dexGrid"></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="load">
@@ -839,6 +1047,9 @@ function boot() {
     yaw: 0, pitch: -0.05, fov: 70, fovT: 70,
     scenes: {}, active: null, gaze: null, dragging: false
   };
+
+  /* 🎯 포켓몬 AR 포획 상태 — 아래 7번 섹션에서 채워진다 */
+  const CATCH = { on: false };
 
   /* ---------- 포즈(둘러보기) ---------- */
   const P = { pointers: new Map(), lastX: 0, lastY: 0, pinch: 0, moved: 0, downT: 0, multi: false };
@@ -3423,6 +3634,7 @@ function boot() {
 
   function switchScene(k, silent) {
     if (!S.scenes[k]) return;
+    if (CATCH.on && CATCH.exit) CATCH.exit();
     S.active.reset && S.active.reset();
     S.key = k; S.active = S.scenes[k];
     camera.position.copy(sceneCamera[k]);
@@ -3459,7 +3671,12 @@ function boot() {
   }
 
   document.querySelectorAll('.tab').forEach(b => {
-    b.addEventListener('click', () => { sfx.tapUI(); switchScene(b.dataset.scene); });
+    b.addEventListener('click', () => {
+      sfx.tapUI();
+      if (b.dataset.scene === 'catch') { CATCH.enter && CATCH.enter(); return; }
+      if (CATCH.on && CATCH.exit) CATCH.exit();
+      switchScene(b.dataset.scene);
+    });
   });
 
   /* ---------- 토스트 · 카드 ---------- */
@@ -3702,10 +3919,1182 @@ function boot() {
     }
   }
 
+
+  /* ============================================================
+     7. 🎯 포켓몬 AR 포획 — Pokémon GO 스타일
+        · 후면 카메라 AR + 자이로 / 폴백 가상 공원 + 드래그
+        · 스와이프 몬스터볼(몬스터볼·수퍼볼·하이퍼볼) 던지기
+        · 인기 포켓몬 20종(희귀·전설) · localStorage 도감(윤진/형원/공용)
+     ============================================================ */
+  const POKE_LIST = [
+    { n: 25, name: '피카츄', rar: 1, type: '전기', emoji: '⚡' },
+    { n: 1, name: '이상해씨', rar: 1, type: '풀', emoji: '🌱' },
+    { n: 4, name: '파이리', rar: 1, type: '불꽃', emoji: '🔥' },
+    { n: 7, name: '꼬부기', rar: 1, type: '물', emoji: '💧' },
+    { n: 39, name: '푸린', rar: 1, type: '노말', emoji: '🎀' },
+    { n: 94, name: '팬텀', rar: 1, type: '고스트', emoji: '👻' },
+    { n: 133, name: '이브이', rar: 1, type: '노말', emoji: '🐾' },
+    { n: 143, name: '잠만보', rar: 1, type: '노말', emoji: '💤' },
+    { n: 6, name: '리자몽', rar: 2, type: '불꽃', emoji: '🐲' },
+    { n: 130, name: '갸라도스', rar: 2, type: '물', emoji: '🐉' },
+    { n: 142, name: '프테라', rar: 2, type: '바위', emoji: '🦅' },
+    { n: 149, name: '망나뇽', rar: 2, type: '드래곤', emoji: '☁️' },
+    { n: 448, name: '루카리오', rar: 2, type: '격투', emoji: '🐺' },
+    { n: 658, name: '개굴닌자', rar: 2, type: '물', emoji: '🥷' },
+    { n: 700, name: '님피아', rar: 2, type: '페어리', emoji: '🦊' },
+    { n: 445, name: '한카리아스', rar: 2, type: '드래곤', emoji: '🦈' },
+    { n: 151, name: '뮤', rar: 3, type: '초', emoji: '✨' },
+    { n: 150, name: '뮤츠', rar: 3, type: '초', emoji: '🧬' },
+    { n: 249, name: '루기아', rar: 3, type: '전설', emoji: '🌊' },
+    { n: 250, name: '칠색조', rar: 3, type: '전설', emoji: '🌈' }
+  ];
+  const POKE_OF = {}; POKE_LIST.forEach(p => { POKE_OF[p.n] = p; });
+  const RAR = {
+    1: { stars: '★', label: '흔함', color: '#2f9e5a' },
+    2: { stars: '★★', label: '희귀', color: '#2b7ef0' },
+    3: { stars: '★★★', label: '전설', color: '#d99a00' }
+  };
+  const BALLS = {
+    poke: { name: '몬스터볼', rate: 0.62 },
+    super: { name: '수퍼볼', rate: 0.78 },
+    hyper: { name: '하이퍼볼', rate: 0.92 }
+  };
+  const SPRITE_CDN = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/other/official-artwork/';
+  const SPRITE_RAW = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/';
+  const DEX_KEY = 'pq_ar_dex_v1';
+  const PIMG = {};
+  function pImg(n) {
+    if (PIMG[n]) return PIMG[n];
+    const im = new Image();
+    im.decoding = 'async';
+    im.crossOrigin = 'anonymous';
+    im.onerror = () => {
+      if (im._fb) return;
+      im._fb = 1;
+      im.src = SPRITE_RAW + n + '.png';
+    };
+    im.src = SPRITE_CDN + n + '.png';
+    PIMG[n] = im;
+    return im;
+  }
+
+  const cWrap = $('#catchWrap'), cGl = $('#catchGl'), cCam = $('#catchCam'), cThrow = $('#cThrowBall');
+  const cctx = cGl.getContext('2d');
+  const CW = { w: 0, h: 0, dpr: 1 };
+
+  Object.assign(CATCH, {
+    t: 0, yaw: 0, yawT: 0, pitch: 0, pitchT: 0, fov: 62,
+    target: null, seq: null, fly: null, miss: null, flee: null, aim: null, drag: null,
+    phase: 'idle', ball: 'poke', hidden: false, sparks: [],
+    camOn: false, stream: null, camErr: '',
+    gyroHas: false, gyroListening: false, gyroDenied: false,
+    gyroYaw: 0, gyroPitch: 0, gyroOffYaw: 0, gyroOffPitch: 0,
+    park: null, dex: null, luck: null
+  });
+
+  /* ---------- 사운드 (기존 WebAudio 합성 재사용) ---------- */
+  const cs = {
+    tap() { beep({ f: 700, f2: 980, dur: 0.05, type: 'sine', vol: 0.05 }); },
+    spawn() { beep({ f: 880, f2: 1320, dur: 0.14, type: 'sine', vol: 0.08 }); beep({ f: 1180, f2: 1560, dur: 0.12, type: 'sine', vol: 0.05, delay: 0.1 }); },
+    throwBall() { noise({ f: 520, f2: 1700, dur: 0.24, vol: 0.09, q: 1.0 }); beep({ f: 300, f2: 760, dur: 0.18, type: 'sine', vol: 0.05 }); },
+    hit() { beep({ f: 200, f2: 90, dur: 0.14, type: 'square', vol: 0.13 }); noise({ f: 1000, f2: 260, dur: 0.14, vol: 0.12 }); },
+    suck() { beep({ f: 1300, f2: 240, dur: 0.55, type: 'sine', vol: 0.10 }); beep({ f: 640, f2: 200, dur: 0.5, type: 'triangle', vol: 0.06, delay: 0.05 }); noise({ f: 2200, f2: 500, dur: 0.4, vol: 0.04, q: 2 }); },
+    tick() { beep({ f: 540, dur: 0.055, type: 'square', vol: 0.10 }); beep({ f: 380, dur: 0.06, type: 'square', vol: 0.07, delay: 0.06 }); },
+    caught() {
+      [523, 659, 784, 1046].forEach((f, i) => beep({ f, dur: 0.22, type: 'triangle', vol: 0.13, delay: i * 0.12 }));
+      [0, 0.24, 0.48].forEach(d => beep({ f: 1568, dur: 0.3, type: 'sine', vol: 0.05, delay: d }));
+    },
+    flee() { beep({ f: 640, f2: 180, dur: 0.36, type: 'sawtooth', vol: 0.09 }); beep({ f: 300, f2: 120, dur: 0.3, type: 'square', vol: 0.06, delay: 0.12 }); },
+    open() { beep({ f: 420, f2: 900, dur: 0.12, type: 'sine', vol: 0.07 }); }
+  };
+
+  /* ---------- 도감 저장 ---------- */
+  function dexLoad() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DEX_KEY) || 'null'); } catch (_) {}
+    if (!d || !d.dex) d = { trainer: 'yunjin', dex: { yunjin: {}, hyungwon: {}, shared: {} } };
+    ['yunjin', 'hyungwon', 'shared'].forEach(k => { if (!d.dex[k]) d.dex[k] = {}; });
+    if (!d.dex[d.trainer]) d.trainer = 'yunjin';
+    return d;
+  }
+  function dexSave() {
+    try { localStorage.setItem(DEX_KEY, JSON.stringify(CATCH.dex)); } catch (_) {}
+  }
+  function dexMap() { return (CATCH.dex && CATCH.dex.dex[CATCH.dex.trainer]) || {}; }
+  function dexTotals(map) {
+    let u = 0, t = 0;
+    for (const k in map) { if (map[k] > 0) { u++; t += map[k]; } }
+    return { u, t };
+  }
+  function dexAdd(n) {
+    if (!CATCH.dex) CATCH.dex = dexLoad();
+    const map = dexMap();
+    map[n] = (map[n] || 0) + 1;
+    dexSave();
+    updateDexBadge();
+    return map[n];
+  }
+  function updateDexBadge() {
+    const el = $('#cDexN');
+    if (el) el.textContent = String(dexTotals(dexMap()).u);
+  }
+
+  /* ---------- 공통 토스트 ---------- */
+  let cToastT = 0, cHintT = 0;
+  function cToast(msg, ms) {
+    const el = $('#cToast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(cToastT);
+    cToastT = setTimeout(() => el.classList.remove('show'), ms || 2100);
+  }
+  function cHint(msg, ms) {
+    const el = $('#cHint'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(cHintT);
+    cHintT = setTimeout(() => el.classList.remove('show'), ms || 7000);
+  }
+
+  /* ---------- 크기 · 배경 ---------- */
+  function catchResize() {
+    const w = Math.max(280, window.innerWidth), h = Math.max(320, window.innerHeight);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    CW.w = w; CW.h = h; CW.dpr = dpr;
+    cGl.width = Math.round(w * dpr); cGl.height = Math.round(h * dpr);
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!CATCH.park || CATCH.park.w !== w || CATCH.park.h !== h) CATCH.park = makePark(w, h);
+  }
+
+  function makePark(w, h) {
+    const k = 1.5, pw = Math.round(w * 2.2), ph = Math.round(h * 1.25);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(pw * k); cv.height = Math.round(ph * k);
+    const x = cv.getContext('2d');
+    x.scale(k, k);
+    const hz = ph * 0.455;
+    /* 하늘 */
+    let g = x.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, '#7cc9ff'); g.addColorStop(0.55, '#b6e5ff'); g.addColorStop(1, '#eefaff');
+    x.fillStyle = g; x.fillRect(0, 0, pw, hz + 2);
+    /* 해 */
+    const sx = pw * 0.76, sy = ph * 0.10;
+    g = x.createRadialGradient(sx, sy, 2, sx, sy, ph * 0.26);
+    g.addColorStop(0, 'rgba(255,253,214,.95)'); g.addColorStop(0.30, 'rgba(255,242,158,.40)');
+    g.addColorStop(1, 'rgba(255,242,158,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(sx, sy, ph * 0.26, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,253,232,.95)'; x.beginPath(); x.arc(sx, sy, ph * 0.034, 0, 7); x.fill();
+    /* 먼 산 */
+    x.fillStyle = 'rgba(154,200,228,.7)';
+    x.beginPath(); x.moveTo(0, hz);
+    for (let i = 0; i <= 10; i++) {
+      const px = pw * i / 10;
+      const py = hz - ph * (0.02 + 0.040 * Math.abs(Math.sin(i * 1.9 + 0.7)));
+      x.lineTo(px, py);
+    }
+    x.lineTo(pw, hz); x.closePath(); x.fill();
+    /* 먼 숲 실루엣 */
+    x.fillStyle = 'rgba(120,188,150,.82)';
+    for (let i = 0; i < 54; i++) {
+      const bx = (i + 0.5) * (pw / 54) + Math.sin(i * 3.1) * 9;
+      const r = ph * (0.011 + 0.009 * ((i * 7) % 5) / 4);
+      x.beginPath(); x.arc(bx, hz - r * 0.42, r, Math.PI, 0); x.fill();
+    }
+    /* 잔디 */
+    g = x.createLinearGradient(0, hz, 0, ph);
+    g.addColorStop(0, '#a8e78f'); g.addColorStop(0.32, '#82d26e'); g.addColorStop(1, '#4ea94b');
+    x.fillStyle = g; x.fillRect(0, hz, pw, ph - hz);
+    /* 흙길 */
+    x.fillStyle = 'rgba(240,229,197,.92)';
+    x.beginPath();
+    x.moveTo(pw * 0.34, ph);
+    x.bezierCurveTo(pw * 0.44, ph * 0.88, pw * 0.53, ph * 0.72, pw * 0.56, hz);
+    x.lineTo(pw * 0.625, hz);
+    x.bezierCurveTo(pw * 0.60, ph * 0.74, pw * 0.50, ph * 0.90, pw * 0.46, ph);
+    x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(206,190,150,.55)'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(pw * 0.34, ph); x.bezierCurveTo(pw * 0.44, ph * 0.88, pw * 0.53, ph * 0.72, pw * 0.56, hz); x.stroke();
+    /* 수평 안개 */
+    g = x.createLinearGradient(0, hz - ph * 0.05, 0, hz + ph * 0.03);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, hz - ph * 0.05, pw, ph * 0.08);
+    /* 나무 */
+    let seed = 20261211;
+    const rr = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const tree = (tx, ty, s, kind) => {
+      x.fillStyle = '#8a5a33';
+      x.fillRect(tx - s * 0.055, ty - s * 0.52, s * 0.11, s * 0.54);
+      if (kind < 0.45) {
+        x.fillStyle = '#3f9d52';
+        for (let j = 0; j < 3; j++) {
+          x.beginPath(); x.moveTo(tx, ty - s * (1.02 + j * 0.30));
+          x.lineTo(tx - s * (0.48 - j * 0.09), ty - s * (0.55 + j * 0.28));
+          x.lineTo(tx + s * (0.48 - j * 0.09), ty - s * (0.55 + j * 0.28));
+          x.closePath(); x.fill();
+        }
+        x.fillStyle = 'rgba(130,225,150,.32)';
+        x.beginPath(); x.arc(tx - s * 0.13, ty - s * 1.0, s * 0.11, 0, 7); x.fill();
+      } else if (kind < 0.8) {
+        x.fillStyle = '#46ab5a';
+        [[-0.20, -0.70, 0.24], [0.18, -0.75, 0.26], [0, -0.96, 0.27], [-0.04, -0.60, 0.22]].forEach(c => {
+          x.beginPath(); x.arc(tx + s * c[0], ty + s * c[1], s * c[2], 0, 7); x.fill();
+        });
+        x.fillStyle = 'rgba(155,235,155,.32)';
+        x.beginPath(); x.arc(tx - s * 0.12, ty - s * 0.9, s * 0.12, 0, 7); x.fill();
+      } else {
+        x.fillStyle = '#5cb85f';
+        for (let j = 0; j < 3; j++) {
+          x.beginPath();
+          x.ellipse(tx, ty - s * (0.55 + j * 0.18), s * (0.34 - j * 0.06), s * 0.22, 0, 0, 7);
+          x.fill();
+        }
+      }
+    };
+    for (let i = 0; i < 34; i++) {
+      const tx = (i + 0.5) * (pw / 34) + (rr() - 0.5) * 14;
+      const s = ph * (0.032 + rr() * 0.040);
+      tree(tx, hz + 2 + rr() * ph * 0.008, s, rr());
+    }
+    for (let i = 0; i < 5; i++) {
+      const tx = rr() * pw;
+      const s = ph * (0.048 + rr() * 0.026);
+      tree(tx, hz + ph * (0.03 + rr() * 0.05), s, rr());
+    }
+    /* 덤불 */
+    for (let i = 0; i < 14; i++) {
+      const bx = rr() * pw, by = hz + ph * (0.12 + rr() * 0.26), s = ph * (0.009 + rr() * 0.012);
+      x.fillStyle = i % 2 ? '#57b358' : '#67c268';
+      x.beginPath(); x.arc(bx, by, s, Math.PI, 0); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.25)';
+      x.beginPath(); x.arc(bx - s * 0.3, by - s * 0.45, s * 0.35, 0, 7); x.fill();
+    }
+    /* 꽃 */
+    const fc = ['#fff8d6', '#ffe0ef', '#ffffff', '#ffe8a3', '#dcd0ff'];
+    for (let i = 0; i < 190; i++) {
+      const fx = rr() * pw, fy = hz + ph * (0.06 + rr() * 0.5);
+      x.fillStyle = fc[i % fc.length];
+      x.beginPath(); x.arc(fx, fy, 1.3 + rr() * 2.0, 0, 7); x.fill();
+    }
+    /* 풀잎 */
+    x.strokeStyle = 'rgba(60,145,62,.32)'; x.lineWidth = 1.6;
+    for (let i = 0; i < 260; i++) {
+      const gx = rr() * pw, gy = hz + ph * (0.05 + rr() * 0.5);
+      x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + (rr() - 0.5) * 7, gy - 4 - rr() * 6); x.stroke();
+    }
+    return { cv, k, pw, ph, w, h };
+  }
+
+  function drawCloud(ctx, x, y, s) {
+    ctx.beginPath();
+    ctx.arc(x, y, s * 0.55, 0, 7);
+    ctx.arc(x + s * 0.62, y + s * 0.08, s * 0.42, 0, 7);
+    ctx.arc(x - s * 0.58, y + s * 0.12, s * 0.36, 0, 7);
+    ctx.arc(x + s * 0.16, y - s * 0.3, s * 0.4, 0, 7);
+    ctx.fill();
+  }
+
+  function drawPark(ctx, w, h) {
+    const pk = CATCH.park; if (!pk) return;
+    const off = clamp((CATCH.yaw / 1.15) * 0.5 + 0.5, 0, 1) * (pk.pw - w);
+    const sy = clamp(pk.ph * 0.06 - CATCH.pitch * h * 1.1, 0, pk.ph - h);
+    ctx.drawImage(pk.cv, off * pk.k, sy * pk.k, w * pk.k, h * pk.k, 0, 0, w, h);
+    /* 구름 */
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.82)';
+    for (let i = 0; i < 6; i++) {
+      const sp = 6 + i * 3.4;
+      const cx = ((i * 431 + CATCH.t * sp - CATCH.yaw * 220) % (w + 320)) - 160;
+      const cy = h * (0.05 + (i % 4) * 0.05) - sy * 0.35;
+      if (cy < -40 || cy > pk.ph * 0.42) continue;
+      drawCloud(ctx, cx, cy, 22 + (i % 3) * 12);
+    }
+    ctx.restore();
+    /* 새 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(70,90,120,.4)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const bx = ((i * 520 + CATCH.t * 26 - CATCH.yaw * 260) % (w + 200)) - 100;
+      const by = h * 0.16 + i * 18 + Math.sin(CATCH.t * 0.8 + i) * 5;
+      ctx.beginPath(); ctx.moveTo(bx - 7, by); ctx.quadraticCurveTo(bx, by - 5, bx + 7, by); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 화면 투영 ---------- */
+  function targetScreen() {
+    const p = CATCH.target; if (!p) return null;
+    const w = CW.w, h = CW.h;
+    const az = p.az + p.drift - CATCH.yaw;
+    const el = p.el - CATCH.pitch;
+    const halfY = Math.tan(CATCH.fov * D2R / 2);
+    const halfX = halfY * (w / h);
+    const sx = w / 2 + (Math.tan(az) / halfX) * (w / 2);
+    const sy = h * 0.5 - (Math.tan(el) / halfY) * (h / 2);
+    const size = (p.h / p.dist) * (h / 2) / halfY;
+    return { sx, sy, size, az, off: Math.abs(az) > halfX * 0.96 };
+  }
+
+  /* ---------- 포켓몬 고르기 · 등장 ---------- */
+  function pickPoke() {
+    const r = Math.random() * 100;
+    const rar = r < 62 ? 1 : r < 88 ? 2 : 3;
+    const pool = POKE_LIST.filter(p => p.rar === rar);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function spawnPoke(forceN, near) {
+    if (!CATCH.on) return null;
+    let base = forceN && POKE_OF[forceN] ? POKE_OF[forceN] : pickPoke();
+    /* 화면 기준 좌우 위치(화면 반폭 대비)로 뽑아 세로 화면에서도 잘 보이게 */
+    const halfY = Math.tan(CATCH.fov * D2R / 2);
+    const halfX = halfY * (CW.w / Math.max(1, CW.h));
+    const wide = !near && Math.random() < 0.3;
+    const fx = wide ? rnd(-1.45, 1.45) : rnd(-0.45, 0.45);
+    const p = Object.assign({}, base);
+    p.az = Math.atan(fx * halfX);
+    p.el = rnd(-0.22, -0.02);
+    p.dist = rnd(2.9, 4.2);
+    p.h = rnd(0.72, 0.92) * (p.rar === 3 ? 1.14 : p.rar === 2 ? 1.04 : 1);
+    p.seed = Math.random() * 6.283;
+    p.born = CATCH.t;
+    p.drift = 0;
+    p.age = 0;
+    CATCH.target = p;
+    CATCH.hidden = false;
+    CATCH.seq = null; CATCH.fly = null; CATCH.miss = null; CATCH.flee = null;
+    CATCH.phase = 'idle';
+    cThrow.classList.remove('gone');
+    pImg(p.n);
+    cs.spawn();
+    return p;
+  }
+
+  /* ---------- 파티클 ---------- */
+  function burst(x, y, n, colors, spd) {
+    for (let i = 0; i < (n || 0); i++) {
+      const a = Math.random() * Math.PI * 2, v = (spd || 190) * (0.35 + Math.random());
+      CATCH.sparks.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, g: 430,
+        t: 0, life: 0.75 + Math.random() * 0.7,
+        c: (colors && colors[i % colors.length]) || '#ffd24a',
+        s: 3 + Math.random() * 4
+      });
+    }
+  }
+  function stepSparks(dt) {
+    for (let i = CATCH.sparks.length - 1; i >= 0; i--) {
+      const s = CATCH.sparks[i];
+      s.t += dt;
+      if (s.t > s.life) { CATCH.sparks.splice(i, 1); continue; }
+      s.vy += s.g * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    }
+  }
+  function drawSparks(ctx) {
+    ctx.save();
+    for (const s of CATCH.sparks) {
+      const a = 1 - s.t / s.life;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = s.c;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.s * (0.5 + a * 0.7), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 그리기: 포켓몬 ---------- */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawPokeImage(ctx, im, p, w, h) {
+    if (im && im.complete && im.naturalWidth) {
+      ctx.drawImage(im, -w / 2, -h, w, h);
+    } else {
+      ctx.save();
+      ctx.font = '900 ' + Math.round(h * 0.62) + "px 'Jua',system-ui,sans-serif";
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#22304d';
+      ctx.fillText(p.emoji, 0, -h * 0.12);
+      ctx.restore();
+    }
+  }
+
+  function drawTag(ctx, x, y, p) {
+    const r = RAR[p.rar];
+    const label = p.name + '  ' + r.stars;
+    ctx.save();
+    ctx.font = "900 13px 'Jua',system-ui,sans-serif";
+    const tw = ctx.measureText(label).width;
+    const pw = tw + 24, ph = 26;
+    ctx.translate(x, y - ph / 2);
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.strokeStyle = 'rgba(40,60,100,.16)'; ctx.lineWidth = 2;
+    roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 13);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = r.color;
+    ctx.beginPath(); ctx.arc(-pw / 2 + 11, 0, 3.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#22304d';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, 4, 1);
+    ctx.restore();
+  }
+
+  function drawTarget(ctx, ts) {
+    const p = CATCH.target; if (!p) return;
+    const t = CATCH.t;
+    const pop = clamp((t - p.born) / 0.42, 0, 1);
+    const popS = pop < 1 ? 0.55 + 0.45 * easeOutBack(pop) : 1;
+    const size = ts.size;
+    const breath = Math.sin(t * 2.2 + p.seed);
+    const ph = ((t - p.born) % 3.6) / 3.6;
+    const hop = ph < 0.14 ? Math.sin(ph / 0.14 * Math.PI) * size * 0.085 : 0;
+    const bob = breath * size * 0.018 - hop;
+    /* 전설·희귀 오라 */
+    if (p.rar >= 2) {
+      const rad = size * (p.rar === 3 ? 0.95 : 0.7);
+      const g = ctx.createRadialGradient(ts.sx, ts.sy - size * 0.45, size * 0.08, ts.sx, ts.sy - size * 0.45, rad);
+      const col = p.rar === 3 ? '255,205,80' : '90,160,255';
+      g.addColorStop(0, 'rgba(' + col + ',' + (0.30 + 0.10 * breath) + ')');
+      g.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.save(); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(ts.sx, ts.sy - size * 0.45, rad, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    /* 그림자 */
+    ctx.save();
+    ctx.globalAlpha = 0.24; ctx.fillStyle = '#12301c';
+    ctx.beginPath(); ctx.ellipse(ts.sx, ts.sy + 3, size * 0.30, size * 0.070, 0, 0, 7); ctx.fill();
+    ctx.restore();
+    /* 몸통 */
+    ctx.save();
+    ctx.translate(ts.sx, ts.sy + bob);
+    ctx.scale(popS, popS);
+    ctx.rotate(Math.sin(t * 1.4 + p.seed) * 0.018);
+    ctx.scale(1 - breath * 0.012, 1 + breath * 0.022);
+    drawPokeImage(ctx, pImg(p.n), p, size, size);
+    ctx.restore();
+    drawTag(ctx, ts.sx, ts.sy - size * 0.98 + bob, p);
+    /* 반짝임 */
+    if (p.rar === 3) {
+      ctx.save(); ctx.fillStyle = 'rgba(255,240,170,.9)';
+      for (let i = 0; i < 3; i++) {
+        const a = t * 1.2 + i * 2.1;
+        const rx = ts.sx + Math.cos(a) * size * 0.55;
+        const ry = ts.sy - size * 0.5 + Math.sin(a * 1.3) * size * 0.35;
+        const s = 2.6 + Math.sin(t * 5 + i) * 1.4;
+        ctx.beginPath(); ctx.arc(rx, ry, Math.max(1, s), 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function easeOutBack(u) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }
+  function easeIn(u) { return u * u; }
+
+  /* ---------- 그리기: 몬스터볼 ---------- */
+  function ballPalette(kind) {
+    if (kind === 'super') return { a: '#9dd2ff', b: '#2b7ef0', c: '#0d52c0', ring: '#e0322a' };
+    if (kind === 'hyper') return { a: '#63637c', b: '#2b2b3b', c: '#0d0d15', ring: '#f5c518' };
+    return { a: '#ff8f85', b: '#e3352f', c: '#a9130f', ring: '#20202a' };
+  }
+  function drawBall(ctx, x, y, r, ang, kind, o) {
+    o = o || {};
+    const B = ballPalette(kind);
+    const open = o.open || 0;
+    ctx.save();
+    ctx.translate(x, y);
+    if (!o.noShadow) {
+      ctx.save();
+      ctx.globalAlpha *= o.shadowA == null ? 0.26 : o.shadowA;
+      ctx.fillStyle = '#0a1a10';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.95, r * 0.92, r * 0.24, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    ctx.rotate(ang || 0);
+    /* 아래 반구 */
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.closePath();
+    let g = ctx.createLinearGradient(0, 0, 0, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d6d9e2');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#20202a'; ctx.lineWidth = Math.max(2, r * 0.085); ctx.stroke();
+    /* 위 반구 (열리면 들썩) */
+    ctx.save();
+    ctx.translate(0, -open * r * 0.62);
+    ctx.rotate(-open * 0.30);
+    ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, Math.PI * 2); ctx.closePath();
+    g = ctx.createLinearGradient(0, -r, 0, 0);
+    g.addColorStop(0, B.a); g.addColorStop(0.55, B.b); g.addColorStop(1, B.c);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#20202a'; ctx.lineWidth = Math.max(2, r * 0.085); ctx.stroke();
+    ctx.restore();
+    /* 띠 */
+    ctx.fillStyle = '#20202a';
+    ctx.fillRect(-r, -r * 0.095, r * 2, r * 0.19);
+    /* 버튼 */
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.33, 0, 7);
+    ctx.fillStyle = '#fbfbfd'; ctx.fill();
+    ctx.strokeStyle = '#20202a'; ctx.lineWidth = Math.max(2, r * 0.08); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.16, 0, 7);
+    ctx.fillStyle = B.ring; ctx.fill();
+    /* 하이라이트 */
+    ctx.save();
+    ctx.globalAlpha *= 0.5;
+    g = ctx.createRadialGradient(-r * 0.35, -r * 0.42, 0, -r * 0.35, -r * 0.42, r * 0.8);
+    g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  /* ---------- 던지기 · 포획 시퀀스 ---------- */
+  const SEQ = { suck: 0.72, drop: 1.16, w1: 1.20, w2: 1.84, w3: 2.48, res: 3.06 };
+
+  function throwBall(x, y) {
+    if (!CATCH.on || CATCH.phase !== 'idle' || !CATCH.target) return false;
+    const r = cThrow.getBoundingClientRect();
+    const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const to = { x: x, y: y };
+    CATCH.fly = { t: 0, dur: 0.60, from, to, arc: Math.max(80, (from.y - to.y) * 0.45) };
+    CATCH.phase = 'fly';
+    cThrow.classList.add('gone');
+    cs.throwBall();
+    return true;
+  }
+
+  function stepFly(dt) {
+    const f = CATCH.fly; if (!f) return;
+    f.t += dt / f.dur;
+    if (f.t < 1) return;
+    f.t = 1;
+    const to = f.to;
+    CATCH.fly = null;
+    CATCH.phase = 'idle';
+    const ts = targetScreen();
+    const px = ts ? ts.sx : -999, py = ts ? ts.sy - ts.size * 0.42 : -999;
+    const d = Math.hypot(to.x - px, to.y - py);
+    const hitR = ts ? Math.max(62, ts.size * 0.55) : 0;
+    if (ts && d < hitR) startSeq({ x: px, y: py, feet: ts.sy, size: ts.size });
+    else {
+      CATCH.miss = { t: 0, x: to.x, y: to.y };
+      cToast('앗, 빗나갔어요! 다시 던져 보세요');
+      setTimeout(() => { if (!CATCH.on) return; cThrow.classList.remove('gone'); }, 700);
+    }
+  }
+
+  function startSeq(hit) {
+    const p = CATCH.target;
+    if (!p) return;
+    const rate = BALLS[CATCH.ball].rate * (p.rar === 1 ? 1 : p.rar === 2 ? 0.84 : 0.56);
+    const roll = CATCH.luck == null ? Math.random() : CATCH.luck;
+    CATCH.seq = { t: 0, hit, result: roll < rate ? 'caught' : 'fled', done: false, s1: false, s2: false, s3: false, rate };
+    CATCH.phase = 'seq';
+    cs.hit();
+    cs.suck();
+  }
+
+  function stepSeq(dt) {
+    const s = CATCH.seq; if (!s) return;
+    s.t += dt;
+    if (s.t >= SEQ.w1 && !s.s1) { s.s1 = true; cs.tick(); }
+    if (s.t >= SEQ.w2 && !s.s2) { s.s2 = true; cs.tick(); }
+    if (s.t >= SEQ.w3 && !s.s3) { s.s3 = true; cs.tick(); }
+    if (s.t >= SEQ.res && !s.done) { s.done = true; resolveSeq(); }
+  }
+
+  function resolveSeq() {
+    const s = CATCH.seq, p = CATCH.target;
+    if (!s || !p) return;
+    if (s.result === 'caught') {
+      cs.caught();
+      const count = dexAdd(p.n);
+      CATCH.hidden = true;
+      CATCH.phase = 'done';
+      const ts = targetScreen();
+      burst(ts ? ts.sx : CW.w / 2, ts ? ts.sy - ts.size * 0.4 : CW.h / 2, 26,
+        ['#ffd24a', '#fff3b0', '#7fe0a0', '#ff9bd0', '#8fd0ff'], 260);
+      showResult('caught', p, count);
+      setTimeout(() => {
+        if (!CATCH.on) return;
+        CATCH.seq = null;
+        spawnPoke();
+      }, 2400);
+    } else {
+      cs.flee();
+      CATCH.seq = null;
+      CATCH.hidden = true;
+      CATCH.phase = 'fled';
+      CATCH.flee = { t: 0, p };
+      const ts = targetScreen();
+      burst(ts ? ts.sx : CW.w / 2, ts ? ts.sy - ts.size * 0.4 : CW.h / 2, 16, ['#c8d4e8', '#ffffff', '#ffd0d0'], 220);
+      showResult('fled', p, 0);
+      setTimeout(() => {
+        if (!CATCH.on) return;
+        CATCH.flee = null;
+        CATCH.hidden = false;
+        spawnPoke();
+      }, 2300);
+    }
+  }
+
+  function showResult(kind, p, count) {
+    const el = $('#cResult'); if (!el) return;
+    const r = RAR[p.rar];
+    if (kind === 'caught') {
+      el.innerHTML = '<img src="' + SPRITE_CDN + p.n + '.png" alt="" onerror="this.style.visibility=\'hidden\'">' +
+        '<div class="rt"><b>축하해요!</b> <em>' + p.name + '</em>를 잡았다! <small>' + r.stars + ' ' + r.label +
+        ' · 도감 ' + count + '마리째</small></div>';
+    } else {
+      el.innerHTML = '<img src="' + SPRITE_CDN + p.n + '.png" alt="" onerror="this.style.visibility=\'hidden\'">' +
+        '<div class="rt"><b>앗!</b> <em>' + p.name + '</em>가 도망갔다! <small>' + r.stars + ' ' + r.label +
+        ' · 더 좋은 볼로 도전!</small></div>';
+    }
+    el.classList.add('show');
+    clearTimeout(showResult._t);
+    showResult._t = setTimeout(() => el.classList.remove('show'), kind === 'caught' ? 2400 : 2100);
+  }
+
+  /* ---------- 시퀀스 그리기 ---------- */
+  function drawSeq(ctx) {
+    const s = CATCH.seq, p = CATCH.target;
+    if (!s || !p) return;
+    const t = s.t, hx = s.hit.x, hy = s.hit.y, feet = s.hit.feet;
+    const R = clamp(30 * (CW.w / 430), 24, 34);
+    if (t < SEQ.suck) {
+      const k = clamp(t / 0.66, 0, 1);
+      /* 흰 섬광 */
+      const fl = 1 - clamp(t / 0.28, 0, 1);
+      if (fl > 0) {
+        const g = ctx.createRadialGradient(hx, hy, 2, hx, hy, R * 4);
+        g.addColorStop(0, 'rgba(255,255,255,' + (0.95 * fl) + ')');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.save(); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(hx, hy, R * 4, 0, 7); ctx.fill(); ctx.restore();
+      }
+      /* 빨려 들어가는 포켓몬 */
+      const sc = Math.max(0.03, 1 - k * 0.97);
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(k * 2.6);
+      ctx.globalAlpha = 1 - k * 0.35;
+      drawPokeImage(ctx, pImg(p.n), p, s.hit.size * sc, s.hit.size * sc);
+      ctx.restore();
+      /* 빛줄기 */
+      ctx.save();
+      ctx.globalAlpha = 0.5 * (1 - k);
+      ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257 + t * 4;
+        ctx.beginPath();
+        ctx.moveTo(hx + Math.cos(a) * R * 2.4, hy + Math.sin(a) * R * 2.4);
+        ctx.lineTo(hx + Math.cos(a) * R * 0.6, hy + Math.sin(a) * R * 0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+      drawBall(ctx, hx, hy, R, 0, CATCH.ball, { open: clamp((t - 0.1) / 0.26, 0, 1), noShadow: false, shadowA: 0.1 });
+    } else if (t < SEQ.drop) {
+      const k = clamp((t - SEQ.suck) / (SEQ.drop - SEQ.suck), 0, 1);
+      const y = hy + (feet - hy) * easeIn(k) - Math.sin(k * Math.PI) * 22;
+      drawBall(ctx, hx, y, R * (1 - 0.06 * k), (1 - k) * 1.2, CATCH.ball, {});
+    } else if (t < SEQ.res) {
+      const baseY = feet + R * 0.42;
+      let ang = 0;
+      const wob = (a, b) => (t > a && t < a + 0.36) ? Math.sin((t - a) / 0.36 * Math.PI * 2) * 0.26 : 0;
+      ang = wob(SEQ.w1, 0) + wob(SEQ.w2, 0) + wob(SEQ.w3, 0);
+      drawBall(ctx, hx, baseY, R, ang, CATCH.ball, {});
+      const n = t >= SEQ.w3 ? 3 : t >= SEQ.w2 ? 2 : t >= SEQ.w1 ? 1 : 0;
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.arc(hx - R * 0.8 + i * R * 0.8, baseY - R * 1.42, 5, 0, 7);
+        ctx.fillStyle = i < n ? '#ffd24a' : 'rgba(255,255,255,.45)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30,45,80,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      const k = clamp((t - SEQ.res) / 0.5, 0, 1);
+      drawBall(ctx, hx, feet + R * 0.42, R, 0, CATCH.ball, {});
+      if (s.result === 'caught') {
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        const g = ctx.createRadialGradient(hx, feet, 2, hx, feet, R * 5 * (0.5 + k));
+        g.addColorStop(0, 'rgba(255,250,200,' + (0.9 * (1 - k)) + ')');
+        g.addColorStop(1, 'rgba(255,240,150,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(hx, feet, R * 5, 0, 7); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawFlee(ctx, ts) {
+    const f = CATCH.flee; if (!f) return;
+    const k = clamp(f.t / 1.4, 0, 1);
+    const p = f.p;
+    const sx = (ts ? ts.sx : CW.w / 2) + k * CW.w * 0.55;
+    const sy = ts ? ts.sy : CW.h * 0.68;
+    const size = (ts ? ts.size : 170) * (1 - k * 0.6);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - k * 1.1);
+    ctx.translate(sx, sy);
+    drawPokeImage(ctx, pImg(p.n), p, size, size);
+    ctx.restore();
+  }
+
+  function drawEdge(ctx, ts) {
+    const w = CW.w, h = CW.h;
+    const right = ts.az > 0;
+    const x = right ? w - 30 : 30;
+    const y = clamp(ts.sy - ts.size * 0.4, 120, h - 190);
+    const t = CATCH.t;
+    const os = 1 + Math.sin(t * 5) * 0.12;
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(os, os);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.strokeStyle = 'rgba(40,60,100,.18)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e0322a';
+    ctx.font = "900 20px 'Jua',system-ui,sans-serif";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(right ? '👉' : '👈', 0, 1);
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.font = "800 10.5px 'Jua',system-ui,sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText('이쪽!', x, y + 34);
+    ctx.restore();
+  }
+
+  function drawAim(ctx) {
+    const d = CATCH.drag; if (!d) return;
+    const r = cThrow.getBoundingClientRect();
+    const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    const to = { x: d.x, y: d.y };
+    const cx = (from.x + to.x) / 2, cy = Math.min(from.y, to.y) - Math.max(50, (from.y - to.y) * 0.42);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)';
+    ctx.lineWidth = 2.5; ctx.setLineDash([2, 9]); ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24, v = 1 - u;
+      const px = v * v * from.x + 2 * v * u * cx + u * u * to.x;
+      const py = v * v * from.y + 2 * v * u * cy + u * u * to.y;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,210,74,.95)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(to.x, to.y, 22, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(to.x, to.y, 30, 0, 7); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- 메인 그리기 ---------- */
+  function catchDraw() {
+    const w = CW.w, h = CW.h, ctx = cctx;
+    ctx.setTransform(CW.dpr, 0, 0, CW.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!CATCH.camOn) drawPark(ctx, w, h);
+    else {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgba(8,22,40,.10)'); g.addColorStop(0.65, 'rgba(8,22,40,.02)');
+      g.addColorStop(1, 'rgba(8,22,40,.26)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    }
+    const ts = targetScreen();
+    const showTarget = CATCH.target && ts && !CATCH.hidden && !CATCH.flee;
+    if (showTarget) {
+      if (CATCH.seq) { if (CATCH.seq.t >= SEQ.suck && CATCH.seq.t < SEQ.drop) drawTarget(ctx, ts); }
+      else drawTarget(ctx, ts);
+    }
+    if (showTarget && ts.off) drawEdge(ctx, ts);
+    if (CATCH.drag) drawAim(ctx);
+    if (CATCH.fly) {
+      const f = CATCH.fly, u = clamp(f.t, 0, 1), v = 1 - u;
+      const x = v * v * f.from.x + 2 * v * u * ((f.from.x + f.to.x) / 2) + u * u * f.to.x;
+      const cy = Math.min(f.from.y, f.to.y) - f.arc;
+      const y = v * v * f.from.y + 2 * v * u * cy + u * u * f.to.y;
+      const R = clamp(30 * (CW.w / 430), 24, 34) * (1 - 0.42 * u);
+      drawBall(ctx, x, y, R, u * 12, CATCH.ball, { shadowA: 0.12 });
+    }
+    if (CATCH.miss) {
+      const m = CATCH.miss;
+      const k = clamp(m.t / 0.7, 0, 1);
+      drawBall(ctx, m.x, m.y + k * 46 - Math.sin(k * Math.PI) * 30, 28 * (1 - k * 0.5), k * 6, CATCH.ball, { shadowA: 0.2 });
+    }
+    if (CATCH.seq) drawSeq(ctx);
+    if (CATCH.flee) drawFlee(ctx, ts);
+    drawSparks(ctx);
+  }
+
+  /* ---------- 스텝 ---------- */
+  function catchStep(dt) {
+    CATCH.t += dt;
+    if (CATCH.gyroHas) {
+      const k = Math.min(1, dt * 7);
+      CATCH.yaw += (CATCH.gyroYaw - CATCH.yaw) * k;
+      CATCH.pitch += (CATCH.gyroPitch - CATCH.pitch) * k;
+      CATCH.yawT = CATCH.yaw; CATCH.pitchT = CATCH.pitch;
+    } else {
+      const k = Math.min(1, dt * 11);
+      CATCH.yaw += (CATCH.yawT - CATCH.yaw) * k;
+      CATCH.pitch += (CATCH.pitchT - CATCH.pitch) * k;
+    }
+    const p = CATCH.target;
+    if (p) {
+      p.age = CATCH.t - p.born;
+      p.drift = Math.sin(CATCH.t * 0.75 + p.seed) * 0.02;
+    }
+    if (CATCH.fly) stepFly(dt);
+    if (CATCH.seq) stepSeq(dt);
+    if (CATCH.miss) { CATCH.miss.t += dt; if (CATCH.miss.t > 0.9) CATCH.miss = null; }
+    if (CATCH.flee) CATCH.flee.t += dt;
+    stepSparks(dt);
+    catchDraw();
+  }
+
+  /* ---------- 카메라 ---------- */
+  async function catchCamStart() {
+    if (CATCH.camOn) return true;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { CATCH.camErr = 'no-api'; return false; }
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      CATCH.stream = st;
+      cCam.srcObject = st;
+      try { cCam.muted = true; await cCam.play(); } catch (_) {}
+      CATCH.camOn = true; CATCH.camErr = '';
+      document.body.classList.add('catch-live');
+      updateCamBtn();
+      return true;
+    } catch (e) {
+      CATCH.camErr = String((e && e.name) || e);
+      CATCH.camOn = false;
+      return false;
+    }
+  }
+  function catchCamStop() {
+    if (CATCH.stream) { try { CATCH.stream.getTracks().forEach(t => t.stop()); } catch (_) {} }
+    CATCH.stream = null;
+    if (cCam) { try { cCam.pause(); } catch (_) {} cCam.srcObject = null; }
+    CATCH.camOn = false;
+    document.body.classList.remove('catch-live');
+    updateCamBtn();
+  }
+  function updateCamBtn() {
+    const b = $('#cCamBtn');
+    if (b) b.textContent = CATCH.camOn ? '📷 카메라 끄기' : '📷 카메라 켜기';
+  }
+
+  /* ---------- 자이로 ---------- */
+  function onCatchOrient(e) {
+    CATCH.gyroEvents = (CATCH.gyroEvents || 0) + 1;
+    if (!CATCH.on || !e || e.alpha == null) return;
+    if (!CATCH.gyroHas) {
+      CATCH.gyroHas = true;
+      CATCH.gyroOffYaw = CATCH.yaw;
+      CATCH.gyroOffPitch = CATCH.pitch;
+      CATCH.baseAlpha = e.alpha;
+      CATCH.baseBeta = e.beta || 0;
+      cToast('🧭 폰을 돌려서 포켓몬을 찾아보세요!', 1800);
+      return;
+    }
+    let da = ((e.alpha - CATCH.baseAlpha + 540) % 360) - 180;
+    let db = (e.beta || 0) - CATCH.baseBeta;
+    if (db > 180) db -= 360; if (db < -180) db += 360;
+    CATCH.gyroYaw = clamp(CATCH.gyroOffYaw + da * D2R, -1.2, 1.2);
+    CATCH.gyroPitch = clamp(CATCH.gyroOffPitch - db * D2R * 0.7, -0.55, 0.55);
+  }
+  function catchGyroStart(force) {
+    if (force) CATCH.gyroDenied = false;
+    if (CATCH.gyroListening || CATCH.gyroDenied) return;
+    if (typeof DeviceOrientationEvent === 'undefined') { CATCH.gyroDenied = true; return; }
+    const attach = () => {
+      if (CATCH.gyroListening) return;
+      window.addEventListener('deviceorientation', onCatchOrient, true);
+      CATCH.gyroListening = true;
+      setTimeout(() => {
+        if (CATCH.on && !CATCH.gyroHas) cHint('👆 이 기기에선 기울임 센서가 없어요 · 화면을 드래그해 둘러보세요', 5000);
+      }, 1700);
+    };
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(r => {
+        if (r === 'granted') attach();
+        else { CATCH.gyroDenied = true; if (CATCH.on) cToast('기울임 센서를 쓸 수 없어 손가락으로 둘러볼게요', 2200); }
+      }).catch(() => { CATCH.gyroDenied = true; });
+    } else attach();
+  }
+  function catchGyroStop() {
+    if (CATCH.gyroListening) {
+      window.removeEventListener('deviceorientation', onCatchOrient, true);
+      CATCH.gyroListening = false;
+    }
+    CATCH.gyroHas = false;
+  }
+
+  /* ---------- 들어가기 · 나가기 ---------- */
+  async function enterCatch() {
+    if (CATCH.on) return true;
+    if (S.stereo) setStereo(false);
+    if (AR.on) { try { await setArMode(false); } catch (_) {} }
+    if (S.gyro) gyroOff();
+    CATCH.on = true;
+    CATCH.t = 0; CATCH.yaw = CATCH.yawT = 0; CATCH.pitch = CATCH.pitchT = 0;
+    CATCH.hidden = false; CATCH.seq = null; CATCH.fly = null; CATCH.miss = null; CATCH.flee = null;
+    CATCH.sparks.length = 0;
+    document.body.classList.add('catch');
+    cWrap.setAttribute('aria-hidden', 'false');
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.scene === 'catch'));
+    CATCH.dex = dexLoad();
+    updateDexBadge();
+    const sb = $('#cSnd'); if (sb) sb.textContent = SND.muted ? '🔇' : '🔊';
+    CATCH.ball = CATCH.ball || 'poke';
+    setBall(CATCH.ball, true);
+    catchResize();
+    spawnPoke(null, true);
+    ac();
+    catchGyroStart();
+    const ok = await catchCamStart();
+    updateCamBtn();
+    cHint(ok
+      ? '📷 카메라 위에 포켓몬이 나타났어요! 폰을 돌려 찾고, 볼을 위로 휙 던져 잡아요!'
+      : '🌳 가상 공원에서 시작해요 · 화면을 드래그해 둘러보고, 볼을 위로 휙 던져 잡아요!', 7000);
+    catchGyroStart();
+    try { history.replaceState(null, '', '#catch'); } catch (_) {}
+    return true;
+  }
+
+  function exitCatch() {
+    if (!CATCH.on) return false;
+    CATCH.on = false;
+    document.body.classList.remove('catch');
+    cWrap.setAttribute('aria-hidden', 'true');
+    catchCamStop();
+    catchGyroStop();
+    CATCH.target = null; CATCH.seq = null; CATCH.fly = null; CATCH.miss = null; CATCH.flee = null;
+    CATCH.hidden = false; CATCH.phase = 'idle'; CATCH.sparks.length = 0;
+    closeDex();
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.scene === S.key));
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    return true;
+  }
+
+  /* ---------- 볼 선택 ---------- */
+  function setBall(kind, silent) {
+    if (!BALLS[kind]) kind = 'poke';
+    CATCH.ball = kind;
+    cThrow.dataset.kind = kind;
+    document.querySelectorAll('.cBallSel').forEach(b => b.classList.toggle('on', b.dataset.ball === kind));
+    if (!silent) cs.tap();
+  }
+
+  /* ---------- 도감 UI ---------- */
+  function renderDex() {
+    const d = CATCH.dex || dexLoad();
+    document.querySelectorAll('.dexTrainer button').forEach(b => b.classList.toggle('on', b.dataset.trainer === d.trainer));
+    const map = d.dex[d.trainer] || {};
+    const tot = dexTotals(map);
+    const stats = $('#dexStats');
+    if (stats) {
+      stats.innerHTML = '<span>잡은 종류 <b>' + tot.u + '</b> / ' + POKE_LIST.length + '</span><span>총 포획 <b>' + tot.t + '</b>마리</span>' +
+        '<span style="color:#8b98b4">' + (d.trainer === 'yunjin' ? '윤진' : d.trainer === 'hyungwon' ? '형원' : '공용') + ' 도감</span>';
+    }
+    const grid = $('#dexGrid');
+    if (!grid) return;
+    if (!tot.t) {
+      grid.innerHTML = '<div class="dexEmpty">아직 잡은 포켓몬이 없어요.<br>볼을 위로 휙 던져 첫 포켓몬을 잡아 보세요! 🎯</div>';
+      return;
+    }
+    grid.innerHTML = POKE_LIST.map(p => {
+      const c = map[p.n] || 0;
+      return '<div class="dexCell ' + (c ? (p.rar === 3 ? 'got leg' : 'got') : 'no') + '">' +
+        '<img src="' + SPRITE_CDN + p.n + '.png" alt="' + p.name + '" loading="lazy" onerror="this.src=\'' + SPRITE_RAW + p.n + '.png\'">' +
+        (c > 1 ? '<b>×' + c + '</b>' : '') +
+        '<span>' + (c ? p.name : '???') + '</span></div>';
+    }).join('');
+  }
+  function openDex() {
+    CATCH.dex = dexLoad();
+    renderDex();
+    $('#cDexModal').classList.add('show');
+    cs.tap();
+  }
+  function closeDex() {
+    const m = $('#cDexModal');
+    if (m) m.classList.remove('show');
+  }
+
+  /* ---------- 입력: 화면 둘러보기 ---------- */
+  function onCatchPointerDown(e) {
+    if (!CATCH.on) return;
+    if (e.target.closest && e.target.closest('.cHud')) return;
+    CATCH.viewDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    try { cGl.setPointerCapture(e.pointerId); } catch (_) {}
+    ac();
+  }
+  function onCatchPointerMove(e) {
+    const d = CATCH.viewDrag;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    d.x = e.clientX; d.y = e.clientY;
+    if (CATCH.gyroHas) return;
+    const k = 0.0044 * (CATCH.fov / 62);
+    CATCH.yawT = clamp(CATCH.yawT - dx * k, -1.2, 1.2);
+    CATCH.pitchT = clamp(CATCH.pitchT - dy * k, -0.55, 0.55);
+  }
+  function onCatchPointerUp(e) {
+    if (CATCH.viewDrag && CATCH.viewDrag.id === e.pointerId) CATCH.viewDrag = null;
+  }
+
+  /* ---------- 입력: 볼 던지기 ---------- */
+  function onBallDown(e) {
+    if (!CATCH.on || CATCH.phase !== 'idle' || !CATCH.target) return;
+    e.preventDefault();
+    const r = cThrow.getBoundingClientRect();
+    CATCH.drag = { id: e.pointerId, x0: r.left + r.width / 2, y0: r.top + r.height / 2, x: e.clientX, y: e.clientY, moved: 0 };
+    cThrow.classList.add('drag');
+    ac();
+    try { cThrow.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  function onBallMove(e) {
+    const d = CATCH.drag;
+    if (!d || d.id !== e.pointerId) return;
+    d.x = e.clientX; d.y = e.clientY;
+    d.moved = Math.hypot(d.x - d.x0, d.y - d.y0);
+  }
+  function onBallUp(e) {
+    const d = CATCH.drag;
+    if (!d || d.id !== e.pointerId) return;
+    CATCH.drag = null;
+    cThrow.classList.remove('drag');
+    const up = d.y0 - d.y;
+    if (up < 40 && d.moved < 40) { cToast('볼을 잡고 위로 길게 끌었다 놓아 보세요!'); return; }
+    throwBall(d.x, d.y);
+  }
+
+  /* ---------- 이벤트 연결 ---------- */
+  if (cGl) {
+    cGl.addEventListener('pointerdown', onCatchPointerDown, { passive: true });
+    cGl.addEventListener('pointermove', onCatchPointerMove, { passive: true });
+    cGl.addEventListener('pointerup', onCatchPointerUp, { passive: true });
+    cGl.addEventListener('pointercancel', onCatchPointerUp, { passive: true });
+  }
+  cThrow.addEventListener('pointerdown', onBallDown);
+  window.addEventListener('pointermove', onBallMove, { passive: true });
+  window.addEventListener('pointerup', onBallUp);
+  window.addEventListener('pointercancel', onBallUp);
+  $('#cExit').addEventListener('click', () => { cs.tap(); exitCatch(); });
+  $('#cSnd').addEventListener('click', () => {
+    SND.muted = !SND.muted;
+    $('#cSnd').textContent = SND.muted ? '🔇' : '🔊';
+    const vb = $('#sndBtn'); if (vb) vb.textContent = SND.muted ? '🔇' : '🔊';
+    if (!SND.muted) cs.tap();
+    cToast(SND.muted ? '소리를 껐어요' : '소리를 켰어요', 1200);
+  });
+  $('#cDex').addEventListener('click', openDex);
+  $('#cDexClose').addEventListener('click', () => { cs.tap(); closeDex(); });
+  $('#cDexModal').addEventListener('click', e => { if (e.target.id === 'cDexModal') closeDex(); });
+  document.querySelectorAll('.dexTrainer button').forEach(b => {
+    b.addEventListener('click', () => {
+      CATCH.dex = CATCH.dex || dexLoad();
+      CATCH.dex.trainer = b.dataset.trainer;
+      dexSave(); renderDex(); updateDexBadge(); cs.tap();
+    });
+  });
+  $('#cFind').addEventListener('click', () => {
+    if (CATCH.phase !== 'idle') return;
+    cs.tap();
+    const p = spawnPoke();
+    if (p) cToast('🔍 ' + p.name + '을(를) 찾았어요! ' + RAR[p.rar].stars, 1900);
+  });
+  $('#cGyro').addEventListener('click', () => {
+    cs.tap();
+    if (CATCH.gyroHas) { cToast('🧭 폰을 기울여 둘러보는 중이에요', 1600); return; }
+    catchGyroStart(true);
+    cHint('폰을 좌우로 돌리면 포켓몬이 방 안에 서 있는 것처럼 보여요 🧭', 3600);
+  });
+  $('#cCamBtn').addEventListener('click', async () => {
+    cs.tap();
+    if (CATCH.camOn) { catchCamStop(); cToast('카메라를 껐어요 · 가상 공원에서 놀아요 🌳', 1800); catchResize(); return; }
+    const ok = await catchCamStart();
+    if (ok) { cToast('📷 카메라를 켰어요! 방 안에 포켓몬이 나타나요', 2000); catchResize(); }
+    else cToast('카메라를 켤 수 없어요 · 가상 공원에서 놀아요 🌳', 2200);
+  });
+  document.querySelectorAll('.cBallSel').forEach(b => {
+    b.addEventListener('click', () => setBall(b.dataset.ball));
+  });
+
+  addEventListener('resize', () => { if (CATCH.on) catchResize(); });
+  addEventListener('orientationchange', () => setTimeout(() => { if (CATCH.on) catchResize(); }, 260));
+
+  /* ---------- CATCH 공개 훅 ---------- */
+  CATCH.enter = enterCatch;
+  CATCH.exit = exitCatch;
+  CATCH.resize = catchResize;
+  CATCH.step = catchStep;
+  CATCH.spawn = spawnPoke;
+
+  /* ---------- 테스트 훅 ---------- */
+  window.__CATCH = {
+    on() { return CATCH.on; },
+    state() {
+      const ts = targetScreen();
+      return {
+        on: CATCH.on, cam: CATCH.camOn, camErr: CATCH.camErr,
+        phase: CATCH.phase, ball: CATCH.ball, yaw: +CATCH.yaw.toFixed(3), pitch: +CATCH.pitch.toFixed(3),
+        gyro: CATCH.gyroHas, gyroListening: CATCH.gyroListening, gyroDenied: CATCH.gyroDenied, gyroEvents: CATCH.gyroEvents || 0,
+        target: CATCH.target ? { n: CATCH.target.n, name: CATCH.target.name, rar: CATCH.target.rar } : null,
+        screen: ts ? { x: Math.round(ts.sx), y: Math.round(ts.sy), size: Math.round(ts.size), off: ts.off } : null,
+        seq: CATCH.seq ? +CATCH.seq.t.toFixed(2) : null,
+        result: CATCH.seq ? CATCH.seq.result : null,
+        dex: dexTotals(dexMap()),
+        trainer: CATCH.dex ? CATCH.dex.trainer : null,
+        errs: window.__errs.slice(0, 8)
+      };
+    },
+    async enter() { return await enterCatch(); },
+    exit() { return exitCatch(); },
+    spawn(n) { const p = spawnPoke(n, true); return p ? p.name : null; },
+    setBall(k) { setBall(k); return CATCH.ball; },
+    setTrainer(t) { CATCH.dex = CATCH.dex || dexLoad(); if (CATCH.dex.dex[t]) { CATCH.dex.trainer = t; dexSave(); updateDexBadge(); if ($('#cDexModal').classList.contains('show')) renderDex(); } return CATCH.dex.trainer; },
+    luck(v) { CATCH.luck = v == null ? null : v; return CATCH.luck; },
+    throwTo(x, y) {
+      const r = cThrow.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const ev = (t, px, py) => cThrow.dispatchEvent(new PointerEvent(t, { pointerId: 71, clientX: px, clientY: py, bubbles: true, pointerType: 'touch', isPrimary: true, cancelable: true }));
+      ev('pointerdown', cx, cy);
+      for (let i = 1; i <= 6; i++) ev('pointermove', cx + (x - cx) * i / 6, cy + (y - cy) * i / 6);
+      ev('pointerup', x, y);
+      return { from: { x: Math.round(cx), y: Math.round(cy) }, to: { x: Math.round(x), y: Math.round(y) } };
+    },
+    autoThrow() {
+      const ts = targetScreen();
+      if (!ts) return null;
+      return this.throwTo(ts.sx, ts.sy - ts.size * 0.42);
+    },
+    openDex() { openDex(); return true; },
+    closeDex() { closeDex(); return true; },
+    dex() { return JSON.parse(JSON.stringify(CATCH.dex || dexLoad())); },
+    resetDex() { try { localStorage.removeItem(DEX_KEY); } catch (_) {} CATCH.dex = dexLoad(); updateDexBadge(); renderDex(); return true; },
+    look(yaw, pitch) { CATCH.yawT = yaw == null ? CATCH.yawT : yaw; CATCH.pitchT = pitch == null ? CATCH.pitchT : pitch; return { yaw: CATCH.yawT, pitch: CATCH.pitchT }; },
+    park() { return CATCH.park ? { pw: CATCH.park.pw, ph: CATCH.park.ph } : null; }
+  };
+
   /* ---------- 메인 루프 ---------- */
   function loop(now) {
     const dt = Math.min(0.05, Math.max(0, (now - S.last) / 1000));
     S.last = now; S.t += dt;
+    if (CATCH.on && CATCH.step) {
+      try { CATCH.step(dt); } catch (e) { if (!CATCH._err) { CATCH._err = 1; console.error(e); } }
+      requestAnimationFrame(loop);
+      return;
+    }
     applyView(dt);
     if (AR.on) { try { arTick(); } catch (e) {} }
     try { S.active.update(S.t, dt); } catch (e) { if (!S._updErr) { S._updErr = 1; console.error(e); } }
@@ -3725,6 +5114,9 @@ function boot() {
     $('#hint').classList.add('show');
     setTimeout(() => $('#hint').classList.remove('show'), 6500);
   }, 420);
+
+  /* vr.html#catch 로 바로 들어오기 */
+  if (location.hash === '#catch') setTimeout(() => { try { CATCH.enter && CATCH.enter(); } catch (_) {} }, 700);
 
   /* ---------- 테스트 훅 ---------- */
   window.__VR = {
