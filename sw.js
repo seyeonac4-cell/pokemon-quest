@@ -16,7 +16,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v24';
+const CACHE_NAME = 'pickle-offline-games-v25';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -163,7 +163,11 @@ const GAME_FILES = [
   /* 근무표 — 온라인이면 항상 새 파일(네트워크 우선), 오프라인이면 마지막으로 본 화면 */
   './shift-seyeon.html',
   './shift.html',
-  './shift-sujin.html'
+  './shift-sujin.html',
+  /* 웁스튜브 — 껍데기(목록)만 담아 둔다. 영상은 어차피 인터넷이 있어야 나오고,
+     온라인이면 이 목록도 항상 네트워크에서 새로 받는다(Network-First). */
+  './oopstube.html',
+  './oopstube-data.js'
 ];
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
