@@ -1879,90 +1879,90 @@ window.OOPSTUBE = {
    "sections": [
     {
      "key": "wonder",
-     "name": "📖 Wonder",
+     "name": "📖 원더 (Wonder)",
      "desc": "R. J. Palacio · AR 4.8 · 미국 4~6학년 · 12편",
      "items": [
       {
        "id": "r0EZ1rjk25w",
        "t": "Wonder · 1–4장",
-       "k": "WONDER Part 1 August Chapters 1–4",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "12:04"
       },
       {
        "id": "otnwb_OwV5o",
        "t": "Wonder · 5–7장",
-       "k": "WONDER Part 1 August Chapters 5–7",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "16:53"
       },
       {
        "id": "AHsUkI7fGto",
        "t": "Wonder · 8–10장",
-       "k": "WONDER Part 1 August Chapters 8–10",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "23:23"
       },
       {
        "id": "L1zO46v2tsk",
        "t": "Wonder · 11–15장",
-       "k": "WONDER Part 1 August Chapters 11–15",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "21:17"
       },
       {
        "id": "L9N6Csr1DVU",
        "t": "Wonder · 16–19장",
-       "k": "WONDER Part 1 August Chapters 16–19",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "14:55"
       },
       {
        "id": "HXN6IodR_lk",
        "t": "Wonder · 20–24장",
-       "k": "WONDER Part 1 August Chapters 20–24",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "18:17"
       },
       {
        "id": "saBR2x6Gg8I",
        "t": "Wonder · 25–31장",
-       "k": "WONDER Part 1 August Chapters 25–31",
+       "k": "원더 · Part 1 August",
        "ch": "MrsMorrisReads",
        "len": "22:37"
       },
       {
        "id": "JnOExb4MARQ",
        "t": "Wonder · 32–35장",
-       "k": "WONDER Part 2 Via Chapters 32–35",
+       "k": "원더 · Part 2 Via",
        "ch": "MrsMorrisReads",
        "len": "16:49"
       },
       {
        "id": "wUA5ZjTbhmk",
        "t": "Wonder · 36–40장",
-       "k": "WONDER Part 2 Via Chapters 36–40",
+       "k": "원더 · Part 2 Via",
        "ch": "MrsMorrisReads",
        "len": "15:38"
       },
       {
        "id": "RyvUfV1G0-Q",
        "t": "Wonder · 41–47장",
-       "k": "WONDER Part 2 Via Chapters 41–47",
+       "k": "원더 · Part 2 Via",
        "ch": "MrsMorrisReads",
        "len": "26:15"
       },
       {
        "id": "fjilQJT3Los",
        "t": "Wonder · 48–53장",
-       "k": "WONDER Part 3 Summer Chapters 48–53",
+       "k": "원더 · Part 3 Summer",
        "ch": "MrsMorrisReads",
        "len": "22:28"
       },
       {
        "id": "jHkVxFzuFrA",
        "t": "Wonder · 54–59장",
-       "k": "WONDER Part 4 Jack Chapters 54–59",
+       "k": "원더 · Part 4 Jack",
        "ch": "MrsMorrisReads",
        "len": "21:52"
       }
@@ -1970,146 +1970,146 @@ window.OOPSTUBE = {
     },
     {
      "key": "the-wild-robot",
-     "name": "📖 The Wild Robot",
+     "name": "📖 와일드 로봇 (The Wild Robot)",
      "desc": "Peter Brown · AR 5.1 · 미국 4~6학년 · 20편",
      "items": [
       {
        "id": "NPN8gE_LqcA",
        "t": "The Wild Robot · 1–4장",
-       "k": "The Wild Robot Chapters 1–4",
+       "k": "와일드 로봇 · Ch 1–4",
        "ch": "Magic Book Club",
        "len": "6:56"
       },
       {
        "id": "NsjCjdfRfGk",
        "t": "The Wild Robot · 5–7장",
-       "k": "The Wild Robot Chapters 5–7",
+       "k": "와일드 로봇 · Ch 5–7",
        "ch": "Magic Book Club",
        "len": "5:39"
       },
       {
        "id": "Q5vaaOFHTvA",
        "t": "The Wild Robot · 8–12장",
-       "k": "The Wild Robot Chapters 8–12",
+       "k": "와일드 로봇 · Ch 8–12",
        "ch": "Magic Book Club",
        "len": "7:24"
       },
       {
        "id": "v5Pw-mIxKtI",
        "t": "The Wild Robot · 13–15장",
-       "k": "The Wild Robot Chapters 13–15",
+       "k": "와일드 로봇 · Ch 13–15",
        "ch": "Magic Book Club",
        "len": "6:09"
       },
       {
        "id": "gOIz3eiBfMw",
        "t": "The Wild Robot · 16–19장",
-       "k": "The Wild Robot Chapters 16–19",
+       "k": "와일드 로봇 · Ch 16–19",
        "ch": "Magic Book Club",
        "len": "5:59"
       },
       {
        "id": "Z6b9DWr3obQ",
        "t": "The Wild Robot · 20–22장",
-       "k": "The Wild Robot Chapters 20–22",
+       "k": "와일드 로봇 · Ch 20–22",
        "ch": "Magic Book Club",
        "len": "7:22"
       },
       {
        "id": "A0qm-lQcd58",
        "t": "The Wild Robot · 23–25장",
-       "k": "The Wild Robot Chapters 23–25",
+       "k": "와일드 로봇 · Ch 23–25",
        "ch": "Magic Book Club",
        "len": "6:37"
       },
       {
        "id": "U6qmm-wDEHg",
        "t": "The Wild Robot · 26장",
-       "k": "The Wild Robot Chapter 26",
+       "k": "와일드 로봇 · Ch 26",
        "ch": "Magic Book Club",
        "len": "6:45"
       },
       {
        "id": "_f0ztnk7nkk",
        "t": "The Wild Robot · 27–28장",
-       "k": "The Wild Robot Chapters 27–28",
+       "k": "와일드 로봇 · Ch 27–28",
        "ch": "Magic Book Club",
        "len": "6:49"
       },
       {
        "id": "TAN7dsU1vEc",
        "t": "The Wild Robot · 29–31장",
-       "k": "The Wild Robot Chapters 29–31",
+       "k": "와일드 로봇 · Ch 29–31",
        "ch": "Magic Book Club",
        "len": "11:43"
       },
       {
        "id": "ovAQZdQn1jw",
        "t": "The Wild Robot · 32–35장",
-       "k": "The Wild Robot Chapters 32–35",
+       "k": "와일드 로봇 · Ch 32–35",
        "ch": "Magic Book Club",
        "len": "11:14"
       },
       {
        "id": "RFGKfP9wsis",
        "t": "The Wild Robot · 36–38장",
-       "k": "The Wild Robot Chapters 36–38",
+       "k": "와일드 로봇 · Ch 36–38",
        "ch": "Magic Book Club",
        "len": "4:57"
       },
       {
        "id": "nHEUcvlAxTA",
        "t": "The Wild Robot · 39–40장",
-       "k": "The Wild Robot Chapters 39–40",
+       "k": "와일드 로봇 · Ch 39–40",
        "ch": "Magic Book Club",
        "len": "5:42"
       },
       {
        "id": "cNxI8GcgSsI",
        "t": "The Wild Robot · 41–42장",
-       "k": "The Wild Robot Chapters 41–42",
+       "k": "와일드 로봇 · Ch 41–42",
        "ch": "Magic Book Club",
        "len": "7:15"
       },
       {
        "id": "eW2OcKaiG3Y",
        "t": "The Wild Robot · 46–47장",
-       "k": "The Wild Robot Chapters 46–47",
+       "k": "와일드 로봇 · Ch 46–47",
        "ch": "Magic Book Club",
        "len": "9:58"
       },
       {
        "id": "f5HyUNSHJ5Y",
        "t": "The Wild Robot · 48–50장",
-       "k": "The Wild Robot Chapters 48–50",
+       "k": "와일드 로봇 · Ch 48–50",
        "ch": "Magic Book Club",
        "len": "7:54"
       },
       {
        "id": "gptMComca1E",
        "t": "The Wild Robot · 51–54장",
-       "k": "The Wild Robot Chapters 51–54",
+       "k": "와일드 로봇 · Ch 51–54",
        "ch": "Magic Book Club",
        "len": "13:09"
       },
       {
        "id": "qMMJkyBTc6I",
        "t": "The Wild Robot · 59–63장",
-       "k": "The Wild Robot Chapters 59–63",
+       "k": "와일드 로봇 · Ch 59–63",
        "ch": "Magic Book Club",
        "len": "16:14"
       },
       {
        "id": "lcYX6k9_HPs",
        "t": "The Wild Robot · 64–69장",
-       "k": "The Wild Robot Chapters 64–69",
+       "k": "와일드 로봇 · Ch 64–69",
        "ch": "Magic Book Club",
        "len": "13:28"
       },
       {
        "id": "H4COiRWMHs0",
        "t": "The Wild Robot · 70–73장",
-       "k": "The Wild Robot Chapters 70–73",
+       "k": "와일드 로봇 · Ch 70–73",
        "ch": "Magic Book Club",
        "len": "16:19"
       }
@@ -2117,34 +2117,34 @@ window.OOPSTUBE = {
     },
     {
      "key": "holes",
-     "name": "📖 Holes",
+     "name": "📖 홀스 (Holes)",
      "desc": "Louis Sachar · AR 4.6 · 미국 4~6학년 · 4편",
      "items": [
       {
        "id": "As40yLPY0iY",
        "t": "Holes · 1–3장",
-       "k": "HOLES 1~3장 낭독",
+       "k": "홀스 · Chapters 1–3",
        "ch": "MrsMorrisReads",
        "len": "10:19"
       },
       {
        "id": "bqDEmFbtyB0",
        "t": "Holes · 4–5장",
-       "k": "《홀스》 4~5장 낭독",
+       "k": "홀스 · Chapters 4–5",
        "ch": "MrsMorrisReads",
        "len": "13:55"
       },
       {
        "id": "j8JFsQhcrFc",
        "t": "Holes · 6장",
-       "k": "《홀스》 6장 낭독",
+       "k": "홀스 · Chapter 6",
        "ch": "MrsMorrisReads",
        "len": "8:04"
       },
       {
        "id": "PmArVMo3C5M",
        "t": "Holes · 7장",
-       "k": "《홀스》 7장 낭독",
+       "k": "홀스 · Chapter 7",
        "ch": "MrsMorrisReads",
        "len": "24:33"
       }
