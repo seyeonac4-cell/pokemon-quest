@@ -70,6 +70,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 #sndBtn{pointer-events:auto;min-width:var(--tbBtn2);padding:0 7px;font-size:15px}
 #sndBtn[data-on="0"]{opacity:.62;background:linear-gradient(180deg,#f2f4f9,#e6ebf5)}
 /* 🎵 가요 미니 플레이어 — 상단 줄 아래 한 줄 바 (3D 화면을 가리지 않아요) */
+/* 🚪 마을로 — 구역에 들어왔을 때만 위쪽 HUD에 뜨는 버튼 (아래 조작 버튼과 안 섞이게) */
+#zoneBackBtn{display:none;flex:0 0 auto;padding:0 11px;gap:4px;font-size:13.5px;
+  background:linear-gradient(180deg,#fff2f7,#ffd9e7);border-color:#ffc6d9;color:#a3275c}
+#zoneBackBtn.on{display:inline-flex}
+#zoneBackBtn:active{transform:scale(.94)}
+#zoneBackBtn .zbIco{font-size:15px;line-height:1}
 #jbBtn{pointer-events:auto;font-size:12.5px}
 #jbBtn[data-on="1"]{background:linear-gradient(180deg,#fff0f7,#ffd9ea);border-color:#ffc2da;color:#a02b5c}
 /* 유튜브 iframe은 1×1·투명도 .01로만 숨겨요 (display:none이면 소리가 멈춰요) */
@@ -465,6 +471,8 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
         <button class="tb prof" id="profBtn" type="button"><span id="profEmo">🦊</span>&nbsp;<span id="profName">윤진</span></button>
         <div class="grow"></div>
         <div class="pill" id="coinChip">🪙 <b id="coinVal">50</b></div>
+        <!-- 🚪 마을로 돌아가기: 구역(허브 말고)에 있을 때만 맨 위에 떠요 -->
+        <button class="tb" id="zoneBackBtn" type="button" aria-label="마을로 돌아가기" title="마을 광장으로 돌아가기"><span class="zbIco" aria-hidden="true">🚪</span><span>마을로</span></button>
       </div>
       <div class="tbrow tbrow2">
         <button class="tb" id="viewBtn" type="button" data-mode="third" aria-label="1인칭 시점으로 바꾸기" title="시점 바꾸기 (V)">
@@ -8786,7 +8794,7 @@ function boot() {
         const wa = wpActions();
         for (let wi = 0; wi < wa.length; wi++) acts.push(wa[wi]);
       }
-      if (curZoneId() !== 'hub') acts.push({ a: 'zoneBack', cls: 'gray', label: '🚪 마을로 돌아가기' });
+      /* 🚪 '마을로' 버튼은 2026-12-12에 위쪽 HUD(#zoneBackBtn)로 옮겼어요 — 아래 조작 버튼과 섞이지 않게 */
       if (P.stuck) {
         const live = Object.keys(FB.remotes || {}).length > 0;
         if (live) acts.push({ a: 'shout', cls: 'pink', label: '📣 도와달라고 외치기' });
@@ -8831,6 +8839,15 @@ function boot() {
       else if (a === 'snack' || a === 'tag') GAME.act(a);
     });
   }
+  /* 🚪 위쪽 '마을로' 버튼 — 예전 아래쪽 zoneBack과 똑같이 마을 광장 입구로 돌아가요 */
+  const zoneBackBtnEl = $('#zoneBackBtn');
+  if (zoneBackBtnEl) {
+    zoneBackBtnEl.addEventListener('click', () => {
+      if (curZoneId() === 'hub') return;
+      wpAct('zoneBack');
+    });
+  }
+  paintZoneBack();
   const swimPanelEl = $('#swimPanel');
   if (swimPanelEl) {
     swimPanelEl.addEventListener('click', (e) => {
@@ -9230,6 +9247,12 @@ function boot() {
     if (sb) sb.textContent = d.sub;
     if (chip && pop) { chip.classList.add('pop'); setTimeout(() => { try { chip.classList.remove('pop'); } catch (e) {} }, 300); }
   }
+  /* 🚪 위쪽 '마을로' 버튼 보이기/숨기기 (마을 광장일 땐 숨겨요) */
+  function paintZoneBack() {
+    const b = $('#zoneBackBtn');
+    if (!b) return;
+    b.classList.toggle('on', curZoneId() !== 'hub');
+  }
   function snapCamera() {
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     camTarget.set(P.x, P.y + 1.5, P.z);
@@ -9271,10 +9294,11 @@ function boot() {
     pitch = (sp.pitch == null ? 0.3 : sp.pitch);
     snapCamera();
     paintZoneChip(true);
+    paintZoneBack();
     const d = ZDEFS[id];
     if (performance.now() - zoneBannerAt > 500) {
       zoneBannerAt = performance.now();
-      showBanner2(d.ico + ' ' + d.nm, id === 'hub' ? '입구 발판에 서면 구역으로 이동해요' : '🚪 마을로 돌아가기 버튼으로 나가요');
+      showBanner2(d.ico + ' ' + d.nm, id === 'hub' ? '입구 발판에 서면 구역으로 이동해요' : '위쪽 🚪 마을로 버튼을 누르면 돌아가요');
     }
     try { AU.go(); } catch (e) {}
     try { toast(id === 'hub' ? '🏡 마을 광장에 왔어요!' : d.ico + ' ' + d.nm + '에 들어왔어요!', 1900); } catch (e) {}
