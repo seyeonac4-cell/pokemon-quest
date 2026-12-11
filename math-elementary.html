@@ -193,7 +193,13 @@ a{color:inherit;text-decoration:none}
 .vpk .vpthumb img{display:block; width:100%; height:100%; object-fit:cover}
 .vpk .vpname{display:block; padding:4px 6px 5px; font-size:11px; font-weight:900; line-height:1.25; color:#0E2A45}
 .vpk .vpdur{position:absolute; right:3px; bottom:3px; padding:0 4px; border-radius:6px; background:rgba(16,36,59,.82); color:#fff; font-size:10px; font-weight:900}
-.vtip{margin:0; padding:7px 10px 10px; font-size:10.5px; font-weight:800; color:#7B93A8; text-align:center; line-height:1.45}
+.vtip{margin:0; padding:7px 10px 6px; font-size:10.5px; font-weight:800; color:#7B93A8; text-align:center; line-height:1.45}
+.vunlockrow{padding:0 10px 10px; text-align:center}
+.vunlockrow button{
+  min-height:34px; padding:6px 13px; border-radius:11px; background:#F7FBFF;
+  border:2px solid #CFE3F5; color:#33557A; font-size:11.5px; font-weight:900;
+}
+.vunlockrow button.on{background:#FFF6D6; border-color:#FFD34D; color:#8A5300}
 
 /* 영상 쉬자 카드 (20분마다) */
 .vrestcard{position:absolute; inset:0; z-index:9; display:grid; place-items:center; background:rgba(10,32,50,.86); padding:16px; border-radius:20px}
@@ -930,6 +936,7 @@ body.pdfbody .app{display:none!important}
     </div>
     <div class="vpick" id="vPick" aria-label="이 주제의 다른 영상"></div>
     <p class="vtip">공식 넘버블록스 영상만 나와요. 유튜브로 나가지 않게 막아 두었어요.</p>
+    <div class="vunlockrow"><button id="vUnlock" type="button">🔓 광고 건너뛰기 · 화면 조작</button></div>
     <div class="vrestcard" id="vRest" hidden>
       <div class="vrbox">
         <div class="vr1" aria-hidden="true">🌞</div>
@@ -3622,6 +3629,26 @@ function renderVideos(){
 /* ---------- 영상 재생 (색션 안에서만) ---------- */
 var vidNow = null, vState = -1;
 var vCurS = 0, vDurS = 0, vDragging = false, vGuardUntil = 0, pendingSeek = null, posTimer = null;
+var vUnlockOn = false, vUnlockTimer = null;
+
+/* 유튜브 화면은 덮개로 막아 두고, 광고 건너뛰기·화질 변경이 필요할 때만 30초 동안 열어 준다. */
+function setUnlock(on){
+  vUnlockOn = !!on;
+  if($('vHit')){
+    $('vHit').hidden = vUnlockOn
+      || $('vModal').hidden === true
+      || ($('vEnd') && $('vEnd').hidden === false)
+      || ($('vErr') && $('vErr').hidden === false)
+      || ($('vRest') && $('vRest').hidden === false);
+  }
+  var b = $('vUnlock');
+  if(b){
+    b.textContent = vUnlockOn ? '🔒 다시 잠그기 (30초 뒤 자동)' : '🔓 광고 건너뛰기 · 화면 조작';
+    b.classList.toggle('on', vUnlockOn);
+  }
+  if(vUnlockTimer){ clearTimeout(vUnlockTimer); vUnlockTimer = null; }
+  if(vUnlockOn) vUnlockTimer = setTimeout(function(){ setUnlock(false); }, 30000);
+}
 
 function originUrl(){ try{ return location.origin; }catch(e){ return ''; } }
 function vIframe(){ var f = $('vFrame'); return f ? f.querySelector('iframe') : null; }
@@ -3700,7 +3727,7 @@ function mountVideo(autoplay){
   $('vEnd').hidden = true;
   if($('vErr')) $('vErr').hidden = true;
   $('vPause').hidden = true;
-  $('vHit').hidden = false;
+  setUnlock(vUnlockOn);
   vState = -1;
   paintVToggle();
   vDragging = false;
@@ -3778,6 +3805,7 @@ function pickVideo(v){
 function openVideo(v){
   if(!v) return;
   ac(); sfxTap();
+  setUnlock(false);
   vidNow = v;
   pendingSeek = null;
   $('vTitle').textContent = '🎬 ' + v.ko;
@@ -3792,6 +3820,7 @@ function openVideo(v){
 }
 function closeVideo(){
   if(fsOn() || ($('vSheet') && $('vSheet').classList.contains('fs'))) exitFs();
+  setUnlock(false);
   var f = vIframe();
   if(f) f.remove();
   if($('vEnd')) $('vEnd').hidden = true;
@@ -3817,6 +3846,7 @@ function nextOf(v){
 }
 function videoEnded(){
   markWatched();
+  setUnlock(false);
   var f = vIframe();
   if(f) f.remove();
   if($('vHit')) $('vHit').hidden = true;
@@ -3832,6 +3862,7 @@ function videoEnded(){
   vState = 0; paintVToggle();
 }
 function videoError(code){
+  setUnlock(false);
   var f = vIframe();
   if(f) f.remove();
   if($('vHit')) $('vHit').hidden = true;
@@ -3939,12 +3970,16 @@ if($('vErrNext')) $('vErrNext').addEventListener('click', function(){
   if(nxt) pickVideo(nxt);
 });
 if($('vErrClose')) $('vErrClose').addEventListener('click', function(){ sfxTap(); closeVideo(); });
-if($('vRestStop')) $('vRestStop').addEventListener('click', function(){ sfxTap(); VM.nextRest = VM.secs + 1200; vsave(); closeVideo(); });
-if($('vRestMore')) $('vRestMore').addEventListener('click', function(){
+if($('vRestStop')) $('vRestStop').addEventListener('click', function(){ sfxTap(); VM.nextRest = VM.secs + 1200; vsave(); closeVideo(); });if($('vRestMore')) $('vRestMore').addEventListener('click', function(){
   sfxTap();
   VM.nextRest = VM.secs + 1200; vsave();
   $('vRest').hidden = true;
+  setUnlock(false);
   vCmd('playVideo');
+});
+if($('vUnlock')) $('vUnlock').addEventListener('click', function(){
+  ac(); sfxTap();
+  setUnlock(!vUnlockOn);
 });
 
 /* 전체화면 */
@@ -4062,6 +4097,7 @@ window.__me = {
     next: function(){ var n = nextOf(vidNow); if(n) pickVideo(n); return n && n.id; },
     close: function(){ closeVideo(); },
     simState: function(s){ vState = s; paintVToggle(); return vState; },
+    unlock: function(on){ setUnlock(on); return { on:vUnlockOn, hitHidden:$('vHit').hidden, label:$('vUnlock').textContent }; },
     ended: function(){ videoEnded(); },
     fail: function(c){ videoError(c || 150); },
     restNow: function(){ VM.day = vToday(); VM.secs = 1200; VM.nextRest = 1200; },
