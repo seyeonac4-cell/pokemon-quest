@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/idol/idol-icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/idol/idol-icon-180.png">
 <link rel="manifest" href="./manifest-idol.json">
-<title>📰 윤진이의 매일 아이돌·트렌드 신문</title>
+<title>📰 윤진이의 매일 트렌드 신문</title>
 <style>
 /* ============================================================
    📰 윤진이의 매일 아이돌·트렌드 신문
@@ -115,8 +115,60 @@ body{
 }
 .greet b{color:var(--red)}
 
-/* ---------- 섹션 머리 ---------- */
-.sec{margin-top:26px}
+/* ---------- 구역 내비 (sticky 칩) ---------- */
+.znav{
+  position:sticky;top:var(--tbh,30px);z-index:35;
+  margin:14px -16px 0;padding:8px 16px 7px;
+  background:var(--paper);border-bottom:1px solid var(--line);
+  box-shadow:0 6px 14px -10px rgba(56,44,28,.45);
+  display:none;
+}
+.znav-in{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-ms-overflow-style:none;max-width:1060px;margin:0 auto}
+.znav-in::-webkit-scrollbar{display:none}
+.zchip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+  border:1.5px solid var(--line2);background:#fffdf6;color:var(--ink2);
+  font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.02em;
+  padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:background .18s,color .18s,border-color .18s;
+}
+.zchip b{font-weight:900;font-size:10.5px;color:var(--muted);letter-spacing:0}
+.zchip:active{transform:scale(.97)}
+.zchip.on{background:linear-gradient(135deg,#241c33,#4a2f6b);color:#fff;border-color:transparent}
+.zchip.on b{color:#dccbf5}
+
+/* ---------- 구역 헤드라인 (homet.html처럼 구역별 배너) ---------- */
+.sec{margin-top:26px;scroll-margin-top:calc(var(--tbh,30px) + 56px)}
+.zone{
+  position:relative;overflow:hidden;border-radius:16px;
+  padding:15px 17px 14px;color:#fff;
+  background:linear-gradient(135deg,var(--z1,#3c2a58),var(--z2,#1a1026));
+  box-shadow:0 14px 32px rgba(40,26,60,.20);
+}
+.zone:before{
+  content:attr(data-mark);position:absolute;right:-4px;bottom:-34px;
+  font-size:112px;line-height:1;opacity:.14;pointer-events:none;
+}
+.zone-kick{font-size:10px;font-weight:900;letter-spacing:.18em;color:rgba(255,255,255,.66)}
+.zone-name{
+  margin:6px 0 0;font-family:var(--head);font-weight:900;
+  font-size:clamp(21px,5.3vw,26px);letter-spacing:-.045em;line-height:1.24;text-wrap:balance;
+}
+.zone-head{
+  margin:9px 0 0;font-family:"Nanum Myeongjo",serif;font-weight:800;
+  font-size:clamp(15.5px,4vw,18px);line-height:1.44;letter-spacing:-.025em;color:#fff;text-wrap:balance;
+}
+.zone-sub{margin:6px 0 0;font-size:12.2px;line-height:1.62;color:rgba(255,255,255,.82);letter-spacing:-.01em}
+.zone-meta{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:11px}
+.zone-count{
+  font-size:10.5px;font-weight:900;letter-spacing:.06em;color:#fff;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);
+  border-radius:999px;padding:3px 10px;
+}
+.zone-ch{font-size:11.5px;font-weight:800;color:#ffe1a3;text-decoration:none;letter-spacing:-.01em}
+.zone-ch:hover{text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- 섹션 머리 (예전 방식 · 보관) ---------- */
 .sec-head{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;border-bottom:2.5px solid var(--ink);padding-bottom:7px}
 .sec-head h2{
   margin:0;flex:0 1 auto;min-width:0;
@@ -499,6 +551,10 @@ body{
     <p class="greet serif" id="greet">오늘의 신문을 준비하고 있어요…</p>
   </header>
 
+  <nav class="znav" id="znav" aria-label="구역 바로 가기">
+    <div class="znav-in" id="znavIn"></div>
+  </nav>
+
   <main id="paper">
     <div class="loading" id="loading">
       <div class="spin" aria-hidden="true"></div>
@@ -507,7 +563,7 @@ body{
   </main>
 
   <div class="foot">
-    <b>📰 윤진이의 매일 아이돌·트렌드 신문</b> — 우리 가족만 보는 신문이에요.<br>
+    <b>📰 윤진이의 매일 트렌드 신문</b> — 우리 가족만 보는 신문이에요.<br>
     영상은 각 가수·채널의 <b>공식 유튜브 채널</b> 영상이고, 신문 화면 안에서만 재생돼요.
     <div id="sources"></div>
     <div style="margin-top:6px">고친 날: <span id="updated">-</span></div>
@@ -703,6 +759,75 @@ body{
       + '</div>';
   }
 
+  /* ============================================================
+     구역(zone) 정의 — homet.html처럼 구역마다 큰 헤드라인 배너
+     ============================================================ */
+  var ZONES = {
+    read:     { z1:'#8a6b2f', z2:'#3a2a0c', mark:'📖', def:'📖 영어 원서 Read Aloud', nav:'📖 원서' },
+    memes:    { z1:'#e2600f', z2:'#7c2d12', mark:'😂', def:'😂 유행 밈 & 챌린지', nav:'😂 밈' },
+    idols:    { z1:'#7b2d8e', z2:'#2a0b3a', mark:'🎤', def:'🎤 요즘 뜨는 아이돌 뉴스', nav:'🎤 아이돌' },
+    wild:     { z1:'#18803e', z2:'#052e16', mark:'🐆', def:'🐆 와일드 크래츠 · 🍠 미국판 고구마머리', nav:'🐆 와일드',
+                ch:'https://www.youtube.com/@WildKratts', cht:'🐆 와일드 크래츠 채널' },
+    english:  { z1:'#1d4ed8', z2:'#0b1a45', mark:'🌍', def:'🌍 영어로 배우는 세상', nav:'🌍 영어' },
+    survival: { z1:'#9f1239', z2:'#4c0519', mark:'🎯', def:'🎯 영어 서바이벌 · 챌린지', nav:'🎯 서바이벌' },
+    learn:    { z1:'#7c5a1e', z2:'#33240a', mark:'🧠', def:'🧠 한국어 유익', nav:'🧠 유익' }
+  };
+
+  function zoneHead(key, count, kick) {
+    var z = ZONES[key] || {};
+    var m = (DATA && DATA.zoneMeta && DATA.zoneMeta[key]) || {};
+    return '<header class="zone" data-mark="' + esc(z.mark || '') + '" style="--z1:' + (z.z1 || '#3c2a58') + ';--z2:' + (z.z2 || '#1a1026') + '">'
+      + '<div class="zone-kick">' + esc(kick || '') + '</div>'
+      + '<h2 class="zone-name">' + esc(m.name || z.def || '') + '</h2>'
+      + (m.head ? '<p class="zone-head">' + esc(m.head) + '</p>' : '')
+      + (m.sub ? '<p class="zone-sub">' + esc(m.sub) + '</p>' : '')
+      + '<div class="zone-meta"><span class="zone-count">' + esc(count || '') + '</span>'
+      + (z.ch ? '<a class="zone-ch" href="' + z.ch + '" target="_blank" rel="noopener noreferrer">' + esc(z.cht || '채널 열기') + ' ↗</a>' : '')
+      + '</div></header>';
+  }
+
+  /* 구역 내비 칩 — 누르면 그 구역으로 점프, 화면에 보이는 구역은 칩이 켜진다 */
+  function buildNav(present) {
+    var box = $('znavIn'), nav = $('znav');
+    if (!box) return;
+    if (!present.length) { if (nav) nav.style.display = 'none'; return; }
+    if (nav) nav.style.display = 'block';
+    box.innerHTML = present.map(function (p) {
+      var z = ZONES[p.key] || {};
+      return '<button class="zchip" type="button" data-go="' + p.id + '">' + esc(z.nav || '') + '<b>' + p.n + '</b></button>';
+    }).join('');
+    if (!box.__bound) {
+      box.__bound = true;
+      box.addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== box && !(t.getAttribute && t.getAttribute('data-go'))) t = t.parentNode;
+        if (!t || t === box) return;
+        var el = $(t.getAttribute('data-go'));
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if (window.IntersectionObserver) {
+      if (!window.__zObs) {
+        window.__zObs = new IntersectionObserver(function (es) {
+          es.forEach(function (en) {
+            if (!en.isIntersecting || !en.target.id) return;
+            var id = en.target.id, chips = box.querySelectorAll('.zchip');
+            for (var i = 0; i < chips.length; i++) {
+              chips[i].classList.toggle('on', chips[i].getAttribute('data-go') === id);
+            }
+          });
+        }, { rootMargin: '-130px 0px -55% 0px', threshold: 0 });
+      }
+      present.forEach(function (p) { var el = $(p.id); if (el) window.__zObs.observe(el); });
+    }
+  }
+
+  /* 상단 띠 높이만큼 내비 칩을 붙여 둔다 */
+  function setTbh() {
+    var tb = document.querySelector('.topbar');
+    if (tb) document.documentElement.style.setProperty('--tbh', tb.offsetHeight + 'px');
+  }
+
   function render(d) {
     $('mastDate').textContent = d.dateLabel || '';
     $('mastIssue').textContent = (d.issue ? '제' + d.issue + '호' : '');
@@ -716,22 +841,44 @@ body{
         + '</ul></div>';
     }
 
-    /* 코너별로 따로 담았다가 아래에서 순서대로 붙인다.
-       순서(2026-11-30 세연님 요청): 영어 원서 Read Aloud → 영어(영어로 보는 세상·서바이벌) → 유익 → 1면·아이돌(맨 아래) → 한마디 */
-    var html = '';
-    var secTop = '', secIdol = '', secLearn = '', secEnglish = '', secSurvival = '', secRead = '', secSay = '';
+    /* 구역(zone)별로 담았다가 순서대로 붙인다.
+       순서: 📖 Read Aloud(맨 위, 2026-11-30 요청) → 😂 밈 → 🐆 와일드 크래츠·미국판 고구마머리
+             → 🌍 영어 → 🎯 서바이벌 → 🧠 한국어 유익 → 💬 한마디 */
+    var top = d.top || null;
+    var memeItems = Array.isArray(d.memes) ? d.memes : [];
+    var idolItems = Array.isArray(d.idols) ? d.idols : [];
+    var parts = [], present = [];
 
-    /* 1면 톱기사 */
-    if (d.top) {
-      var t = d.top, tv = t.video || {};
-      secTop += '<section class="sec" aria-labelledby="topTitle">'
-        + '<div class="sec-head"><h2 id="topTitle">1면 · 톱기사</h2>'
-        + '<span class="sub">오늘 가장 뜨거운 소식</span><span class="sec-count">TOP</span></div>'
-        + '<article class="top-story">'
+    /* ---------- 공용 카드 ---------- */
+    function bookCard(b) {
+      var v = b.video || {};
+      var rid = window.ReadAloud ? window.ReadAloud.matchBook(b.title) : null;
+      return '<article class="book-card">'
+        + videoButton(v, 'card-media', (b.title || '원서') + ' 낭독')
+        + '<div class="card-body">'
+        + '<div class="book-tags"><span class="book-badge">READ ALOUD</span>'
+        + (b.level ? '<span class="book-level">' + esc(b.level) + '</span>' : '') + '</div>'
+        + '<h3 class="book-title">' + esc(b.title || '') + '</h3>'
+        + '<p class="book-author">' + esc(b.author || '') + '</p>'
+        + '<div class="book-part">'
+        + (b.part ? '<span>' + esc(b.part) + '</span>' : '')
+        + (b.length ? '<span>⏱ ' + esc(b.length) + '</span>' : '') + '</div>'
+        + (rid ? '<button class="book-read-btn" type="button" data-read-book="' + esc(rid) + '">📖 이 책 10분 읽기 · 줄마다 해석</button>' : '')
+        + (b.summary ? '<p class="card-sum">' + esc(b.summary) + '</p>' : '')
+        + (b.hook ? '<div class="book-hook"><b>🎧 들으면서 생각해 봐</b>' + esc(b.hook) + '</div>' : '')
+        + (b.learn ? '<p class="learn-line">' + esc(b.learn) + '</p>' : '')
+        + wordsHtml(b.words)
+        + '<div class="src">' + esc(v.channel || '') + ' · 낭독 영상</div>'
+        + '</div></article>';
+    }
+
+    function topStory(t) {
+      var tv = t.video || {};
+      return '<article class="top-story">'
         + '<div class="top-grid">'
         + '<div>' + videoButton(tv, 'top-media', '톱기사', 'playbig') + '</div>'
         + '<div class="top-body">'
-        + '<span class="eyebrow">' + esc(t.eyebrow || '🔥 오늘의 핫이슈') + '</span>'
+        + '<span class="eyebrow">' + esc(t.eyebrow || '🔥 오늘의 톱') + '</span>'
         + '<div class="tagline">'
         + (t.group ? '<span class="tag">' + esc(t.group) + '</span>' : '')
         + (t.tag ? '<span class="tag trend">' + esc(t.tag) + '</span>' : '')
@@ -740,167 +887,159 @@ body{
         + '<p class="top-lead">' + esc(t.lead || '') + '</p>'
         + (t.facts && t.facts.length ? '<ul class="facts">' + t.facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '')
         + (t.tip ? '<div class="tipbox"><div class="tt">💡 윤진이를 위한 10초 요약 · 친구들이 이거 얘기할 때 아는 척 팁!</div><p>' + esc(t.tip) + '</p></div>' : '')
-        + '<button class="play-btn" type="button" data-vid="' + esc(tv.id || '') + '" data-title="' + esc(tv.title || '') + '" data-chan="' + esc(tv.channel || '') + '" aria-label="톱기사 영상 재생">▶ 영상으로 보기</button>'
-        + '</div></div></article></section>';
+        + (tv.id ? '<button class="play-btn" type="button" data-vid="' + esc(tv.id) + '" data-title="' + esc(tv.title || '') + '" data-chan="' + esc(tv.channel || '') + '" aria-label="톱기사 영상 재생">▶ 영상으로 보기</button>' : '')
+        + '</div></div></article>';
     }
 
-    /* 아이돌 뉴스 */
-    if (d.idols && d.idols.length) {
-      secIdol += '<section class="sec" aria-labelledby="idolTitle">'
-        + '<div class="sec-head"><h2 id="idolTitle">🎤 요즘 뜨는 아이돌 뉴스</h2>'
-        + '<span class="sub">친구들이 듣는 노래</span><span class="sec-count">' + d.idols.length + '건</span></div>'
-        + '<div class="cards">'
-        + d.idols.map(function (it) {
-          var v = it.video || {};
-          return '<article class="card">'
-            + videoButton(v, 'card-media', it.group || it.tag || '')
-            + '<div class="card-body">'
-            + '<div class="tagline">'
-            + (it.group ? '<span class="tag">' + esc(it.group) + '</span>' : '')
-            + (it.tag ? '<span class="tag trend">' + esc(it.tag) + '</span>' : '')
-            + '</div>'
-            + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
-            + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
-            + (it.tip ? '<div class="tipbox" style="margin-top:9px;padding:9px 11px"><p style="margin:0;font-size:12.2px">💡 ' + esc(it.tip) + '</p></div>' : '')
-            + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
-            + '</div></article>';
-        }).join('')
-        + '</div></section>';
+    function memeCard(it) {
+      var v = it.video || {};
+      return '<article class="card">'
+        + videoButton(v, 'card-media', it.headline || '영상')
+        + '<div class="card-body">'
+        + (it.group ? '<div class="tagline"><span class="tag trend">' + esc(it.group) + '</span></div>' : '')
+        + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
+        + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
+        + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
+        + (it.tip ? '<div class="tipbox" style="margin-top:9px;padding:9px 11px"><p style="margin:0;font-size:12.2px">💡 ' + esc(it.tip) + '</p></div>' : '')
+        + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
+        + '</div></article>';
     }
 
-    /* 유익한 영상 */
-    if (d.learn && d.learn.length) {
-      secLearn += '<section class="sec" aria-labelledby="learnTitle">'
-        + '<div class="sec-head"><h2 id="learnTitle">🧠 똑똑하고 꿀잼인 유익 영상</h2>'
-        + '<span class="sub">오늘의 배움 한 줄</span><span class="sec-count">' + d.learn.length + '편</span></div>'
-        + '<div class="cards three">'
-        + d.learn.map(function (it) {
-          var v = it.video || {};
-          return '<article class="card">'
-            + videoButton(v, 'card-media', it.source || '지식')
-            + '<div class="card-body">'
-            + '<div class="tagline"><span class="tag">' + esc(it.source || '지식') + '</span><span class="tag trend">배움</span></div>'
-            + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
-            + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
-            + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
-            + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
-            + '</div></article>';
-        }).join('')
-        + '</div></section>';
-    }
-
-    /* 영어로 배우는 유익 영상 */
-    if (d.english && d.english.length) {
-      secEnglish += '<section class="sec" aria-labelledby="enTitle">'
-        + '<div class="sec-head en"><h2 id="enTitle">🌍 영어로 배우는 유익 영상</h2>'
-        + '<span class="sub">에밀리 원더랩보다 한 단계 위 · 초3~중등</span><span class="sec-count">' + d.english.length + '편</span></div>'
-        + '<div class="cards">'
-        + d.english.map(function (it) {
-          var v = it.video || {};
-          return '<article class="card">'
-            + videoButton(v, 'card-media', it.source || '영어')
-            + '<div class="card-body">'
-            + '<div class="tagline"><span class="en-tag">ENGLISH</span>'
-            + (it.source ? '<span class="tag">' + esc(it.source) + '</span>' : '') + '</div>'
-            + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
-            + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
-            + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
-            + wordsHtml(it.words)
-            + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
-            + '</div></article>';
-        }).join('')
-        + '</div></section>';
-    }
-
-    /* 영어 서바이벌 · 챌린지 */
-    if (d.survival && d.survival.length) {
-      secSurvival += '<section class="sec" aria-labelledby="survTitle">'
-        + '<div class="sec-head en"><h2 id="survTitle">🏆 영어 서바이벌 · 챌린지</h2>'
-        + '<span class="sub">몰입해서 듣게 되는 영어</span><span class="sec-count">' + d.survival.length + '편</span></div>'
-        + '<div class="cards">'
-        + d.survival.map(function (it) {
-          var v = it.video || {};
-          return '<article class="card">'
-            + videoButton(v, 'card-media', it.source || '영어 서바이벌')
-            + '<div class="card-body">'
-            + '<div class="tagline"><span class="en-tag">ENGLISH</span>'
-            + (it.source ? '<span class="tag">' + esc(it.source) + '</span>' : '')
-            + '<span class="tag trend">' + esc(it.kind || '서바이벌') + '</span></div>'
-            + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
-            + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
-            + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
-            + wordsHtml(it.words)
-            + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
-            + '</div></article>';
-        }).join('')
-        + '</div></section>';
-    }
-
-    /* 영어 원서 Read Aloud · 책 읽어 주는 코너 */
+    /* ---------- 📖 영어 원서 Read Aloud (맨 위) ---------- */
     var ra = d.readAloud, raBooks = [];
     if (ra) raBooks = Array.isArray(ra) ? ra : (ra.books || []);
-    /* 하루 10분 원서 리딩 — 본문·사전은 read-aloud-data.js, 그리는 건 read-aloud.js */
-    var readerBlock = '<div id="raReader" class="rar"></div>';
-    if (raBooks.length) {
-      var raTitle = (!Array.isArray(ra) && ra.title) || '📖 오늘의 영어 원서 Read Aloud';
-      var raSub = (!Array.isArray(ra) && ra.sub) || '책 페이지가 화면에 크게 나오는 낭독 · 7~12분';
-      var raIntro = (!Array.isArray(ra) && ra.intro) || '';
-      secRead += '<section class="sec" aria-labelledby="raTitle">'
-        + '<div class="sec-head book"><h2 id="raTitle">' + esc(raTitle) + '</h2>'
-        + '<span class="sub">' + esc(raSub) + '</span>'
-        + '<span class="sec-count">' + raBooks.length + '권</span></div>'
-        + (raIntro ? '<div class="book-intro"><span class="bi">📚</span><div>' + esc(raIntro) + '</div></div>' : '')
-        + readerBlock
-        + '<div class="ra-divider"><span>🎧 영상으로 이어 듣기</span></div>'
-        + '<div class="books">'
-        + raBooks.map(function (b) {
-          var v = b.video || {};
-          var rid = window.ReadAloud ? window.ReadAloud.matchBook(b.title) : null;
-          return '<article class="book-card">'
-            + videoButton(v, 'card-media', (b.title || '원서') + ' 낭독')
-            + '<div class="card-body">'
-            + '<div class="book-tags"><span class="book-badge">READ ALOUD</span>'
-            + (b.level ? '<span class="book-level">' + esc(b.level) + '</span>' : '')
-            + '</div>'
-            + '<h3 class="book-title">' + esc(b.title || '') + '</h3>'
-            + '<p class="book-author">' + esc(b.author || '') + '</p>'
-            + '<div class="book-part">'
-            + (b.part ? '<span>' + esc(b.part) + '</span>' : '')
-            + (b.length ? '<span>⏱ ' + esc(b.length) + '</span>' : '')
-            + '</div>'
-            + (rid ? '<button class="book-read-btn" type="button" data-read-book="' + esc(rid) + '">📖 이 책 10분 읽기 · 줄마다 해석</button>' : '')
-            + (b.summary ? '<p class="card-sum">' + esc(b.summary) + '</p>' : '')
-            + (b.hook ? '<div class="book-hook"><b>🎧 들으면서 생각해 봐</b>' + esc(b.hook) + '</div>' : '')
-            + (b.learn ? '<p class="learn-line">' + esc(b.learn) + '</p>' : '')
-            + wordsHtml(b.words)
-            + '<div class="src">' + esc(v.channel || '') + ' · 낭독 영상</div>'
-            + '</div></article>';
-        }).join('')
-        + '</div></section>';
-    } else if (window.ReadAloud) {
-      /* 신문 데이터에 원서 목록이 없는 날에도 읽기 책장은 남긴다 */
-      secRead = '<section class="sec" aria-labelledby="raReaderTitle">'
-        + '<div class="sec-head book"><h2 id="raReaderTitle">📖 하루 10분 원서 리딩</h2>'
-        + '<span class="sub">줄마다 한글 해석 · 듣기 · 단어 뜻</span>'
-        + '<span class="sec-count">' + window.ReadAloud.books.length + '권</span></div>'
-        + readerBlock + '</section>';
+    var raN = raBooks.length || (window.ReadAloud ? window.ReadAloud.books.length : 0);
+    if (raBooks.length || window.ReadAloud) {
+      var raIntro = (!Array.isArray(ra) && ra && ra.intro) || '';
+      var sb = '<section class="sec" id="z-read">' + zoneHead('read', raN + '권', 'BOOKS · 하루 10분');
+      if (raIntro) sb += '<div class="book-intro"><span class="bi">📚</span><div>' + esc(raIntro) + '</div></div>';
+      sb += '<div id="raReader" class="rar"></div>';
+      if (raBooks.length) {
+        sb += '<div class="ra-divider"><span>🎧 영상으로 이어 듣기</span></div>'
+          + '<div class="books">' + raBooks.map(bookCard).join('') + '</div>';
+      }
+      sb += '</section>';
+      parts.push(sb); present.push({ key: 'read', id: 'z-read', n: raN });
     }
 
-    /* 한 줄 요약 카드 */
+    /* ---------- 😂 유행 밈 & 챌린지 (1면 톱 포함) ---------- */
+    if (top || memeItems.length || idolItems.length) {
+      var zkey = (memeItems.length || !idolItems.length) ? 'memes' : 'idols';
+      var mlist = memeItems.length ? memeItems : idolItems;
+      var mCount = (mlist.length + (top ? 1 : 0)) + '편';
+      if (zkey === 'memes' && top) mCount += ' · 1면 톱 포함';
+      if (zkey === 'idols') mCount = mlist.length + '건';
+      var ms = '<section class="sec" id="z-memes">' + zoneHead(zkey, mCount, zkey === 'memes' ? 'TRENDING · 오늘의 톱' : 'STARS');
+      if (top) ms += topStory(top);
+      if (mlist.length) ms += '<div class="cards">' + mlist.map(memeCard).join('') + '</div>';
+      ms += '</section>';
+      parts.push(ms); present.push({ key: zkey, id: 'z-memes', n: mlist.length + (top ? 1 : 0) });
+    }
+
+    /* ---------- 🐆 와일드 크래츠 · 🍠 미국판 고구마머리 ---------- */
+    if (Array.isArray(d.wild) && d.wild.length) {
+      var ws = '<section class="sec" id="z-wild">' + zoneHead('wild', d.wild.length + '편', 'NATURE & WHAT IF')
+        + '<div class="cards">'
+        + d.wild.map(function (it) {
+            var v = it.video || {};
+            return '<article class="card">'
+              + videoButton(v, 'card-media', it.kind || '영어')
+              + '<div class="card-body">'
+              + '<div class="tagline"><span class="en-tag">ENGLISH</span>'
+              + (it.kind ? '<span class="tag">' + esc(it.kind) + '</span>' : '')
+              + (it.group ? '<span class="tag trend">' + esc(it.group) + '</span>' : '')
+              + '</div>'
+              + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
+              + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
+              + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
+              + (it.tip ? '<p class="learn-line" style="background:#f3f0ff;border-left-color:#8f7ce8;color:#3f3270">🔤 ' + esc(it.tip) + '</p>' : '')
+              + wordsHtml(it.words)
+              + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
+              + '</div></article>';
+          }).join('')
+        + '</div></section>';
+      parts.push(ws); present.push({ key: 'wild', id: 'z-wild', n: d.wild.length });
+    }
+
+    /* ---------- 🌍 영어로 배우는 세상 ---------- */
+    if (d.english && d.english.length) {
+      var es = '<section class="sec" id="z-english">' + zoneHead('english', d.english.length + '편', 'ENGLISH SCIENCE')
+        + '<div class="cards">'
+        + d.english.map(function (it) {
+            var v = it.video || {};
+            return '<article class="card">'
+              + videoButton(v, 'card-media', it.source || '영어')
+              + '<div class="card-body">'
+              + '<div class="tagline"><span class="en-tag">ENGLISH</span>'
+              + (it.source ? '<span class="tag">' + esc(it.source) + '</span>' : '') + '</div>'
+              + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
+              + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
+              + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
+              + wordsHtml(it.words)
+              + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
+              + '</div></article>';
+          }).join('')
+        + '</div></section>';
+      parts.push(es); present.push({ key: 'english', id: 'z-english', n: d.english.length });
+    }
+
+    /* ---------- 🎯 영어 서바이벌 · 챌린지 ---------- */
+    if (d.survival && d.survival.length) {
+      var ss = '<section class="sec" id="z-survival">' + zoneHead('survival', d.survival.length + '편', 'ENGLISH CHALLENGE')
+        + '<div class="cards">'
+        + d.survival.map(function (it) {
+            var v = it.video || {};
+            return '<article class="card">'
+              + videoButton(v, 'card-media', it.source || '영어 서바이벌')
+              + '<div class="card-body">'
+              + '<div class="tagline"><span class="en-tag">ENGLISH</span>'
+              + (it.source ? '<span class="tag">' + esc(it.source) + '</span>' : '')
+              + '<span class="tag trend">' + esc(it.kind || '서바이벌') + '</span></div>'
+              + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
+              + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
+              + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
+              + wordsHtml(it.words)
+              + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
+              + '</div></article>';
+          }).join('')
+        + '</div></section>';
+      parts.push(ss); present.push({ key: 'survival', id: 'z-survival', n: d.survival.length });
+    }
+
+    /* ---------- 🧠 한국어 유익 ---------- */
+    if (d.learn && d.learn.length) {
+      var ls = '<section class="sec" id="z-learn">' + zoneHead('learn', d.learn.length + '편', 'KNOWLEDGE')
+        + '<div class="cards three">'
+        + d.learn.map(function (it) {
+            var v = it.video || {};
+            return '<article class="card">'
+              + videoButton(v, 'card-media', it.source || '지식')
+              + '<div class="card-body">'
+              + '<div class="tagline"><span class="tag">' + esc(it.source || '지식') + '</span><span class="tag trend">배움</span></div>'
+              + '<h3 class="card-head">' + esc(it.headline || '') + '</h3>'
+              + '<p class="card-sum">' + esc(it.summary || '') + '</p>'
+              + (it.learn ? '<p class="learn-line">' + esc(it.learn) + '</p>' : '')
+              + '<div class="src">' + esc(v.channel || '') + ' · 공식 영상</div>'
+              + '</div></article>';
+          }).join('')
+        + '</div></section>';
+      parts.push(ls); present.push({ key: 'learn', id: 'z-learn', n: d.learn.length });
+    }
+
+    /* ---------- 💬 오늘의 한마디 ---------- */
     if (d.sayit) {
       var s = d.sayit;
-      secSay += '<section class="sayit" aria-labelledby="sayTitle">'
+      parts.push('<section class="sayit" aria-labelledby="sayTitle">'
         + '<h2 id="sayTitle">💬 ' + esc(s.title || '오늘 친구들한테 이 말 해봐!') + '</h2>'
         + '<p class="sub">' + esc(s.sub || '') + '</p>'
         + (s.phrases || []).map(function (p) {
-          return '<div class="phrase"><b>🗣️ ' + esc(p.word) + '</b><span>' + esc(p.tip) + '</span></div>';
-        }).join('')
-        + '</section>';
+            return '<div class="phrase"><b>🗣️ ' + esc(p.word) + '</b><span>' + esc(p.tip) + '</span></div>';
+          }).join('')
+        + '</section>');
     }
 
-    /* 화면에 붙이는 순서 — 아이돌·1면은 맨 아래 */
-    html = secRead + secEnglish + secSurvival + secLearn + secTop + secIdol + secSay;
-    $('paper').innerHTML = html;
+    $('paper').innerHTML = parts.join('');
+    buildNav(present);
     if (window.ReadAloud) window.ReadAloud.mount();
   }
 
@@ -1380,6 +1519,9 @@ body{
   }
 
   /* ---------- 시작 ---------- */
+  setTbh();
+  window.addEventListener('resize', setTbh);
+  window.addEventListener('orientationchange', function () { window.setTimeout(setTbh, 200); });
   useBoot();
   loadPin();
   load().catch(function (e) { fail(e && e.message); });
