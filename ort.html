@@ -141,7 +141,28 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 }
 .vcard.toon .vthumb .vkind{background:linear-gradient(180deg,#ffe1f0,#ffb3d1);color:#8a2a4a}
 .vcard.book .vthumb .vkind{background:linear-gradient(180deg,#fff6e0,#ffe3ad);color:#8a5a00}
+.vcard.fun .vthumb .vkind{background:linear-gradient(180deg,#efe6ff,#cfc0ff);color:#4a3080}
 .vcard.seen .vchk{display:grid}
+.vsay{display:block;margin-top:5px;font-size:12.5px;font-weight:900;color:#7a4a00;background:#fff6e0;
+  border:1.5px solid #ffd97a;border-radius:9px;padding:3px 6px;line-height:1.4;word-break:break-word}
+
+/* ---------- 폴더 전환 (오알티 / 개그 영어) ---------- */
+.secbar{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 11px}
+.secbtn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-height:60px;padding:6px 4px;border-radius:18px;border:2.5px solid var(--ink);
+  background:#fff;box-shadow:var(--shadow-s);font-size:16.5px;font-weight:900;color:var(--ink2);
+  line-height:1.2;transition:transform .1s,background .15s,color .15s;
+}
+.secbtn small{font-size:11.5px;font-weight:900;color:var(--muted)}
+.secbtn.on{background:linear-gradient(180deg,#fff1c4,#ffd97a);color:#7a4a00}
+.secbtn.on small{color:#8a5a00}
+.secbtn:active{transform:translateY(2px)}
+.fbtns{grid-template-columns:repeat(4,1fr)}
+.fbtns .sbtn .sb2{font-size:9.5px;letter-spacing:-.3px}
+@media (max-width:370px){ .fbtns .sbtn .sb2{font-size:8.5px} }
+.vtip.say{color:#7a4a00;background:#fff6e0;border-top:2px solid #ffd97a;font-size:13.5px}
+.vtip.say b{font-family:var(--font-en);font-weight:900}
 .vmeta{display:block;padding:9px 10px 11px}
 .vtitle{display:block;font-family:var(--font-en);font-size:16.5px;font-weight:900;line-height:1.22;letter-spacing:0;word-break:break-word}
 .vko{display:block;font-size:13.5px;font-weight:800;color:var(--ink2);line-height:1.35;margin-top:3px}
@@ -296,8 +317,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   </div>
 
   <header class="hero">
-    <h1>📚 오알티 영어 그림책</h1>
-    <p>형원이처럼 글자를 몰라도 괜찮아!<br>그림이 살아 움직이는 영어 그림책 영상</p>
+    <h1 id="heroTitle">📚 오알티 영어 그림책</h1>
+    <p id="heroSub">형원이처럼 글자를 몰라도 괜찮아!<br>그림이 살아 움직이는 영어 그림책 영상</p>
   </header>
 
   <div class="btnrow">
@@ -314,7 +335,12 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     <span class="ba">▶</span>
   </button>
 
-  <div class="stagebar">
+  <div class="secbar" role="tablist" aria-label="영상 폴더 고르기">
+    <button class="secbtn on" id="secOrt" type="button" role="tab" aria-selected="true">📚 오알티 그림책<small>단계 1~5</small></button>
+    <button class="secbtn" id="secFun" type="button" role="tab" aria-selected="false">😂 개그 영어<small>10세 ~ 초6</small></button>
+  </div>
+
+  <div class="stagebar" id="stageOrt">
     <div class="sbtns" role="tablist" aria-label="단계 고르기">
       <button class="sbtn on" id="tabS1" type="button" role="tab" aria-selected="true">
         <span class="sb1">Stage 1</span><span class="sb2">낱말</span>
@@ -330,6 +356,23 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       </button>
       <button class="sbtn" id="tabS5" type="button" role="tab" aria-selected="false">
         <span class="sb1">Stage 5</span><span class="sb2">매직키</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stagebar" id="stageFun" hidden>
+    <div class="sbtns fbtns" role="tablist" aria-label="개그 영어 폴더 고르기">
+      <button class="sbtn on" id="tabF1" type="button" role="tab" aria-selected="true">
+        <span class="sb1">😂 빅시티</span><span class="sb2">그린즈·검볼</span>
+      </button>
+      <button class="sbtn" id="tabF2" type="button" role="tab" aria-selected="false">
+        <span class="sb1">🎯 듀드</span><span class="sb2">퍼펙트</span>
+      </button>
+      <button class="sbtn" id="tabF3" type="button" role="tab" aria-selected="false">
+        <span class="sb1">🐿️ 마크</span><span class="sb2">로버</span>
+      </button>
+      <button class="sbtn" id="tabF4" type="button" role="tab" aria-selected="false">
+        <span class="sb1">✨ 피니</span><span class="sb2">그라비티폴즈</span>
       </button>
     </div>
   </div>
@@ -467,6 +510,86 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   var LONG_ID = '1SL13phQMsc';   /* 매직키 만화영화 「Lug and the Giant Storks」 (14:13) */
   var LONG_META = { id:LONG_ID, s:'5', t:'Lug and the Giant Storks', k:'매직키 만화영화 · 황새와 루그', len:'14:13', kind:'toon' };
 
+  /* ============================================================
+     😂 10세~초6 개그 영어 폴더
+     - 형원이(7세)의 "멘탈은 7세가 아니야, 10세 수준" 요청으로 만든 폴더
+     - 말 없는 슬랩스틱보다 **대사 티키타카**가 웃긴 클립만 골랐다
+       (디즈니·카툰네트워크·듀드퍼펙트·마크로버 공식 채널)
+     - 모든 ID는 youtube.com/oembed 200(외부 임베드 허용) 확인 후 넣었다
+     - say = 실제 영상 대사에서 뽑은 "오늘 들을 꿀잼 영어" 1~2개
+     ============================================================ */
+  var FUNF = {
+    'b': { name:'😂 빅 시티 그린즈 · 검볼',
+           desc:'시골에서 큰 도시로 이사 온 크리켓 가족, 그리고 파란 고양이 검볼. 말싸움·티키타카가 제일 웃긴 공식 클립만 모았어요.' },
+    'd': { name:'🎯 듀드 퍼펙트',
+           desc:'말도 안 되는 트릭샷과 장난 대결. “Let’s go!” “No way!” 같은 감탄이 계속 터져요.' },
+    'm': { name:'🐿️ 마크 로버',
+           desc:'NASA 출신 장난꾸러기 과학자. 다람쥐 닌자 코스, 문어 탈출, 반짝이 폭탄까지 웃긴 실험이 가득해요.' },
+    'p': { name:'✨ 피니와 퍼브 · 그라비티 폴즈',
+           desc:'황당한 발명과 괴상한 마을 모험. 재미있는 대사로 영어가 저절로 귀에 붙어요.' }
+  };
+
+  var FUN = [
+    /* ===== 😂 빅 시티 그린즈 · 검볼 ===== */
+    { f:'b', id:'puYwohZhvN4', t:'Tilly and Cricket are Super Heroes', k:'전화 한 통에 히어로가 된 줄 안 남매', len:'2:10', ch:'Disney Channel',
+      say:['Hello, Green residence.','Is this a telemarketing call?'] },
+    { f:'b', id:'WrKeQg7gfts', t:"Cricket's Crazy Haircut",   k:'머리 망한 날, 자신감까지 사라진 크리켓', len:'2:56', ch:'Disney Channel',
+      say:["You're the man!",'Patience and precision.'] },
+    { f:'b', id:'KYoHg3csO2c', t:'Cricket and Tilly Join a Fake Scout Troop', k:'가짜 스카우트단에 속아 산에 오른 남매', len:'4:16', ch:'Disney Channel',
+      say:["It's not a scam.",'You can quit whenever you want.'] },
+    { f:'b', id:'K11aAjPmAVs', t:"Bobert's Kitchen",         k:'로봇 셰프의 요리 방송, 먹을 수 있긴 한 걸까', len:'2:15', ch:'Cartoon Network',
+      say:['Is that safe?','That was such a strong flavor!'] },
+    { f:'b', id:'Zk1fHuoU_LU', t:'The Remote',                 k:'리모컨 하나 때문에 벌어지는 소동', len:'4:23', ch:'Cartoon Network',
+      say:['Gotcha!','Let me have a look.'] },
+
+    /* ===== 🎯 듀드 퍼펙트 ===== */
+    { f:'d', id:'4xGFo_lYUrs', t:'Unexpected Trick Shots',    k:'상상도 못 한 트릭샷 퍼레이드', len:'4:51', ch:'Dude Perfect',
+      say:["Let's go!","What's up, guys?"] },
+    { f:'d', id:'_8yZsa6wFEw', t:'Extreme Trick Shots',       k:'5층 트리하우스에서 펼치는 익스트림 샷', len:'4:57', ch:'Dude Perfect',
+      say:['Ready, set, go!',"That's what I'm talking about!"] },
+    { f:'d', id:'2t3GnbhbVCc', t:'Ultimate Ping Pong Trick Shots 5', k:'탁구공 하나가 이어 주는 거대한 장치', len:'6:40', ch:'Dude Perfect',
+      say:['Check this one out.','Good luck to ya!'] },
+    { f:'d', id:'v-dfygYIfLs', t:'Old School Trick Shots',    k:'할아버지 분장하고도 다 넣는 트릭샷', len:'6:40', ch:'Dude Perfect',
+      say:['Still got it!','Do I look as old as I feel?'] },
+    { f:'d', id:'MMmyCIWA-F4', t:'Unexpected Golf Trick Shots', k:'1분 안에 끝나는 골프 트릭샷', len:'1:04', ch:'Dude Perfect',
+      say:['Look at this!','I don’t understand.'] },
+
+    /* ===== 🐿️ 마크 로버 ===== */
+    { f:'m', id:'hFZFjoX2cGg', t:'Backyard Squirrel Maze 1.0', k:'다람쥐 닌자 워리어 장애물 코스', len:'20:20', ch:'Mark Rober',
+      say:['This is not their first rodeo.','I’m glad you asked.'] },
+    { f:'m', id:'DTvS9lvRxZ8', t:'Backyard Squirrel Maze 2.0', k:'호두 금고를 노리는 다람쥐 대도둑', len:'16:41', ch:'Mark Rober',
+      say:['They started it first!',"They've earned it."] },
+    { f:'m', id:'7__r4FVj-EI', t:'Octopus vs Underwater Maze', k:'문어 사시미의 9단계 수중 탈출', len:'17:13', ch:'Mark Rober',
+      say:['She made herself right at home.','I was in over my head.'] },
+    { f:'m', id:'xoxhDk-hwuo', t:'Glitter Bomb 1.0 vs Porch Pirates', k:'택배 도둑에게 보내는 반짝이 폭탄', len:'8:10', ch:'Mark Rober',
+      say:["Who doesn't love glitter?",'Something needs to be done.'] },
+
+    /* ===== ✨ 피니와 퍼브 · 그라비티 폴즈 ===== */
+    { f:'p', id:'G1kqsUScoqU', t:'Road to Danville',          k:'사막에 떨어진 둘, 공연 시간은 다가오는데', len:'1:34', ch:'Disney Channel',
+      say:["It's nothing personal.",'Do it for the kids!'] },
+    { f:'p', id:'_OAhbReAUkM', t:'Phineas and Ferb Build a Maze for Mark Rober', k:'진짜 다람쥐와 대결하게 된 마크 로버', len:'2:10', ch:'Disney Channel',
+      say:['Are you serious?',"Now you're just showing off."] },
+    { f:'p', id:'JeCzxy0SPHk', t:'LeBron and Zhuri Meet Phineas and Ferb', k:'르브론과 함께 300점 슛에 도전', len:'2:10', ch:'Disney Channel',
+      say:["That's impossible!",'Sweet!'] },
+    { f:'p', id:'ox8Ang8N72w', t:'The Legend of the Gobblewonker', k:'괴물 사진을 찍으러 호수로 출발', len:'2:27', ch:'Disney Channel',
+      say:["Dude's got a point.",'This is our chance!'] },
+    { f:'p', id:'juLEHLdS4r0', t:'Double Dipper',              k:'복사기가 사람을 복사한다고?', len:'1:56', ch:'Disney Channel',
+      say:['Comedy gold!','Good as new.'] }
+  ];
+  FUN.forEach(function(v){ v.sec = 'fun'; });
+
+  var HERO = {
+    ortTitle:'📚 오알티 영어 그림책',
+    ortSub:'형원이처럼 글자를 몰라도 괜찮아!<br>그림이 살아 움직이는 영어 그림책 영상',
+    funTitle:'😂 개그 영어 영상관',
+    funSub:'10살 멘탈도, 초6 언니오빠도 깔깔!<br>웃다 보면 원어민 영어가 귀에 붙어요'
+  };
+  var TIP_DEFAULT = '아래 막대를 밀면 보고 싶은 곳으로 이동해요. 끝나면 다음 그림책이 저절로 나와요.';
+  var FOOT = {
+    ort:'영상은 이 화면 안에서만 재생돼요. 끝나면 다음 편이 저절로 나와요.<br>🎬 만화 = 캐릭터가 움직이는 애니메이션 · 📖 그림동화 = 그림이 살아 움직이는 이야기',
+    fun:'😂 개그 영어는 디즈니·카툰네트워크·듀드퍼펙트·마크로버 공식 클립만 모았어요.<br>카드에 적힌 🗣 영어 표현은 그 영상에서 실제로 나오는 대사예요.'
+  };
+
   var STAGES = {
     '1': { name:'Stage 1 · 낱말 그림책',
            desc:'그림만 봐도 알 수 있는 낱말 책이에요. “Up you go!” 같은 아주 짧은 말이 나와요.' },
@@ -507,42 +630,74 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   }
 
   /* ---------- 목록 그리기 ---------- */
-  var curStage = '1';
+  var curStage = '1', curSec = 'ort', curFun = 'b';
   function stageList(s){
     return VIDEOS.filter(function(v){ return v.s === s; });
   }
+  function funList(f){
+    return FUN.filter(function(v){ return v.f === f; });
+  }
+  /* 영상이 속한 목록(단계 또는 개그 폴더) */
+  function listFor(v){
+    if(!v) return [];
+    return v.sec === 'fun' ? funList(v.f) : stageList(v.s);
+  }
   function byId(id){
     for(var i=0;i<VIDEOS.length;i++){ if(VIDEOS[i].id === id) return VIDEOS[i]; }
+    for(var j=0;j<FUN.length;j++){ if(FUN[j].id === id) return FUN[j]; }
     return null;
   }
+  /* 지금 화면에 그려져 있는 목록 */
+  function visibleList(){
+    return curSec === 'fun' ? funList(curFun) : stageList(curStage);
+  }
   function render(){
-    var list = stageList(curStage);
-    var head = STAGES[curStage];
-    $('sh1').textContent = head.name;
-    $('sh2').textContent = head.desc;
-    var seen = 0;
+    if(curSec === 'fun'){
+      var fh = FUNF[curFun];
+      $('sh1').textContent = fh.name;
+      $('sh2').textContent = fh.desc;
+      paintGrid(funList(curFun));
+    } else {
+      var head = STAGES[curStage];
+      $('sh1').textContent = head.name;
+      $('sh2').textContent = head.desc;
+      paintGrid(stageList(curStage));
+    }
+    paintUse();
+  }
+  function paintGrid(list){
     var html = '';
     list.forEach(function(v){
       var isSeen = !!store.seen[v.id];
-      if(isSeen) seen++;
-      html += '<button class="vcard ' + (v.kind === 'toon' ? 'toon' : 'book') + (isSeen ? ' seen' : '') + '" type="button" data-vid="' + v.id + '" aria-label="' + esc(v.t) + ' 영상 보기">' +
+      var isFun = v.sec === 'fun';
+      var cls = isFun ? 'fun' : (v.kind === 'toon' ? 'toon' : 'book');
+      var kindTxt = isFun ? '😂 개그' : (v.kind === 'toon' ? '🎬 만화' : '📖 그림동화');
+      var say = (isFun && v.say && v.say.length)
+        ? '<span class="vsay">🗣 ' + v.say.map(function(s){ return '“' + esc(s) + '”'; }).join(' ') + '</span>'
+        : '';
+      html += '<button class="vcard ' + cls + (isSeen ? ' seen' : '') + '" type="button" data-vid="' + v.id + '" aria-label="' + esc(v.t) + ' 영상 보기">' +
                 '<span class="vthumb">' +
                   '<img src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg" alt="" loading="lazy" width="320" height="180">' +
                   '<span class="vplay"><span>▶</span></span>' +
                   '<span class="vlen">' + v.len + '</span>' +
-                  '<span class="vkind">' + (v.kind === 'toon' ? '🎬 만화' : '📖 그림동화') + '</span>' +
+                  '<span class="vkind">' + kindTxt + '</span>' +
                   '<span class="vchk">✓</span>' +
                 '</span>' +
                 '<span class="vmeta">' +
                   '<span class="vtitle">' + esc(v.t) + '</span>' +
                   '<span class="vko">' + esc(v.k) + '</span>' +
+                  say +
                 '</span>' +
               '</button>';
     });
     $('vgrid').innerHTML = html;
-    $('shCnt').textContent = seen + ' / ' + list.length + '편';
-    $('shBar').style.width = list.length ? Math.round(seen / list.length * 100) + '%' : '0%';
-    paintUse();
+    paintCount(list);
+  }
+  function paintCount(list){
+    var n = 0;
+    list.forEach(function(x){ if(store.seen[x.id]) n++; });
+    $('shCnt').textContent = n + ' / ' + list.length + '편';
+    $('shBar').style.width = list.length ? Math.round(n / list.length * 100) + '%' : '0%';
   }
   function esc(s){
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -749,8 +904,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     store.last = v.id;
     save();
     setAd(false);
-    $('vTitle').childNodes[0].nodeValue = '📚 ' + v.t;
-    $('vSub').textContent = v.k + ' · ' + v.len;
+    $('vTitle').childNodes[0].nodeValue = (v.sec === 'fun' ? '😂 ' : '📚 ') + v.t;
+    $('vSub').textContent = v.k + (v.ch ? ' · ' + v.ch : '') + ' · ' + v.len;
+    paintSay(v);
     mountVideo(true);
     $('vModal').hidden = false;
     document.body.style.overflow = 'hidden';
@@ -773,7 +929,20 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     vidNow = null; vState = -1;
     vCurS = 0; vDurS = 0; vDragging = false; vGuardUntil = 0; pendingSeek = null;
     paintSeek();
+    paintSay(null);
     render();
+  }
+  /* 모달 아래에 "오늘 들을 꿀잼 영어" 보여 주기 */
+  function paintSay(v){
+    var tip = $('vTip');
+    if(!tip) return;
+    if(v && v.sec === 'fun' && v.say && v.say.length){
+      tip.innerHTML = '🗣 오늘 들을 꿀잼 영어: ' + v.say.map(function(s){ return '<b>“' + esc(s) + '”</b>'; }).join(' ');
+      tip.classList.add('say');
+    } else {
+      tip.textContent = TIP_DEFAULT;
+      tip.classList.remove('say');
+    }
   }
   function markSeen(){
     if(!vidNow) return;
@@ -783,11 +952,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       spark();
       var c = document.querySelector('.vcard[data-vid="' + vidNow.id + '"]');
       if(c) c.classList.add('seen');
-      var list = stageList(curStage);
-      var n = 0;
-      list.forEach(function(x){ if(store.seen[x.id]) n++; });
-      $('shCnt').textContent = n + ' / ' + list.length + '편';
-      $('shBar').style.width = list.length ? Math.round(n / list.length * 100) + '%' : '0%';
+      var shown = visibleList(), here = false;
+      shown.forEach(function(x){ if(x.id === vidNow.id) here = true; });
+      if(here) paintCount(shown);
     }
   }
   function videoEnded(){
@@ -821,7 +988,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   }
   function nextOf(v){
     if(!v) return null;
-    var list = stageList(v.s);
+    var list = listFor(v);
     var i = -1;
     for(var k=0;k<list.length;k++){ if(list[k].id === v.id) i = k; }
     if(i < 0) return null;
@@ -832,8 +999,9 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     if(!nxt) return;
     vidNow = nxt;
     store.last = nxt.id; save();
-    $('vTitle').childNodes[0].nodeValue = '📚 ' + nxt.t;
-    $('vSub').textContent = nxt.k + ' · ' + nxt.len;
+    $('vTitle').childNodes[0].nodeValue = (nxt.sec === 'fun' ? '😂 ' : '📚 ') + nxt.t;
+    $('vSub').textContent = nxt.k + (nxt.ch ? ' · ' + nxt.ch : '') + ' · ' + nxt.len;
+    paintSay(nxt);
     mountVideo(true);
     startTick();
     startPos();
@@ -1019,6 +1187,38 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     if(b) b.addEventListener('click', function(){ sfx(); setStage(key); });
   });
 
+  /* ---------- 폴더 전환 (📚 오알티 / 😂 개그 영어) ---------- */
+  function setSec(s){
+    curSec = (s === 'fun') ? 'fun' : 'ort';
+    var isOrt = curSec === 'ort';
+    $('secOrt').classList.toggle('on', isOrt);
+    $('secFun').classList.toggle('on', !isOrt);
+    $('secOrt').setAttribute('aria-selected', isOrt ? 'true' : 'false');
+    $('secFun').setAttribute('aria-selected', isOrt ? 'false' : 'true');
+    $('stageOrt').hidden = !isOrt;
+    $('stageFun').hidden = isOrt;
+    $('heroTitle').textContent = isOrt ? HERO.ortTitle : HERO.funTitle;
+    $('heroSub').innerHTML = isOrt ? HERO.ortSub : HERO.funSub;
+    $('footNote').innerHTML = isOrt ? FOOT.ort : FOOT.fun;
+    render();
+  }
+  function setFun(f){
+    curFun = f;
+    ['b','d','m','p'].forEach(function(key, i){
+      var b = $('tabF' + (i + 1));
+      if(!b) return;
+      b.classList.toggle('on', key === f);
+      b.setAttribute('aria-selected', key === f ? 'true' : 'false');
+    });
+    render();
+  }
+  $('secOrt').addEventListener('click', function(){ sfx(); setSec('ort'); });
+  $('secFun').addEventListener('click', function(){ sfx(); setSec('fun'); });
+  ['b','d','m','p'].forEach(function(key, i){
+    var b = $('tabF' + (i + 1));
+    if(b) b.addEventListener('click', function(){ sfx(); setFun(key); });
+  });
+
   /* ---------- 카드 / 큰 버튼 ---------- */
   $('vgrid').addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('.vcard') : null;
@@ -1028,6 +1228,12 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   });
   $('btnRandom').addEventListener('click', function(){
     sfx();
+    /* 개그 영어 폴더에서는 그 폴더 안에서만 뽑는다 */
+    if(curSec === 'fun'){
+      var pool = funList(curFun).length ? funList(curFun) : FUN;
+      openVideo(pool[Math.floor(Math.random() * pool.length)]);
+      return;
+    }
     /* 쉬운 단계가 더 자주 나오게 */
     var w = [['1',5],['2',3],['3',2],['4',1],['5',1]], tot = 0;
     w.forEach(function(x){ tot += x[1]; });
@@ -1089,8 +1295,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   /* ---------- 시작 ---------- */
   load();
   rollDay();
-  render();
-  setStage('1');
+  setSec('ort');
 })();
 </script>
 <!-- 「📲 앱으로 설치」 한 번 누르기 버튼 (공통 스크립트) -->
