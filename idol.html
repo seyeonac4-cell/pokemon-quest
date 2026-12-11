@@ -181,6 +181,32 @@ body{
   padding:2px 6px;letter-spacing:.08em;
 }
 
+/* ---------- 챕터 영상 선택기 (1장부터 이어 보기) ---------- */
+.epbox{margin-top:10px;background:#fbf7ec;border:1px solid #e6d8ba;border-radius:11px;padding:9px 10px 8px}
+.ep-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.ep-k{font-size:10.5px;font-weight:900;letter-spacing:.08em;color:#8a6b2f}
+.ep-now{margin-left:auto;font-size:11px;font-weight:800;color:#6b4f1c;font-variant-numeric:tabular-nums}
+.ep-row{display:flex;gap:5px;margin-top:7px;align-items:stretch}
+.ep-btn{
+  flex:0 0 auto;border:1.5px solid #ddd0b4;background:#fff;border-radius:9px;padding:0 9px;min-height:34px;
+  font-family:inherit;font-size:11.5px;font-weight:800;color:#5b4a2c;cursor:pointer;white-space:nowrap;
+}
+.ep-btn:active{transform:scale(.97)}
+.ep-btn:disabled{opacity:.4;cursor:default}
+.ep-sel{
+  flex:1 1 auto;min-width:0;height:34px;border:1.5px solid #ddd0b4;background:#fff;border-radius:9px;
+  padding:0 6px;font-family:inherit;font-size:12px;font-weight:700;color:#3f3070;
+}
+.ep-note{margin:7px 0 0;font-size:10.8px;line-height:1.5;color:#8d7d5f}
+
+/* ---------- 개그 영어 ---------- */
+.folder-h{margin:18px 0 0;font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:#2b2340;display:flex;align-items:baseline;gap:7px}
+.folder-h span{font-size:11px;font-weight:800;color:#7b6aa6;background:#f2edff;border-radius:999px;padding:2px 8px}
+.folder-d{margin:5px 0 0;font-size:11.6px;line-height:1.56;color:#6b6480}
+.saybox{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.saybox .sp{font-size:12px;line-height:1.42;color:#3f3270;background:#f4f1ff;border-left:3px solid #b9a8f5;border-radius:6px;padding:5px 8px}
+.card-kick{margin:8px 0 0;font-size:10.5px;font-weight:800;color:var(--muted);line-height:1.4;letter-spacing:.01em}
+
 /* ---------- 1면 톱기사 ---------- */
 .top-story{
   margin-top:12px;background:var(--paper2);border:1px solid var(--line);
@@ -769,6 +795,7 @@ body{
     idols:    { z1:'#7b2d8e', z2:'#2a0b3a', mark:'🎤', def:'🎤 요즘 뜨는 아이돌 뉴스', nav:'🎤 아이돌' },
     wild:     { z1:'#18803e', z2:'#052e16', mark:'🐆', def:'🐆 와일드 크래츠 · 🍠 미국판 고구마머리', nav:'🐆 와일드',
                 ch:'https://www.youtube.com/@WildKratts', cht:'🐆 와일드 크래츠 채널' },
+    comedy:   { z1:'#6d28d9', z2:'#2a1050', mark:'😂', def:'😂 개그 영어', nav:'🤣 개그' },
     english:  { z1:'#1d4ed8', z2:'#0b1a45', mark:'🌍', def:'🌍 영어로 배우는 세상', nav:'🌍 영어' },
     survival: { z1:'#9f1239', z2:'#4c0519', mark:'🎯', def:'🎯 영어 서바이벌 · 챌린지', nav:'🎯 서바이벌' },
     learn:    { z1:'#7c5a1e', z2:'#33240a', mark:'🧠', def:'🧠 한국어 유익', nav:'🧠 유익' }
@@ -823,6 +850,59 @@ body{
     }
   }
 
+  /* ---------- 챕터 영상(1장부터 이어 보기) ---------- */
+  var EPBOOKS = [];
+  var EP_KEY = 'idol-ep-v1';
+  function epStore() { try { return JSON.parse(localStorage.getItem(EP_KEY)) || {}; } catch (e) { return {}; } }
+  function epSave(o) { try { localStorage.setItem(EP_KEY, JSON.stringify(o)); } catch (e) {} }
+  function epList(bi) { return (EPBOOKS[bi] && EPBOOKS[bi].eps) || []; }
+  function epGet(bi) {
+    var eps = epList(bi); if (!eps.length) return 0;
+    var s = epStore(), i = Number(s[EPBOOKS[bi].title]);
+    return (i >= 0 && i < eps.length) ? i : 0;
+  }
+  function epPaint(bi) {
+    var box = document.querySelector('.epbox[data-bi="' + bi + '"]');
+    var eps = epList(bi); if (!box || !eps.length) return;
+    var i = epGet(bi);
+    var now = box.querySelector('.ep-now');
+    if (now) now.textContent = (i + 1) + '/' + eps.length + ' · ' + eps[i].label;
+    var sel = box.querySelector('.ep-sel'); if (sel) sel.value = String(i);
+    var f = box.querySelector('[data-ep="first"]'), p = box.querySelector('[data-ep="prev"]'), n = box.querySelector('[data-ep="next"]');
+    if (f) f.disabled = i <= 0;
+    if (p) p.disabled = i <= 0;
+    if (n) n.disabled = i >= eps.length - 1;
+  }
+  function epOpen(bi, i) {
+    var eps = epList(bi); if (!eps.length) return;
+    i = Math.max(0, Math.min(eps.length - 1, i));
+    var s = epStore(); s[EPBOOKS[bi].title] = i; epSave(s);
+    var e = eps[i];
+    openVideo(e.id, e.title, e.channel);
+    epPaint(bi);
+  }
+  function bindEps() {
+    var boxes = document.querySelectorAll('.epbox');
+    for (var k = 0; k < boxes.length; k++) {
+      (function (box) {
+        var bi = Number(box.getAttribute('data-bi'));
+        epPaint(bi);
+        box.addEventListener('click', function (ev) {
+          var t = ev.target;
+          while (t && t !== box && !(t.getAttribute && t.getAttribute('data-ep'))) t = t.parentNode;
+          if (!t || t === box) return;
+          var act = t.getAttribute('data-ep'), i = epGet(bi);
+          if (act === 'first') i = 0;
+          else if (act === 'prev') i = i - 1;
+          else if (act === 'next') i = i + 1;
+          epOpen(bi, i);
+        });
+        var sel = box.querySelector('.ep-sel');
+        if (sel) sel.addEventListener('change', function () { epOpen(bi, Number(sel.value)); });
+      })(boxes[k]);
+    }
+  }
+
   /* 상단 띠 높이만큼 내비 칩을 붙여 둔다 */
   function setTbh() {
     var tb = document.querySelector('.topbar');
@@ -851,9 +931,30 @@ body{
     var parts = [], present = [];
 
     /* ---------- 공용 카드 ---------- */
-    function bookCard(b) {
+    function epBox(b, bi) {
+      var eps = b.episodes || [];
+      if (!eps.length) return '';
+      return '<div class="epbox" data-bi="' + bi + '">'
+        + '<div class="ep-top"><span class="ep-k">🎬 챕터 영상</span><span class="ep-now"></span></div>'
+        + '<div class="ep-row">'
+        + '<button class="ep-btn" type="button" data-ep="first" aria-label="처음 편부터 보기">⏮</button>'
+        + '<button class="ep-btn" type="button" data-ep="prev" aria-label="이전 편">◀ 이전</button>'
+        + '<select class="ep-sel" aria-label="챕터 영상 고르기">'
+        + eps.map(function (e, i) {
+            return '<option value="' + i + '">' + esc(e.label) + ' · ' + esc(e.len) + '</option>';
+          }).join('')
+        + '</select>'
+        + '<button class="ep-btn" type="button" data-ep="next" aria-label="다음 편">다음 ▶</button>'
+        + '</div>'
+        + (b.epNote ? '<p class="ep-note">' + esc(b.epNote) + '</p>' : '')
+        + '</div>';
+    }
+
+    function bookCard(b, bi) {
       var v = b.video || {};
       var rid = window.ReadAloud ? window.ReadAloud.matchBook(b.title) : null;
+      var box = epBox(b, bi);
+      if (box) { EPBOOKS[bi] = { title: b.title, eps: b.episodes }; }
       return '<article class="book-card">'
         + videoButton(v, 'card-media', (b.title || '원서') + ' 낭독')
         + '<div class="card-body">'
@@ -864,6 +965,7 @@ body{
         + '<div class="book-part">'
         + (b.part ? '<span>' + esc(b.part) + '</span>' : '')
         + (b.length ? '<span>⏱ ' + esc(b.length) + '</span>' : '') + '</div>'
+        + box
         + (rid ? '<button class="book-read-btn" type="button" data-read-book="' + esc(rid) + '">📖 이 책 10분 읽기 · 줄마다 해석</button>' : '')
         + (b.summary ? '<p class="card-sum">' + esc(b.summary) + '</p>' : '')
         + (b.hook ? '<div class="book-hook"><b>🎧 들으면서 생각해 봐</b>' + esc(b.hook) + '</div>' : '')
@@ -916,8 +1018,8 @@ body{
       if (raIntro) sb += '<div class="book-intro"><span class="bi">📚</span><div>' + esc(raIntro) + '</div></div>';
       sb += '<div id="raReader" class="rar"></div>';
       if (raBooks.length) {
-        sb += '<div class="ra-divider"><span>🎧 영상으로 이어 듣기</span></div>'
-          + '<div class="books">' + raBooks.map(bookCard).join('') + '</div>';
+        sb += '<div class="ra-divider"><span>🎧 영상으로 이어 듣기 · 1장부터 골라 보기</span></div>'
+          + '<div class="books">' + raBooks.map(function (b, i) { return bookCard(b, i); }).join('') + '</div>';
       }
       sb += '</section>';
       parts.push(sb); present.push({ key: 'read', id: 'z-read', n: raN });
@@ -960,6 +1062,38 @@ body{
           }).join('')
         + '</div></section>';
       parts.push(ws); present.push({ key: 'wild', id: 'z-wild', n: d.wild.length });
+    }
+
+    /* ---------- 😂 개그 영어 (ort.html에서 옮겨 옴 · 2026-12-12) ---------- */
+    if (d.comedy && d.comedy.folders && d.comedy.folders.length) {
+      var cNum = 0;
+      d.comedy.folders.forEach(function (f) { cNum += (f.items || []).length; });
+      var cs = '<section class="sec" id="z-comedy">' + zoneHead('comedy', cNum + '편', 'FUN ENGLISH');
+      if (d.comedy.sub) cs += '<div class="book-intro" style="border-left-color:#8f7ce8;background:linear-gradient(135deg,#f6f2ff,#efe9ff);color:#4a3a6b"><span class="bi">😂</span><div>' + esc(d.comedy.sub) + '</div></div>';
+      d.comedy.folders.forEach(function (f) {
+        var items = f.items || [];
+        if (!items.length) return;
+        cs += '<h3 class="folder-h">' + esc(f.name) + '<span>' + items.length + '편</span></h3>'
+          + (f.desc ? '<p class="folder-d">' + esc(f.desc) + '</p>' : '')
+          + '<div class="cards">'
+          + items.map(function (it) {
+              return '<article class="card">'
+                + videoButton({ id: it.id, title: it.title, channel: it.channel }, 'card-media', it.hook || it.title)
+                + '<div class="card-body">'
+                + '<div class="tagline"><span class="en-tag">ENGLISH</span>'
+                + '<span class="tag">' + esc(it.channel || '') + '</span>'
+                + (it.len ? '<span class="tag trend">⏱ ' + esc(it.len) + '</span>' : '') + '</div>'
+                + '<h3 class="card-head">' + esc(it.hook || it.title) + '</h3>'
+                + '<p class="card-kick">' + esc(it.title) + '</p>'
+                + (it.say && it.say.length ? '<div class="saybox">' + it.say.map(function (s) {
+                    return '<span class="sp"><b>🗣</b> ' + esc(s) + '</span>';
+                  }).join('') + '</div>' : '')
+                + '</div></article>';
+            }).join('')
+          + '</div>';
+      });
+      cs += '</section>';
+      parts.push(cs); present.push({ key: 'comedy', id: 'z-comedy', n: cNum });
     }
 
     /* ---------- 🌍 영어로 배우는 세상 ---------- */
@@ -1041,6 +1175,7 @@ body{
 
     $('paper').innerHTML = parts.join('');
     buildNav(present);
+    bindEps();
     if (window.ReadAloud) window.ReadAloud.mount();
   }
 
