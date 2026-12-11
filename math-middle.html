@@ -2508,7 +2508,7 @@ function mvRenderLib(){
 var mvNow = null, mvState = -1;
 var mvCur = 0, mvDur = 0, mvDrag = false, mvGuard = 0, mvPend = null, mvPos = null;
 var mvUnlockOn = false, mvUnlockT = null;
-var mvReady = false, mvStallT = null;
+var mvReady = false, mvStallT = null, mvGotTime = false;
 var mvAdOn = false, mvAdT = null;
 var mvSeekWant = null, mvSeekT = null;
 
@@ -2657,6 +2657,7 @@ function mvMount(autoplay){
   mvGuard = mvPend != null ? Date.now() + 1500 : 0;
   mvCur = mvPend != null ? mvPend : 0;
   mvDur = mvParseLen(mvNow.len);
+  mvGotTime = false;
   mvPaintSeek();
   /* 영상이 아예 시작되지 않을 때(임베드 막힘·지역 제한·네트워크)를 살펴 본다.
      정상이면 1~2초 안에 onReady 가 오고, 광고 중에는 mvCur 이 올라간다. */
@@ -2665,7 +2666,7 @@ function mvMount(autoplay){
   mvStallT = setTimeout(function(){
     mvStallT = null;
     if($('vModal').hidden) return;
-    if(mvReady || mvAdOn || mvState !== -1 || mvCur >= 1) return;
+    if(mvReady || mvAdOn || mvState !== -1 || mvGotTime) return;
     if(navigator.onLine === false) return;
     mvError(0);
   }, 15000);
@@ -2838,6 +2839,7 @@ window.addEventListener('message', function(e){
       mvDur = j.info.duration;
       mvPaintSeek();
     }
+    if(typeof j.info.currentTime === 'number' && j.info.currentTime > 0) mvGotTime = true;
     if(!mvAdOn && typeof j.info.currentTime === 'number' && !mvBusy()){
       mvCur = j.info.currentTime;
       mvPaintSeek();
