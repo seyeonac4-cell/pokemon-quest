@@ -4572,6 +4572,8 @@ function boot() {
         ctx.save(); ctx.fillStyle = g;
         ctx.beginPath(); ctx.arc(hx, hy, R * 4, 0, 7); ctx.fill(); ctx.restore();
       }
+      /* 볼 (먼저 그려 포켓몬이 위로 빨려 들어가듯) */
+      drawBall(ctx, hx, hy, R, 0, CATCH.ball, { open: clamp((t - 0.1) / 0.26, 0, 1), noShadow: false, shadowA: 0.1 });
       /* 빨려 들어가는 포켓몬 */
       const sc = Math.max(0.03, 1 - k * 0.97);
       ctx.save();
@@ -4592,7 +4594,6 @@ function boot() {
         ctx.stroke();
       }
       ctx.restore();
-      drawBall(ctx, hx, hy, R, 0, CATCH.ball, { open: clamp((t - 0.1) / 0.26, 0, 1), noShadow: false, shadowA: 0.1 });
     } else if (t < SEQ.drop) {
       const k = clamp((t - SEQ.suck) / (SEQ.drop - SEQ.suck), 0, 1);
       const y = hy + (feet - hy) * easeIn(k) - Math.sin(k * Math.PI) * 22;
@@ -4707,10 +4708,7 @@ function boot() {
     }
     const ts = targetScreen();
     const showTarget = CATCH.target && ts && !CATCH.hidden && !CATCH.flee;
-    if (showTarget) {
-      if (CATCH.seq) { if (CATCH.seq.t >= SEQ.suck && CATCH.seq.t < SEQ.drop) drawTarget(ctx, ts); }
-      else drawTarget(ctx, ts);
-    }
+    if (showTarget && !CATCH.seq) drawTarget(ctx, ts);
     if (showTarget && ts.off) drawEdge(ctx, ts);
     if (CATCH.drag) drawAim(ctx);
     if (CATCH.fly) {
