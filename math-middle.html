@@ -2508,6 +2508,7 @@ function mvRenderLib(){
 var mvNow = null, mvState = -1;
 var mvCur = 0, mvDur = 0, mvDrag = false, mvGuard = 0, mvPend = null, mvPos = null;
 var mvUnlockOn = false, mvUnlockT = null;
+var mvReady = false, mvStallT = null;
 var mvAdOn = false, mvAdT = null;
 var mvSeekWant = null, mvSeekT = null;
 
@@ -2657,6 +2658,17 @@ function mvMount(autoplay){
   mvCur = mvPend != null ? mvPend : 0;
   mvDur = mvParseLen(mvNow.len);
   mvPaintSeek();
+  /* 영상이 아예 시작되지 않을 때(임베드 막힘·지역 제한·네트워크)를 살펴 본다.
+     정상이면 1~2초 안에 onReady 가 오고, 광고 중에는 mvCur 이 올라간다. */
+  mvReady = false;
+  if(mvStallT){ clearTimeout(mvStallT); mvStallT = null; }
+  mvStallT = setTimeout(function(){
+    mvStallT = null;
+    if($('vModal').hidden) return;
+    if(mvReady || mvAdOn || mvState !== -1 || mvCur >= 1) return;
+    if(navigator.onLine === false) return;
+    mvError(0);
+  }, 15000);
   var q = '?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&disablekb=1&enablejsapi=1&fs=0'
         + (autoplay === false ? '' : '&autoplay=1')
         + (mvOrigin() ? '&origin=' + encodeURIComponent(mvOrigin()) : '');
@@ -2764,6 +2776,7 @@ function mvClose(){
   if($('vHit')) $('vHit').hidden = true;
   $('vModal').hidden = true;
   mvSetAd(false);
+  if(mvStallT){ clearTimeout(mvStallT); mvStallT = null; }
   mvNow = null; mvState = -1;
   window.__mvdebug = null;
   mvCur = 0; mvDur = 0; mvDrag = false; mvGuard = 0; mvPend = null;
@@ -2791,6 +2804,7 @@ function mvEnded(){
 function mvError(code){
   mvSetUnlock(false);
   mvSetAd(false);
+  if(mvStallT){ clearTimeout(mvStallT); mvStallT = null; }
   var f = mvIframe();
   if(f) f.remove();
   if($('vHit')) $('vHit').hidden = true;
@@ -2811,6 +2825,8 @@ window.addEventListener('message', function(e){
   else if(d && typeof d === 'object'){ j = d; }
   if(!j) return;
   if(j.event === 'onError'){ mvError(j.info); return; }
+  if(j.event === 'onReady'){ mvReady = true; return; }
+  if(j.event === 'infoDelivery' && j.info && j.info.videoData) mvReady = true;
   var st = null;
   if(j.event === 'onStateChange') st = j.info;
   else if(j.event === 'infoDelivery' && j.info && typeof j.info.playerState === 'number') st = j.info.playerState;
