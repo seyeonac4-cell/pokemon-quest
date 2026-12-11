@@ -243,6 +243,8 @@
        · 화면을 통째로 덮는 판(캔버스 껍데기)은 장애물로 안 셈
        · 마이크를 켜면 칩·상태가 "아래로" 자라서 위로는 안 올라감 */
   var CHROME_SEL = ['#hud', '.hud', 'header.top', '.topbar', '.top-bar',
+                    '#topStack', '#zoneChip', '#liveChip', '#jukebox',
+                    '#mchud', '#bossHud', '#escHud', '#raceHud',
                     '#hint', '#tipBar', '.tipbar', '#fairyBub', '#worldBar', '.worldbar',
                     '.mhead', '.mgTop',
                     /* 방 안에서 눌러 들어가는 자리(포털)·말걸기 창도 안 가리게 */

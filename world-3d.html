@@ -29,6 +29,9 @@
   --ink:#25304a; --ink2:#46557b; --muted:#7d89a8;
   --gold:#ffcc33; --line:rgba(255,255,255,.72);
   --shadow:0 6px 18px rgba(24,40,80,.20);
+  /* 📱 2026-12-11 — 상단 HUD 줄 높이를 한 곳에서 정해요 (겹침 방지) */
+  --tbTop:8px; --tbBtn1:36px; --tbBtn2:32px; --tbGap:5px;
+  --tbBot:calc(var(--tbTop) + var(--tbBtn1) + var(--tbGap) + var(--tbBtn2));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;
@@ -44,49 +47,48 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   background:rgba(255,255,255,.94);border:2px solid #fff;box-shadow:var(--shadow);
   font-size:14px;font-weight:800;color:var(--ink2);white-space:nowrap}
 
-/* ---------- 위쪽 줄 ---------- */
-.topbar{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));
-  display:flex;align-items:center;gap:6px;min-width:0}
-.topbar .grow{flex:1 1 auto;min-width:4px}
-.tb{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  height:36px;min-width:36px;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.94);
-  border:2px solid #fff;box-shadow:var(--shadow);font-size:14.5px;font-weight:800;color:var(--ink2);
+/* ---------- 위쪽 줄 (2026-12-11 — 모바일에선 두 줄로 나눠 겹침 없이) ---------- */
+#topStack{position:absolute;left:8px;right:8px;top:calc(var(--tbTop) + env(safe-area-inset-top,0px));
+  display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:6}
+.topbar{display:flex;flex-direction:column;align-items:stretch;gap:var(--tbGap);width:100%;min-width:0;pointer-events:none}
+.tbrow{display:flex;align-items:center;gap:6px;min-width:0}
+.tbrow2{justify-content:flex-end}
+.tbrow .grow{flex:1 1 auto;min-width:4px}
+.tb{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:var(--tbBtn1);min-width:var(--tbBtn1);padding:0 10px;border-radius:999px;background:rgba(255,255,255,.94);
+  border:2px solid #fff;box-shadow:var(--shadow);font-size:14px;font-weight:800;color:var(--ink2);
   white-space:nowrap;touch-action:manipulation;transition:transform .1s,background .2s}
 .tb:active{transform:scale(.94)}
-.tb.back{font-size:17px;padding:0 9px;color:#3d4a68}
-.tb.prof{max-width:120px;overflow:hidden;text-overflow:ellipsis;padding-left:8px}
-#coinChip{pointer-events:auto}
-#coinChip b{font-size:16px;color:#a2700a}
+.tb.back{font-size:16px;padding:0 9px;color:#3d4a68}
+.tb.prof{max-width:104px;overflow:hidden;text-overflow:ellipsis;padding-left:8px}
+.tbrow2 .tb{height:var(--tbBtn2);min-width:var(--tbBtn2);padding:0 9px;font-size:12.5px;gap:3px}
+#coinChip{pointer-events:auto;height:var(--tbBtn1)}
+#coinChip b{font-size:15.5px;color:#a2700a}
 #viewBtn{pointer-events:auto;background:linear-gradient(180deg,#fff,#eef4ff)}
-#viewBtn .vico{font-size:16px;line-height:1}
+#viewBtn .vico{font-size:15px;line-height:1}
 #viewBtn[data-mode="first"]{background:linear-gradient(180deg,#fff4c9,#ffe28c);color:#6b4a00;border-color:#fff3c4}
-#sndBtn{pointer-events:auto;min-width:38px;padding:0 8px;font-size:15px}
+#sndBtn{pointer-events:auto;min-width:var(--tbBtn2);padding:0 7px;font-size:15px}
 #sndBtn[data-on="0"]{opacity:.62;background:linear-gradient(180deg,#f2f4f9,#e6ebf5)}
-/* 🎵 가요 미니 플레이어 — 화면에는 얇은 한 줄 바만 (3D 화면을 가리지 않아요) */
-#jbBtn{pointer-events:auto;padding:0 9px;font-size:13px;gap:3px}
+/* 🎵 가요 미니 플레이어 — 상단 줄 아래 한 줄 바 (3D 화면을 가리지 않아요) */
+#jbBtn{pointer-events:auto;font-size:12.5px}
 #jbBtn[data-on="1"]{background:linear-gradient(180deg,#fff0f7,#ffd9ea);border-color:#ffc2da;color:#a02b5c}
 /* 유튜브 iframe은 1×1·투명도 .01로만 숨겨요 (display:none이면 소리가 멈춰요) */
 #jbVid{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:.01;z-index:2147483006;pointer-events:none}
 #jbVid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;pointer-events:none}
 #jbShield{position:absolute;inset:0;z-index:2;pointer-events:auto;background:transparent}
-#jukebox{position:fixed;left:50%;top:calc(50px + env(safe-area-inset-top,0px));
-  transform:translateX(-50%) translateY(-6px);display:none;align-items:center;gap:2px;height:31px;padding:0 5px 0 9px;
+#jukebox{display:none;align-items:center;gap:2px;height:30px;padding:0 5px 0 9px;
   border-radius:999px;background:rgba(255,255,255,.95);border:2px solid #ffd6e8;box-shadow:0 6px 16px rgba(120,70,140,.22);
-  z-index:2147483003;pointer-events:auto;max-width:calc(100vw - 14px);font-size:12px;font-weight:900;color:#4a3a58;
-  white-space:nowrap;opacity:0;transition:opacity .16s,transform .16s}
-#jukebox.show{display:flex;opacity:1;transform:translateX(-50%) translateY(0)}
+  pointer-events:auto;max-width:100%;font-size:12px;font-weight:900;color:#4a3a58;
+  white-space:nowrap;opacity:0;transition:opacity .16s}
+#jukebox.show{display:flex;opacity:1}
 #jukebox .jbNote{flex:0 0 auto;font-size:12.5px;line-height:1}
-#jbNow{flex:0 1 auto;max-width:min(38vw,168px);overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
-#jukebox button{flex:0 0 auto;border:0;border-radius:50%;width:25px;height:25px;padding:0;
-  display:grid;place-items:center;font-size:11.5px;font-weight:900;line-height:1;background:#fff0f6;color:#a02b5c}
+#jbNow{flex:0 1 auto;max-width:min(34vw,150px);overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+#jukebox button{flex:0 0 auto;border:0;border-radius:50%;width:24px;height:24px;padding:0;
+  display:grid;place-items:center;font-size:11px;font-weight:900;line-height:1;background:#fff0f6;color:#a02b5c}
 #jukebox button:active{transform:scale(.9)}
 #jukebox button.on{background:linear-gradient(180deg,#ff9ec4,#ff6fa8);color:#fff}
-/* 한 줄 바가 뜨면 구역 이름표는 한 칸 내려가요 */
-body.jb-mini #zoneChip{top:calc(88px + env(safe-area-inset-top,0px))}
-body.jb-mini #liveChip{top:calc(124px + env(safe-area-inset-top,0px))}
-body.jb-mini #hint{top:calc(88px + env(safe-area-inset-top,0px))}
 /* 🎵 곡 고르기 (가요 버튼·📂) */
-#jbSongs{position:fixed;right:9px;top:calc(50px + env(safe-area-inset-top,0px));width:216px;max-width:calc(100vw - 18px);
+#jbSongs{position:fixed;right:9px;top:calc(var(--tbBot) + 6px + env(safe-area-inset-top,0px));width:216px;max-width:calc(100vw - 18px);
   display:none;flex-direction:column;gap:4px;padding:7px;border-radius:16px;
   background:linear-gradient(180deg,#ffffff,#fdf4fa);border:2px solid #ffd6e8;box-shadow:0 14px 32px rgba(120,70,140,.24);
   z-index:2147483004;pointer-events:auto}
@@ -104,27 +106,29 @@ body.jb-mini #hint{top:calc(88px + env(safe-area-inset-top,0px))}
 .trial{pointer-events:none;position:absolute;left:8px;top:calc(50px + env(safe-area-inset-top,0px));
   font-size:11px;font-weight:800;color:#fff;background:rgba(90,60,160,.72);padding:3px 9px;border-radius:999px}
 
-#hint{position:absolute;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top,0px));
-  font-size:12px;font-weight:800;color:#33456b;background:rgba(255,255,255,.82);border-radius:999px;
-  padding:6px 12px;white-space:nowrap;box-shadow:0 3px 10px rgba(24,40,80,.14);
-  opacity:0;transition:opacity .5s;pointer-events:none}
-#hint.show{opacity:1}
+#hint{max-width:100%;font-size:11.5px;font-weight:800;color:#33456b;background:rgba(255,255,255,.95);
+  border-radius:14px;padding:5px 11px;box-shadow:0 3px 10px rgba(24,40,80,.14);
+  text-align:center;line-height:1.34;white-space:normal;word-break:keep-all;
+  display:none;pointer-events:none}
+#hint.show{display:block}
 
-#liveChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(88px + env(safe-area-inset-top,0px));
-  display:none;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;
-  background:rgba(64,214,176,.95);color:#044c37;border:2px solid #fff;font-size:12px;font-weight:800;
-  box-shadow:var(--shadow);white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
+#liveChip{display:none;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:999px;
+  background:rgba(64,214,176,.95);color:#044c37;border:2px solid #fff;font-size:11.5px;font-weight:800;
+  box-shadow:var(--shadow);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #liveChip.show{display:inline-flex}
 
 /* ---------- 🗺️ 지금 있는 구역 이름표 ---------- */
-#zoneChip{position:absolute;left:50%;transform:translateX(-50%);top:calc(52px + env(safe-area-inset-top,0px));
-  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;
+#zoneChip{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 13px;border-radius:999px;
   background:rgba(255,255,255,.96);border:2px solid #fff;box-shadow:var(--shadow);
-  font-size:14px;font-weight:800;color:#3c4a6b;white-space:nowrap;max-width:86vw;overflow:hidden;text-overflow:ellipsis;
+  font-size:13.5px;font-weight:800;color:#3c4a6b;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
   transition:transform .18s,background .2s}
-#zoneChip b{font-size:15px;color:#25304a}
-#zoneChip.pop{transform:translateX(-50%) scale(1.08)}
-#zoneChip .zsub{font-size:11.5px;color:#8494b6;font-weight:700}
+#zoneChip b{font-size:14px;color:#25304a}
+#zoneChip.pop{transform:scale(1.06)}
+#zoneChip .zsub{font-size:11px;color:#8494b6;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+/* 🎙️ 마이크 띠는 상단 줄 아래에 — 3D 화면을 덜 가리게 조금 작게 */
+#wv-mic{height:29px!important;padding:0 9px!important;font-size:11.5px!important}
+#wv-mic .wv-ico{font-size:13px!important}
+#wv-chips .wv-chip{height:20px}
 
 /* ---------- 🐊 동물원 우리에서 나가기 ---------- */
 #penOut{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);
@@ -182,7 +186,7 @@ body.jb-mini #hint{top:calc(88px + env(safe-area-inset-top,0px))}
 #cross.show{opacity:1}
 
 /* ---------- 알림 · 배너 ---------- */
-#toast{position:absolute;left:50%;transform:translate(-50%,6px);top:calc(196px + env(safe-area-inset-top,0px));
+#toast{position:absolute;left:50%;transform:translate(-50%,6px);top:calc(var(--tbBot) + 130px + env(safe-area-inset-top,0px));
   padding:8px 15px;border-radius:14px;background:rgba(38,28,60,.9);color:#fff;font-size:13px;font-weight:800;
   box-shadow:0 8px 22px rgba(20,10,40,.3);opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;
   max-width:82vw;text-align:center;word-break:keep-all}
@@ -271,7 +275,7 @@ body.jb-mini #hint{top:calc(88px + env(safe-area-inset-top,0px))}
 #countdown.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #countdown.go{color:#ffe066}
 
-#raceHud{position:absolute;left:8px;top:calc(88px + env(safe-area-inset-top,0px));transform:none;
+#raceHud{position:absolute;left:8px;top:calc(var(--tbBot) + 46px + env(safe-area-inset-top,0px));transform:none;
   display:none;flex-direction:column;gap:2px;min-width:172px;max-width:58vw;padding:7px 11px;border-radius:14px;
   background:rgba(18,38,70,.62);color:#fff;font-size:12px;font-weight:800;pointer-events:none;z-index:4}
 #raceHud.show{display:flex}
@@ -334,13 +338,13 @@ body.jb-mini #hint{top:calc(88px + env(safe-area-inset-top,0px))}
   background:linear-gradient(180deg,#fff8e2,#ffeaa9);border-color:#ffd75e;color:#6b4700}
 .fxGrid button.hold b{font-size:13px}
 
-#mgTop{position:absolute;left:8px;top:calc(88px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
+#mgTop{position:absolute;left:8px;top:calc(var(--tbBot) + 46px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
   height:34px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.95);border:2px solid #fff;
   box-shadow:var(--shadow);font-size:13px;font-weight:900;color:#46557b;white-space:nowrap;z-index:4}
 #mgTop.show{display:inline-flex}
 #mgTop b{color:#0a4a72;font-size:15px}
 #mgTop .sep{opacity:.3;margin:0 3px}
-#twHud{position:absolute;left:8px;top:calc(88px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:3px;
+#twHud{position:absolute;left:8px;top:calc(var(--tbBot) + 46px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:3px;
   height:34px;padding:0 12px;border-radius:999px;background:rgba(255,246,201,.96);border:2px solid #fff3c4;
   box-shadow:var(--shadow);font-size:12.5px;font-weight:900;color:#6b4700;white-space:nowrap;z-index:4}
 #twHud.show{display:inline-flex}
@@ -351,7 +355,7 @@ body.jb-mini #hint{top:calc(88px + env(safe-area-inset-top,0px))}
 #mgTop{pointer-events:auto}
 
 /* ---------- 🍰 학교 미니 챌린지 (매점 먹방 · 술래잡기) ---------- */
-#mchud{position:absolute;left:8px;top:calc(128px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
+#mchud{position:absolute;left:8px;top:calc(var(--tbBot) + 46px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
   height:34px;padding:0 10px 0 12px;border-radius:999px;background:linear-gradient(180deg,rgba(255,244,249,.98),rgba(255,228,240,.98));
   border:2px solid #ffd0e2;box-shadow:var(--shadow);font-size:12.5px;font-weight:900;color:#8a2145;white-space:nowrap;z-index:4;pointer-events:auto}
 #mchud.show{display:inline-flex}
@@ -395,7 +399,7 @@ body.gx-flag #joy,body.gx-flag #jumpBtn,body.gx-flag #runBtn,body.gx-flag #tools
 body.gx-mole #tools{display:none!important}
 body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools{display:none!important}
 
-#escHud{position:absolute;right:8px;top:calc(88px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
+#escHud{position:absolute;right:8px;top:calc(var(--tbBot) + 46px + env(safe-area-inset-top,0px));display:none;align-items:center;gap:4px;
   height:34px;padding:0 12px;border-radius:999px;background:rgba(255,236,242,.96);border:2px solid #ffd0e0;
   box-shadow:var(--shadow);font-size:12.5px;font-weight:900;color:#8a2145;white-space:nowrap;z-index:4}
 #escHud.show{display:inline-flex}
@@ -403,7 +407,7 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
 #escHud .sep{opacity:.35;margin:0 3px}
 
 /* ---------- 🐉 보스 체력 바 (아레나에 있을 때만) ---------- */
-#bossHud{position:absolute;left:50%;transform:translate(-50%,-6px);top:calc(52px + env(safe-area-inset-top,0px));
+#bossHud{position:absolute;left:50%;transform:translate(-50%,-6px);top:calc(var(--tbBot) + 46px + env(safe-area-inset-top,0px));
   width:min(360px,84vw);padding:7px 11px 8px;border-radius:16px;
   background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(230,246,255,.97));
   border:2px solid #fff;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:4}
@@ -420,12 +424,22 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
 #bossHud .bhBar b{position:absolute;right:7px;top:0;font-size:9.5px;font-weight:900;color:#2f5270;line-height:14px;letter-spacing:-.02em}
 
 @media (max-width:360px){
-  .pill{height:33px;font-size:13px;padding:0 10px}
-  .tb{height:33px;font-size:13.5px;padding:0 8px}
+  :root{--tbBtn1:33px;--tbBtn2:30px;--tbGap:4px}
+  .pill{height:var(--tbBtn1);font-size:13px;padding:0 10px}
+  .tb{font-size:13px;padding:0 8px}
+  .tbrow2 .tb{font-size:12px;padding:0 8px}
   #joy{width:104px;height:104px}
   #jumpBtn{width:80px;height:80px;font-size:12px}
   #runBtn{width:58px;height:58px;right:calc(16px + 80px + 8px);bottom:calc(39px + env(safe-area-inset-bottom,0px));font-size:10px}
   #runBtn .ri{font-size:20px}
+}
+@media (min-width:600px){
+  /* 넓은 화면에선 한 줄로 쭉 펼쳐요 */
+  :root{--tbGap:6px;--tbBot:calc(var(--tbTop) + var(--tbBtn1))}
+  .topbar{flex-direction:row;align-items:center;gap:6px}
+  .tbrow{display:contents}
+  .tbrow .grow{flex:1 1 auto;min-width:4px}
+  .tbrow2 .tb{height:var(--tbBtn1);min-width:var(--tbBtn1);padding:0 10px;font-size:14px;gap:5px}
 }
 @media (min-width:820px){
   #joy{width:132px;height:132px;left:24px;bottom:calc(30px + env(safe-area-inset-bottom,0px))}
@@ -433,7 +447,7 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
   #jumpBtn .ji{font-size:26px}
   #runBtn{width:76px;height:76px;right:calc(28px + 104px + 12px);bottom:calc(52px + env(safe-area-inset-bottom,0px));font-size:13px}
   #runBtn .ri{font-size:26px}
-  #hint{font-size:13px}
+  #hint{font-size:12.5px}
 }
 </style>
 </head>
@@ -442,36 +456,45 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
 <div id="look" aria-hidden="true"></div>
 
 <div id="hud">
-  <div class="topbar">
-    <a class="tb back" href="./apps.html" aria-label="앱 모음으로">◀</a>
-    <button class="tb prof" id="profBtn" type="button"><span id="profEmo">🦊</span>&nbsp;<span id="profName">윤진</span></button>
-    <div class="grow"></div>
-    <div class="pill" id="coinChip">🪙 <b id="coinVal">50</b></div>
-    <button class="tb" id="viewBtn" type="button" data-mode="third" aria-label="1인칭 시점으로 바꾸기" title="시점 바꾸기 (V)">
-      <span class="vico" id="viewIco">🎥</span><span id="viewTxt">3인칭</span>
-    </button>
-    <button class="tb" id="sndBtn" type="button" data-on="1" aria-label="소리 끄기" title="소리 켜기/끄기">🔊</button>
-    <button class="tb" id="jbBtn" type="button" aria-label="가요 주크박스 열기" title="가요 듣기">🎵 <span>가요</span></button>
-    <button class="tb" id="wxBtn" type="button" aria-label="날씨: 맑음" title="날씨 바꾸기 (☀️/🌧️/❄️)">☀️</button>
+  <!-- 📱 상단 HUD — 모바일에선 두 줄, 넓은 화면에선 한 줄 (2026-12-11 겹침 정리) -->
+  <div id="topStack">
+    <div class="topbar">
+      <div class="tbrow tbrow1">
+        <a class="tb back" href="./apps.html" aria-label="앱 모음으로">◀</a>
+        <button class="tb prof" id="profBtn" type="button"><span id="profEmo">🦊</span>&nbsp;<span id="profName">윤진</span></button>
+        <div class="grow"></div>
+        <div class="pill" id="coinChip">🪙 <b id="coinVal">50</b></div>
+      </div>
+      <div class="tbrow tbrow2">
+        <button class="tb" id="viewBtn" type="button" data-mode="third" aria-label="1인칭 시점으로 바꾸기" title="시점 바꾸기 (V)">
+          <span class="vico" id="viewIco">🎥</span><span id="viewTxt">3인칭</span>
+        </button>
+        <button class="tb" id="sndBtn" type="button" data-on="1" aria-label="소리 끄기" title="소리 켜기/끄기">🔊</button>
+        <button class="tb" id="jbBtn" type="button" aria-label="가요 주크박스 열기" title="가요 듣기">🎵 <span>가요</span></button>
+        <button class="tb" id="wxBtn" type="button" aria-label="날씨: 맑음" title="날씨 바꾸기 (☀️/🌧️/❄️)">☀️</button>
+      </div>
+    </div>
+
+    <!-- 🎵 가요 미니 플레이어: 화면에는 한 줄 바만, 유튜브는 1×1로 숨겨 소리만 (바깥으로 나가지 않게 막아 둠) -->
+    <div id="jukebox" role="group" aria-label="가요 플레이어">
+      <span class="jbNote" aria-hidden="true">🎵</span>
+      <span id="jbNow">가요</span>
+      <button type="button" id="jbPrev" aria-label="이전 곡">⏮</button>
+      <button type="button" id="jbPlay" aria-label="재생·일시정지">▶</button>
+      <button type="button" id="jbNext" aria-label="다음 곡">⏭</button>
+      <button type="button" id="jbStop" aria-label="가요 그만 듣기">⏹</button>
+      <button type="button" id="jbList" aria-label="곡 목록 열기">📂</button>
+    </div>
+
+    <div id="zoneChip"><span id="zoneIco">🏡</span><b id="zoneTxt">마을 광장</b><span class="zsub" id="zoneSub">구역 입구로 걸어가요</span></div>
+    <div id="hint">화면을 드래그하면 둘러볼 수 있어요 · 🕹️ 이동 · ⬆️ 점프 · 🏃 달리기 · 🚪 입구 발판에서 구역 이동</div>
+    <div id="liveChip">🟢 <span id="liveTxt"></span></div>
   </div>
 
-  <div id="hint">화면을 드래그하면 둘러볼 수 있어요 · 🕹️ 이동 · ⬆️ 점프 · 🏃 달리기 · 🚪 입구 발판에서 구역 이동</div>
-  <div id="zoneChip"><span id="zoneIco">🏡</span><b id="zoneTxt">마을 광장</b><span class="zsub" id="zoneSub">구역 입구로 걸어가요</span></div>
-  <div id="liveChip">🟢 <span id="liveTxt"></span></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="banner" role="status" aria-live="polite"></div>
   <div id="cross" aria-hidden="true"></div>
 
-  <!-- 🎵 가요 미니 플레이어: 화면에는 한 줄 바만, 유튜브는 1×1로 숨겨 소리만 (바깥으로 나가지 않게 막아 둠) -->
-  <div id="jukebox" role="group" aria-label="가요 플레이어">
-    <span class="jbNote" aria-hidden="true">🎵</span>
-    <span id="jbNow">가요</span>
-    <button type="button" id="jbPrev" aria-label="이전 곡">⏮</button>
-    <button type="button" id="jbPlay" aria-label="재생·일시정지">▶</button>
-    <button type="button" id="jbNext" aria-label="다음 곡">⏭</button>
-    <button type="button" id="jbStop" aria-label="가요 그만 듣기">⏹</button>
-    <button type="button" id="jbList" aria-label="곡 목록 열기">📂</button>
-  </div>
   <div id="jbVid" aria-hidden="true"><div id="jbPlayer"></div><div id="jbShield"></div></div>
 
   <!-- 🎵 곡 고르기 (🎵 가요 버튼·📂) -->
@@ -574,7 +597,7 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" crossorigin="anonymous"></script>
 <script src="./world-coins.js?v=3"></script>
 <script src="./world-timer.js?v=3"></script>
-<script src="./world-voice.js?v=4"></script>
+<script src="./world-voice.js?v=5"></script>
 <!-- 🔒 1인 1기기 좌석 — 한 캐릭터로 두 기기가 동시에 들어오지 못하게 (world-seat.js 공용) -->
 <script src="./world-seat.js?v=1"></script>
 <script>
@@ -816,7 +839,7 @@ function boot() {
       this.vid = $('#jbVid');
       const box = $('#jbListBody');
       if (!this.el || !this.list || !box) return;
-      [this.el, this.list, this.vid].forEach((n) => { if (n && n.parentElement && n.parentElement !== document.body) document.body.appendChild(n); });
+      [this.list, this.vid].forEach((n) => { if (n && n.parentElement && n.parentElement !== document.body) document.body.appendChild(n); });
       const last = parseInt(store('w3d.juke.last') || '-1', 10);
       this.idx = (last >= 0 && last < this.songs.length) ? last : 0;
       box.innerHTML = this.songs.map((s, i) =>
@@ -861,6 +884,7 @@ function boot() {
       this.el.classList.toggle('show', !!show);
       document.body.classList.toggle('jb-mini', !!show);
       this.on = !!show;
+      hudChanged();
     },
     open() { this.closeList(); this.bar(true); this.paint(); },
     close() { this.bar(false); this.pause(); },
@@ -1161,6 +1185,7 @@ function boot() {
     if (o.rotY) m.rotation.y = o.rotY;
     if (o.rotX) m.rotation.x = o.rotX;
     if (o.rotZ) m.rotation.z = o.rotZ;
+    if (o.keepCommon) m.userData.keepCommon = true;   // 🗺️ 구역과 상관없이 늘 보이는 물건(마을 울타리 등)
     parent.add(m);
     return m;
   }
@@ -1177,12 +1202,12 @@ function boot() {
     }
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(58, 58);
+    t.repeat.set(78, 78);
     if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
-  const GROUND = 120;          // 🏞️ 넓어진 마을 바깥까지 잔디가 끊기지 않게 (240 × 240)
+  const GROUND = 160;          // 🏞️ 넓어진 마을 바깥까지 잔디가 끊기지 않게 (320 × 320)
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(GROUND * 2, GROUND * 2),
     new THREE.MeshLambertMaterial({ map: grassTexture() })
@@ -1204,32 +1229,41 @@ function boot() {
     });
   }
   /* ---------- 울타리 (6개 구역을 넓히며 사방으로 크게 밀었어요) ---------- */
-  const WORLD = { halfX: 78, halfZ: 54 };   // 🌍 마을 바깥 울타리 반지름
+  const WORLD = { halfX: 78, halfZ: 54, eastX: 103, northZ: -84 };   // 🌍 마을 바깥 울타리 (2026-12-11 — 학교 쪽만 동·북으로 넓혔어요)
   (function fence() {
     const halfX = WORLD.halfX, halfZ = WORLD.halfZ, step = 4;
     const wood = '#f7ecd9', wood2 = '#e8d9bd';
     function side(fixed, isX, a0, a1) {
       for (let v = a0; v <= a1; v += step) {
         const x = isX ? v : fixed, z = isX ? fixed : v;
-        addBox(scene, 0.28, 1.25, 0.28, x, 0.62, z, wood);
-        addBox(scene, 0.16, 0.16, 0.16, x, 1.36, z, '#fffdf6');
+        addBox(scene, 0.28, 1.25, 0.28, x, 0.62, z, wood, { keepCommon: true });
+        addBox(scene, 0.16, 0.16, 0.16, x, 1.36, z, '#fffdf6', { keepCommon: true });
       }
       for (let v = a0; v < a1; v += step) {
         const x = isX ? v + step / 2 : fixed, z = isX ? fixed : v + step / 2;
         const w = isX ? step : 0.16, d = isX ? 0.16 : step;
-        addBox(scene, w, 0.13, d, x, 0.95, z, wood2, { cast: false });
-        addBox(scene, w, 0.13, d, x, 0.55, z, wood2, { cast: false });
+        addBox(scene, w, 0.13, d, x, 0.95, z, wood2, { cast: false, keepCommon: true });
+        addBox(scene, w, 0.13, d, x, 0.55, z, wood2, { cast: false, keepCommon: true });
       }
     }
-    side(-halfZ, true, -halfX, halfX);
-    side(halfZ, true, -halfX, halfX);
-    side(-halfX, false, -halfZ, halfZ);
-    side(halfX, false, -halfZ, halfZ);
+    /* 🏫 학교 캠퍼스가 동·북으로 길게 나와서 울타리는 ㄱ자로 돌아가요 */
+    side(-halfZ, true, -halfX, 32.6);               // 북(우리 집·동물원·아레나)
+    side(32.6, false, WORLD.northZ, -halfZ);        // 학교 확장 구역 서쪽
+    side(WORLD.northZ, true, 32.6, WORLD.eastX);    // 학교 확장 구역 북쪽
+    side(WORLD.eastX, false, WORLD.northZ, 3.4);    // 학교 확장 구역 동쪽
+    side(3.4, true, halfX, WORLD.eastX);            // 워터파크 동쪽 → 학교 동쪽
+    side(halfX, false, 3.4, halfZ);                 // 워터파크 동쪽
+    side(halfZ, true, -halfX, halfX);               // 남
+    side(-halfX, false, -halfZ, halfZ);             // 서
     // 마을 밖으로 나가지 못하는 보이지 않는 담
-    solidRect(0, -halfZ, (halfX + 1) * 2, 0.6, 3.2);
+    solidRect((-halfX + 32.6) / 2, -halfZ, 32.6 + halfX, 0.6, 3.2);
+    solidRect(32.6, (WORLD.northZ - halfZ) / 2, 0.6, -halfZ - WORLD.northZ, 3.2);
+    solidRect((32.6 + WORLD.eastX) / 2, WORLD.northZ, WORLD.eastX - 32.6, 0.6, 3.2);
+    solidRect(WORLD.eastX, (WORLD.northZ + 3.4) / 2, 0.6, 3.4 - WORLD.northZ, 3.2);
+    solidRect((halfX + WORLD.eastX) / 2, 3.4, WORLD.eastX - halfX, 0.6, 3.2);
+    solidRect(halfX, (3.4 + halfZ) / 2, 0.6, halfZ - 3.4, 3.2);
     solidRect(0, halfZ, (halfX + 1) * 2, 0.6, 3.2);
     solidRect(-halfX, 0, 0.6, (halfZ + 1) * 2, 3.2);
-    solidRect(halfX, 0, 0.6, (halfZ + 1) * 2, 3.2);
   })();
 
   /* ---------- 구름 ---------- */
@@ -1719,7 +1753,7 @@ function boot() {
         const h = HOUSE_OBJS[i];
         if (Math.abs(P.x - h.x) < 1.15 && Math.abs(P.z - (h.z + h.D / 2 + 0.6)) < 1.2) {
           doorHintAt = now;
-          toast('🚪 ' + PEOPLE[h.who].name + '네 집이에요! 문으로 들어가 볼까요?', 2600);
+          toast('🚪 ' + ((PEOPLE[h.who] && PEOPLE[h.who].name) || '우리') + '네 집이에요! 문으로 들어가 볼까요?', 2600);
           break;
         }
       }
@@ -2986,10 +3020,24 @@ function boot() {
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => el.classList.remove('show'), 2400);
   }
+  /* 📱 상단 HUD 모양이 바뀌면 마이크 띠(world-voice)가 다시 자리를 잡게 살짝 알려 줘요 */
+  function hudChanged() { try { window.dispatchEvent(new Event('resize')); } catch (e) {} }
+  /* 상단 HUD(게임 띠·구역 이름표·가요 바)가 켜지고 꺼질 때마다 마이크 띠가 겹치지 않게 다시 배치 */
+  (function hudWatch() {
+    try {
+      let t = 0;
+      const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(hudChanged, 90); });
+      ['#mchud', '#mgTop', '#twHud', '#escHud', '#bossHud', '#raceHud', '#liveChip', '#zoneChip', '#jukebox', '#hint'].forEach((sel) => {
+        const e = $(sel);
+        if (e) mo.observe(e, { attributes: true, attributeFilter: ['class', 'style'] });
+      });
+    } catch (e) {}
+  })();
   function showHint(ms) {
     const el = $('#hint');
     el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), ms || 6500);
+    hudChanged();
+    setTimeout(() => { el.classList.remove('show'); hudChanged(); }, ms || 6500);
   }
 
   const coinVal = $('#coinVal');
@@ -3180,8 +3228,10 @@ function boot() {
       if (p) names.push(p.emoji + ' ' + p.name);
     }
     const chip = $('#liveChip'), txt = $('#liveTxt');
+    const was = chip.classList.contains('show');
     if (names.length) { txt.textContent = names.join(' · ') + ' 같이 노는 중!'; chip.classList.add('show'); }
     else chip.classList.remove('show');
+    if (was !== chip.classList.contains('show')) hudChanged();
   }
   function updateRemotes(dt) {
     const seen = {};
@@ -5520,18 +5570,19 @@ function boot() {
           (앞이 활짝 열려 걸어서 드나들고, 들어가면 지붕이 비쳐요)
      ============================================================ */
   const SCHOOL = {
-    x: 47, z: -16, w: 22, d: 15, h: 4.4, t: 0.3,
-    bus: { x: 56.5, z: -2.5 },
-    play: { x: 40.6, z: -6.2 },
-    photo: { x: 43.4, z: -2.6 },
+    x: 52, z: -24, w: 22, d: 15, h: 4.4, t: 0.3,
+    bus: { x: 57.6, z: -2.8 },
+    play: { x: 40.8, z: -6.6 },
+    photo: { x: 46.8, z: -3.0 },
     gate: { x0: 34, z0: -2, z1: 2 },
-    yard: { x0: 34, x1: 73.5, z0: -46.5, z1: 2 }        // 🏞️ 2026-12-09e — 운동장을 사방으로 넓혔어요
+    field: { x: 67, z: -59, w: 58, d: 34 },            // 🏟️ 2026-12-11 — 대운동장(분홍 트랙)
+    yard: { x0: 34, x1: 100, z0: -81, z1: 2 }          // 🏞️ 2026-12-11 — 캠퍼스를 가로·세로 1.7배로 넓혔어요
   };
   const SCHOOL_OBJ = { who: 'school', school: true, x: SCHOOL.x, z: SCHOOL.z, W: SCHOOL.w, D: SCHOOL.d, H: SCHOOL.h,
     roofMat: null, ceilMat: null, walls: [], wallSet: new Set(), cut: 0, parts: [] };
   HOUSE_OBJS.push(SCHOOL_OBJ);
   const SCHOOL_HANGERS = [];      // 옷걸이 {id, x, z, name}
-  const BUSS = { on: false, t: 0, curve: null, group: null, dur: 14 };
+  const BUSS = { on: false, t: 0, curve: null, group: null, dur: 17 };
 
   (function buildSchool() {
     const SX = SCHOOL.x, SZ = SCHOOL.z;
@@ -5970,23 +6021,24 @@ function boot() {
       addBox(scene, 0.02, by - 0.2, 0.02, bx, (by - 0.2) / 2, bz, '#ffffff', { cast: false });
     });
 
-    /* ---------- 🚶 캠퍼스 길 · 하얀 울타리 ---------- */
+    /* ---------- 🚶 캠퍼스 길 · 하얀 울타리 (2026-12-11 · 캠퍼스 1.7배) ---------- */
     const YD = SCHOOL.yard;
-    // 현관 앞 길 (문 → 마당)
-    addBox(scene, 4.6, 0.06, 9.2, SX, 0.03, SZ + hd + 4.4, '#ffe1ee', { cast: false });
-    addBox(scene, 0.22, 0.07, 9.2, SX - 2.35, 0.04, SZ + hd + 4.4, '#ffffff', { cast: false });
-    addBox(scene, 0.22, 0.07, 9.2, SX + 2.35, 0.04, SZ + hd + 4.4, '#ffffff', { cast: false });
-    // 마을 광장 → 학교 문 (동쪽으로 길게)
     const pathZ = (SCHOOL.gate.z0 + SCHOOL.gate.z1) / 2;
-    addBox(scene, SX - 8 - 2.3, 0.06, 2.8, (SX - 2.3 + 8) / 2, 0.03, pathZ, '#ffe1ee', { cast: false });
-    addBox(scene, SX - 8, 0.05, 0.2, (SX + 8) / 2, 0.055, pathZ - 1.4, '#ffffff', { cast: false });
-    addBox(scene, SX - 8, 0.05, 0.2, (SX + 8) / 2, 0.055, pathZ + 1.4, '#ffffff', { cast: false });
-    // 마당 안 길 (문 → 현관)
-    addBox(scene, 4.6, 0.06, Math.abs(SZ + hd + 1.2 - pathZ), SX, 0.03, (SZ + hd + 1.2 + pathZ) / 2, '#ffe1ee', { cast: false });
+    // 마을 광장 → 정문 → 현관 (한 줄로 이어지는 길)
+    addBox(scene, 46.4, 0.06, 3.2, 31.2, 0.03, pathZ, '#ffe1ee', { cast: false });
+    addBox(scene, 46.4, 0.05, 0.2, 31.2, 0.055, pathZ - 1.6, '#ffffff', { cast: false });
+    addBox(scene, 46.4, 0.05, 0.2, 31.2, 0.055, pathZ + 1.6, '#ffffff', { cast: false });
+    // 현관 앞 길 (정문 → 현관)
+    addBox(scene, 4.6, 0.06, SZ + hd + 0.3 - pathZ, SX, 0.035, (SZ + hd + 0.3 + pathZ) / 2, '#ffe1ee', { cast: false });
+    addBox(scene, 0.22, 0.07, SZ + hd + 0.3 - pathZ, SX - 2.35, 0.045, (SZ + hd + 0.3 + pathZ) / 2, '#ffffff', { cast: false });
+    addBox(scene, 0.22, 0.07, SZ + hd + 0.3 - pathZ, SX + 2.35, 0.045, (SZ + hd + 0.3 + pathZ) / 2, '#ffffff', { cast: false });
+    // 동쪽 잔디 광장 길 · 운동장 가는 길
+    addBox(scene, 42.0, 0.06, 3.0, 75.0, 0.03, -2.6, '#ffeef5', { cast: false });
+    addBox(scene, 3.2, 0.06, 36.0, 66.6, 0.03, -20.6, '#ffeef5', { cast: false });
 
     function picket(x0, z0, x1, z1, solid) {
       const len = Math.hypot(x1 - x0, z1 - z0);
-      const n = Math.max(1, Math.round(len / 1.15));
+      const n = Math.max(1, Math.round(len / 1.55));
       for (let i = 0; i <= n; i++) {
         const x = x0 + (x1 - x0) * (i / n), z = z0 + (z1 - z0) * (i / n);
         addBox(scene, 0.16, 1.1, 0.16, x, 0.55, z, '#fffdfb');
@@ -6013,7 +6065,7 @@ function boot() {
     // 광장에서 학교로 가는 안내판
     makeSign(['🎀 꿈의 학교 →', '길을 따라 동쪽으로'], 10.0, 2.4, -1.6, 2.4, 1.2, { post: true, bg: '#fff2fa' });
 
-    /* ---------- 🏞️ 넓어진 운동장 (북쪽·동쪽 새 잔디) ---------- */
+    /* ---------- 🏞️ 넓어진 운동장 (북쪽·동쪽 새 잔디) · 2026-12-11 대운동장 ---------- */
     const tree = (x, z, k, col) => {
       const t = new THREE.Group(); t.position.set(x, 0, z); scene.add(t);
       const s = k || 1;
@@ -6023,24 +6075,31 @@ function boot() {
       addBox(t, 1.3 * s, 0.9 * s, 1.3 * s, 0, 4.6 * s, 0, '#8ff09a');
       return t;
     };
-    // 분홍 트랙 (학교 뒤 큰 잔디)
-    addBox(scene, 38, 0.05, 20, 55, 0.025, -36, '#ffd3e4', { cast: false });
-    addBox(scene, 33, 0.06, 15, 55, 0.04, -36, '#aee9a4', { cast: false });
-    [0.55, -0.55].forEach((o) => {
-      addBox(scene, 38, 0.02, 0.18, 55, 0.06, -36 + 9.4 * (o > 0 ? 1 : -1), '#ffffff', { cast: false });
-      addBox(scene, 0.18, 0.02, 20, 55 + 18.4 * (o > 0 ? 1 : -1), 0.06, -36, '#ffffff', { cast: false });
+    // 🏟️ 대운동장 — 분홍 트랙 + 잔디 구장
+    const FD = SCHOOL.field;
+    addBox(scene, FD.w, 0.05, FD.d, FD.x, 0.025, FD.z, '#ffd3e4', { cast: false });
+    addBox(scene, FD.w - 8, 0.06, FD.d - 8, FD.x, 0.04, FD.z, '#aee9a4', { cast: false });
+    [1, -1].forEach((s) => {
+      addBox(scene, FD.w - 8, 0.02, 0.16, FD.x, 0.062, FD.z + s * (FD.d / 2 - 4), '#ffffff', { cast: false });
+      addBox(scene, 0.16, 0.02, FD.d - 8, FD.x + s * (FD.w / 2 - 4), 0.062, FD.z, '#ffffff', { cast: false });
     });
-    makeSign(['🏃‍♀️ 달리기 트랙', '한 바퀴 달려 봐요!'], 55, 2.3, -25.4, 2.4, 1.2, { post: true, bg: '#fff2fa' });
-    // 골대 (동쪽 잔디)
+    // 골대 (잔디 구장 양쪽)
     const goal = (gx, gz) => {
       [-1, 1].forEach((s) => addBox(scene, 0.14, 1.9, 0.14, gx + s * 2.2, 0.95, gz, '#ffffff'));
       addBox(scene, 4.5, 0.14, 0.14, gx, 1.9, gz, '#ffffff');
       addBox(scene, 4.4, 0.9, 0.06, gx, 0.5, gz - 0.02, '#eaf6ff', { cast: false, matOpts: { transparent: true, opacity: 0.45 } });
       solidRect(gx + 2.2, gz, 0.2, 0.2, 1.9); solidRect(gx - 2.2, gz, 0.2, 0.2, 1.9);
     };
-    goal(66, -40);
-    goal(66, -30);
-    meshP(scene, GEOS.sph, 68.6, 0.24, -35, 0.24, 0.24, 0.24, '#ffffff');
+    goal(FD.x, FD.z - FD.d / 2 + 5.0);
+    goal(FD.x, FD.z + FD.d / 2 - 5.0);
+    meshP(scene, GEOS.sph, FD.x + 7, 0.24, FD.z - 3, 0.24, 0.24, 0.24, '#ffffff');
+    makeSign(['🏟️ 대운동장', '술래잡기 · 축구 · 산책'], FD.x - 10, 2.6, FD.z + FD.d / 2 + 1.2, 2.6, 1.3, { post: true, bg: '#fff2fa' });
+    // 관람석 (동쪽)
+    [0, 1, 2].forEach((i) => {
+      const y = 0.23 + i * 0.46;
+      addBox(scene, 1.0, 0.46, 9.0, 96.9 + i * 1.0, y, -58, ['#ffe9f4', '#ffd6e8', '#ffc9de'][i]);
+      solidRect(96.9 + i * 1.0, -58, 1.0, 9.0, y + 0.23);
+    });
     // 벤치 · 피크닉 테이블
     const bench = (bx, bz, rot) => {
       const b = new THREE.Group(); b.position.set(bx, 0, bz); b.rotation.y = rot || 0; scene.add(b);
@@ -6049,16 +6108,29 @@ function boot() {
       addBox(b, 0.14, 0.44, 0.14, 0.9, 0.22, 0, '#c9a675');
       addBox(b, 2.2, 0.46, 0.12, 0, 0.72, -0.3, '#ffc2da');
     };
-    bench(47, -25.6, Math.PI); bench(63, -25.6, Math.PI);
-    bench(74, -14, -Math.PI / 2); bench(74, 0, -Math.PI / 2);
+    const picnic = (px, pz) => {
+      addBox(scene, 2.8, 0.14, 1.3, px, 0.74, pz, '#fff7ec');
+      [[-1.1, -0.45], [1.1, -0.45], [-1.1, 0.45], [1.1, 0.45]].forEach((q) => addBox(scene, 0.14, 0.74, 0.14, px + q[0], 0.37, pz + q[1], '#c9a675'));
+      addBox(scene, 2.8, 0.1, 0.5, px, 0.46, pz - 1.0, '#ffd6e6');
+      addBox(scene, 2.8, 0.1, 0.5, px, 0.46, pz + 1.0, '#ffd6e6');
+      solidRect(px, pz, 2.8, 1.3, 0.82);
+    };
+    picnic(73, -17); picnic(73, -24); picnic(88, -20);
+    bench(45, -36.4, Math.PI); bench(89, -36.4, Math.PI);
+    bench(36.8, -22, Math.PI / 2); bench(90, -12, -Math.PI / 2);
     // 나무 · 꽃밭으로 동·북쪽 둘레 채우기
-    [[71, -44], [63, -45], [55, -45], [47, -45], [39, -45], [71.5, -38], [71.5, -26], [71.5, -20], [71.5, -6],
-     [40, -42], [45, -40], [60, -42], [69, -30]].forEach((p, i) => tree(p[0], p[1], 0.9 + (i % 3) * 0.12));
-    [[36.2, -32], [36.2, -38], [36.2, -44], [40, -26], [50, -26], [60, -26], [70, -26]].forEach((p) => {
+    [[98, -70], [98, -64], [98, -46], [98, -34], [98, -22], [98, -10],
+     [60, 0.5], [70, 0.5], [80, 0.5], [90, 0.5],
+     [42, -78.6], [52, -78.6], [62, -78.6], [74, -78.6], [84, -78.6], [94, -78.6],
+     [36.4, -36], [36.4, -44], [36.4, -52], [36.4, -60], [36.4, -68], [36.4, -76],
+     [36.8, -12], [36.8, -16], [72, -38]].forEach((p, i) => tree(p[0], p[1], 0.9 + (i % 3) * 0.12));
+    [[46.6, -13.6], [46.6, -10.4], [57.4, -13.6], [57.4, -10.4], [62.6, -6.4], [86, -6.2],
+     [88, -26], [46, -39], [84, -39], [74, -21.4], [62, -30]].forEach((p) => {
       addBox(scene, 1.6, 0.3, 1.6, p[0], 0.15, p[1], '#e8cfa8', { cast: false });
       addBox(scene, 1.4, 0.16, 1.4, p[0], 0.4, p[1], '#a8e6a0', { cast: false });
       ['#ff9ec4', '#ffd75e', '#c3a6ff'].forEach((c, k) => meshP(scene, GEOS.sph, p[0] + (k - 1) * 0.36, 0.56, p[1] + (k % 2 ? 0.2 : -0.2), 0.12, 0.12, 0.12, c));
     });
+    makeSign(['🏃‍♀️ 술래잡기 →', '운동장 가운데 발판'], 64, 2.4, -12.2, 2.2, 1.1, { post: true, bg: '#f2fffb' });
   })();
 
   /* ============================================================
@@ -6069,28 +6141,28 @@ function boot() {
   const NPC_DEFS = [
     { id: 'npc_teacher', name: '선생님', emoji: '👩‍🏫', kind: 'girl2', skin: '#ffdcc0', hair: '#6b4a3a', glasses: true,
       wear: { top: '#a9e7cd', trim: '#ffffff', skirt: '#b6a6e8', legs: '#f2d8c2', shoe: '#5b4a8a', collar: '#ffffff', badge: true },
-      home: { x: 41.8, z: -21.0 }, r: 1.2, face: 2.6, say: ['안녕! 오늘 수업 같이 듣자!'] },
+      home: { x: 46.9, z: -18.6 }, r: 1.3, face: 2.6, say: ['안녕! 오늘 수업 같이 듣자!'] },
     { id: 'npc_minji', name: '민지', emoji: '🐰', kind: 'girl2', skin: '#ffe0c4', hair: '#ff9ec4',
       wear: { top: '#cbbcf5', trim: '#a894e8', skirt: '#fff0c6', legs: '#fff6ef', shoe: '#8f78d6', ribbon: '#ff5f9e', collar: '#ffffff' },
-      home: { x: 39.7, z: -15.4 }, r: 1.0, face: 1.4, say: ['같이 앉을래?'] },
+      home: { x: 47.4, z: -22.6 }, r: 0.8, face: 1.4, say: ['같이 앉을래?'] },
     { id: 'npc_seojun', name: '서준', emoji: '🐻', kind: 'dad', skin: '#f7d6b4', hair: '#4a3a2e',
       wear: { top: '#ffdf6b', trim: '#f0c02c', pants: '#5b8fd0', shoe: '#39567f', collar: '#f0c02c', hat: 'cap', hatColor: '#4aa6dd', hatColor2: '#ffffff' },
-      home: { x: 43.8, z: -4.4 }, r: 1.8, face: 0.2, say: ['미끄럼틀 타러 가자!'] },
+      home: { x: 44.6, z: -10.6 }, r: 1.8, face: 0.2, say: ['미끄럼틀 타러 가자!'] },
     { id: 'npc_haneul', name: '하늘', emoji: '🐱', kind: 'girl', skin: '#ffe4cc', hair: '#c9b6ff',
       wear: { top: '#9ad9ff', trim: '#6cc2f0', skirt: '#b9f0d9', legs: '#fff3ea', shoe: '#5aa8d8', ribbon: '#4aa6dd', collar: '#6cc2f0' },
-      home: { x: 46.4, z: -2.2 }, r: 1.2, face: -0.6, say: ['사진 찍자!'] },
+      home: { x: 46.8, z: -6.0 }, r: 1.2, face: -0.6, say: ['사진 찍자!'] },
     { id: 'npc_yuna', name: '유나', emoji: '🐥', kind: 'girl2', skin: '#ffe4cc', hair: '#ffe08a',
       wear: { top: '#ff9d76', trim: '#ee7448', skirt: '#ffe3b0', legs: '#fff8ee', shoe: '#e2734a', ribbon: '#ff8a4a', collar: '#ffe3b0', hat: 'beret', hatColor: '#ff9d76' },
       home: { x: 36.4, z: 0.4 }, r: 1.2, face: 1.6, say: ['학교에 온 걸 환영해!'] },
     { id: 'npc_driver', name: '기사님', emoji: '🚌', kind: 'dad', skin: '#f7c9a3', hair: '#3a332e',
       wear: { top: '#7fd8c8', trim: '#40b7a2', pants: '#2f4366', shoe: '#2a3550', collar: '#40b7a2', hat: 'cap', hatColor: '#ffd75e', hatColor2: '#4aa6dd', badge: true },
-      home: { x: 52.4, z: 0.2 }, r: 1.0, face: 0, say: ['스쿨버스 출발해요~ 빵빵!'] },
+      home: { x: 62.2, z: -1.0 }, r: 0.9, face: 0, say: ['스쿨버스 출발해요~ 빵빵!'] },
     { id: 'npc_cafe', name: '매점 선생님', emoji: '🍰', kind: 'mom', skin: '#ffdcc0', hair: '#4a3a34',
       wear: { top: '#ffb8d9', trim: '#f58cc0', skirt: '#ffd6e6', legs: '#f4e6d2', shoe: '#d9739f', collar: '#ffffff', hat: 'beret', hatColor: '#ffc2da', apron: true },
-      home: { x: 57.2, z: -13.6 }, r: 0.9, face: -1.5, say: ['오늘 간식은 딸기 케이크야!'] },
+      home: { x: 61.2, z: -29.2 }, r: 0.6, face: -1.5, say: ['오늘 간식은 딸기 케이크야!'] },
     { id: 'npc_dress', name: '드레스룸 친구', emoji: '👗', kind: 'girl2', skin: '#ffe0c4', hair: '#ffb8dc',
       wear: { top: '#e3d4ff', trim: '#b9a0f0', skirt: '#d9c4ff', gown: true, legs: '#f6eeff', shoe: '#b9a0f0', ribbon: '#9b7ff0', collar: '#ffffff' },
-      home: { x: 48.6, z: -19.4 }, r: 1.0, face: 0.6, say: ['이 옷 너한테 잘 어울려!'] },
+      home: { x: 52.8, z: -27.8 }, r: 0.9, face: 0.6, say: ['이 옷 너한테 잘 어울려!'] },
     { id: 'npc_principal', name: '교장 선생님', emoji: '🎓', kind: 'dad', skin: '#f2caa4', hair: '#8a8a92',
       wear: { top: '#d9c8ab', trim: '#b8a486', pants: '#4a3c2e', shoe: '#3a2e22', hat: 'beret', hatColor: '#8a6a5a', collar: '#fff8ec', tie: '#2b3a5c' },
       home: { x: 33.2, z: 0.4 }, r: 1.0, face: -1.5, say: ['우리 학교에 온 걸 환영해!'] },
@@ -6213,11 +6285,14 @@ function boot() {
   const BUS_PATH = (function () {
     const pts = [
       new THREE.Vector3(SCHOOL.bus.x, 0, SCHOOL.bus.z),
-      new THREE.Vector3(60.6, 0, -3.4),
-      new THREE.Vector3(58.0, 0, -7.4),
-      new THREE.Vector3(51.0, 0, -7.2),
-      new THREE.Vector3(48.2, 0, -4.6),
-      new THREE.Vector3(50.5, 0, -2.2)
+      new THREE.Vector3(64.5, 0, -4.2),
+      new THREE.Vector3(74.0, 0, -7.5),
+      new THREE.Vector3(82.0, 0, -13.0),
+      new THREE.Vector3(82.0, 0, -27.0),
+      new THREE.Vector3(74.0, 0, -32.5),
+      new THREE.Vector3(66.4, 0, -27.4),
+      new THREE.Vector3(66.0, 0, -15.4),
+      new THREE.Vector3(62.0, 0, -6.0)
     ];
     return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.4);
   })();
@@ -6251,7 +6326,7 @@ function boot() {
     if (!BUSS.on) return;
     BUSS.on = false;
     document.body.classList.remove('gx-ride');
-    P.x = SCHOOL.bus.x - 1.0; P.z = SCHOOL.bus.z + 3.2; P.y = 0; P.vy = 0; P.grounded = true;
+    P.x = SCHOOL.bus.x + 0.8; P.z = SCHOOL.bus.z + 3.4; P.y = 0; P.vy = 0; P.grounded = true;
     P.lockUntil = performance.now() + 300;
     if (!silent) { AU.land(); toast('🚌 도착했어요!', 1800); }
   }
@@ -8068,9 +8143,9 @@ function boot() {
         · 한 번에 하나만 돌아가요 (MC.mode = 'snack' | 'tag')
      ============================================================ */
   const MC = { mode: null };
-  const SHOPPAD = { x: 53.4, z: -18.4, r: 1.3 };
-  const TAGPAD = { x: 47.0, z: -4.4, r: 1.35 };
-  const TAG_RUN = { x0: 42.0, x1: 60.2, z0: -7.4, z1: 0.4 };
+  const SHOPPAD = { x: 57.8, z: -26.4, r: 1.3 };
+  const TAGPAD = { x: 67.0, z: -50.5, r: 1.35 };
+  const TAG_RUN = { x0: 45.0, x1: 89.0, z0: -70.0, z1: -47.0 };
   const SNACK = { on: false, t: 0, total: 30, count: 0, best: 0, gold: 0, items: [], n: 9, sig: '', bounce: 0, phase: 'idle' };
   const TAG = { on: false, t: 0, total: 30, phase: 'idle', mode: 'chaser', caught: 0, best: 0, part: [], tagger: null, sig: '', hitAt: 0, graceUntil: 0 };
   const TAG_FRIENDS = ['npc_minji', 'npc_seojun', 'npc_haneul', 'npc_yuna', 'npc_coco'];
@@ -8159,8 +8234,8 @@ function boot() {
   }
 
   /* ---------- 공통 시작/종료 ---------- */
-  function inCafeNow() { return P.x > 50.7 && P.x < 58.2 && P.z > -23.4 && P.z < -8.2 && Math.abs(P.y) < 2.4; }
-  function inSchoolYard() { return P.x > 33.5 && P.x < 62.5 && P.z > -30 && P.z < 2.5; }
+  function inCafeNow() { return P.x > 55.7 && P.x < 62.9 && P.z > -31.3 && P.z < -16.6 && Math.abs(P.y) < 2.4; }
+  function inSchoolYard() { return P.x > 38.0 && P.x < 96.0 && P.z > -75.0 && P.z < -40.0; }
 
   function mcStop(silent) {
     if (SNACK.on) snackStop();
@@ -8224,14 +8299,15 @@ function boot() {
 
   function snackSpot() {
     for (let i = 0; i < 16; i++) {
-      const x = 51.5 + Math.random() * 5.4;
-      const z = -22.4 + Math.random() * 13.0;
-      if (x > 55.2 && z > -20.2 && z < -14.6) { i += 4; continue; }   // 매점 카운터
-      if (x > 55.9 && z > -11.4) continue;                            // 음료대
+      const x = 56.4 + Math.random() * 3.9;
+      const z = -30.2 + Math.random() * 12.6;
+      if (x > 60.3 && z > -28.0) continue;                             // 매점 카운터
+      if (Math.hypot(x - 57.9, z + 21.1) < 2.1) continue;              // 카페 테이블
+      if (Math.hypot(x - 60.6, z + 18.8) < 2.1) continue;
       if (Math.hypot(x - P.x, z - P.z) < 2.3) continue;               // 내 바로 옆엔 안 놓기
       return { x: x, z: z };
     }
-    return { x: 51.9, z: -21.6 };
+    return { x: 57.0, z: -29.2 };
   }
   function snackPlace(it) {
     const p = snackSpot();
@@ -8904,7 +8980,7 @@ function boot() {
     /* 🏞️ 2026-12-09e — 6개 구역을 넓히고 울타리를 사방으로 밀었어요 (넓어지기 전 → 후 면적은 보고서 참고) */
     hub:    { ico: '🏡', nm: '마을 광장', sub: '구역 입구로 걸어가요', box: [-15.9, 15.9, -27.0, 3.6] },
     home:   { ico: '🏠', nm: '우리 집 마을', sub: '집 4채 · 수영장 · 놀이터', box: [-32.6, 32.6, -54.0, 54.0] },
-    school: { ico: '🏫', nm: '꿈의 학교', sub: '교실 · 매점 · 운동장', box: [32.6, 78.0, -52.0, 3.4] },
+    school: { ico: '🏫', nm: '꿈의 학교', sub: '교실 · 매점 · 대운동장', box: [32.6, 101.6, -82.6, 3.4] },
     water:  { ico: '🏖️', nm: '파스텔 워터파크', sub: '슬라이드 · 유수풀 · 튜브', box: [32.6, 78.0, 4.6, 54.0] },
     zoo:    { ico: '🦁', nm: '모프 동물원', sub: '변신 · 35초 탈출', box: [-78.0, -32.6, -20.0, 54.0] },
     boss:   { ico: '🐉', nm: '얼음 보스 아레나', sub: '아이스 설인 · 황금 알', box: [-78.0, -32.6, -54.0, -20.0] }
@@ -8952,7 +9028,7 @@ function boot() {
       bb.getCenter(v);
       const sx = bb.max.x - bb.min.x, sz = bb.max.z - bb.min.z;
       if (sx > 40 || sz > 40) return;                    // 바닥·하늘처럼 큰 것은 공통
-      if (Math.abs(v.x) > 77 || Math.abs(v.z) > 53) return;   // 울타리(맨 바깥)는 공통
+      if (Math.abs(v.x) > 101 || Math.abs(v.z) > 83) return;   // 울타리(맨 바깥)는 공통
       const to = pickZone(v.x, v.z);
       (ZG[to] || ZGCOMMON).add(ch);
       moved++;
@@ -8963,14 +9039,14 @@ function boot() {
       const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
       const w = c.maxX - c.minX, d = c.maxZ - c.minZ;
       if (w > 40 || d > 40) return;                      // 큰 울타리는 어디서나
-      if (Math.abs(cx) > 77 || Math.abs(cz) > 53) return;
+      if (Math.abs(cx) > 101 || Math.abs(cz) > 83) return;
       c.zone = pickZone(cx, cz);
       cc.push(c);
     });
     camBlockers.forEach((b) => {
       if (!b) return;
       const bx = b.position.x, bz = b.position.z;
-      if (Math.abs(bx) > 77 || Math.abs(bz) > 53) return;
+      if (Math.abs(bx) > 101 || Math.abs(bz) > 83) return;
       b.userData.zone = pickZone(bx, bz);
     });
     void moved;
@@ -9111,8 +9187,8 @@ function boot() {
     const hillM = new THREE.MeshLambertMaterial({ color: 0x9fdc9a });
     const hillM2 = new THREE.MeshLambertMaterial({ color: 0x8ed2a4 });
     /* 울타리(±78 · ±54) 안쪽으로는 절대 들어오지 않게 바깥에만 둡니다 */
-    [[118, 0, 22, 8], [-118, 0, 22, 8], [0, 108, 24, 9], [0, -108, 24, 9],
-     [92, 92, 14, 7], [-92, 92, 14, 7], [92, -92, 14, 7], [-92, -92, 14, 7]].forEach((h, i) => {
+    [[134, 0, 22, 8], [-118, 0, 22, 8], [0, 108, 24, 9], [0, -108, 24, 9],
+     [92, 92, 14, 7], [-92, 92, 14, 7], [122, -114, 14, 7], [-92, -92, 14, 7]].forEach((h, i) => {
       const m = new THREE.Mesh(GEOS.sph, i % 2 ? hillM : hillM2);
       m.scale.set(h[2], h[3], h[2] * 0.8);
       m.position.set(h[0], -1.5, h[1]);
@@ -10212,8 +10288,10 @@ function boot() {
         P.coyote = 0.12;
       }
       P.y = Math.max(0, P.y);
-      // 마을 밖으로 떨어지면 시작 자리로 (안전장치)
-      if (P.y < -6 || Math.abs(P.x) > WORLD.halfX + 6 || Math.abs(P.z) > WORLD.halfZ + 6) { resetPlayer(me); toast('🏡 마을로 다시 돌아왔어요'); }
+      // 마을 밖으로 떨어지면 시작 자리로 (안전장치) — 학교 쪽은 ㄱ자로 넓어졌어요
+      const outX = (P.x > 32.6 ? WORLD.eastX : WORLD.halfX) + 6;
+      const outZN = (P.x > 32.6 ? WORLD.northZ : -WORLD.halfZ) - 6;
+      if (P.y < -6 || P.x > outX || P.x < -WORLD.halfX - 6 || P.z > WORLD.halfZ + 6 || P.z < outZN) { resetPlayer(me); toast('🏡 마을로 다시 돌아왔어요'); }
       // 캐릭터 방향
       if (mag > 0.06) {
         const want = Math.atan2(ix * rx + iy * fx, ix * rz + iy * fz);
