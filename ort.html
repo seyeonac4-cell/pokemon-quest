@@ -210,6 +210,16 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .vctl button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(58,42,28,.12)}
 .vctl button.hot{background:linear-gradient(180deg,#fff1c4,#ffd97a)}
 .vctl + .vctl{padding-top:7px}
+.vshint.ad{color:#b4540a;font-size:13px;font-weight:900}
+.unlockrow{display:flex;justify-content:center;padding:8px 9px 2px}
+#vUnlock{
+  flex:1 1 auto;min-height:46px;padding:7px 14px;border-radius:14px;
+  border:2.5px solid #ffc94a;background:#fff9e8;color:#7a4a00;font-size:14.5px;font-weight:900;
+  box-shadow:var(--shadow-s);
+}
+#vUnlock.on{background:#ffefa8;border-color:#ffb300;color:#6b3e00}
+#vUnlock.pulse{animation:upulse .7s ease 2}
+@keyframes upulse{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
 
 /* 재생 위치 막대 */
 .vseek{padding:5px 9px 0}
@@ -367,7 +377,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     <div class="vseek">
       <div class="vskrow">
         <span class="vstime"><b id="vCur">00:00</b> / <span id="vDur">00:00</span></span>
-        <span class="vshint">밀면 그 자리로 이동</span>
+        <span class="vshint" id="vShint">밀면 그 자리로 이동</span>
       </div>
       <input class="vrange" id="vRange" type="range" min="0" max="100" step="0.1" value="0" aria-label="영상 재생 위치">
     </div>
@@ -380,6 +390,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       <button id="vRestart" type="button">↩ 처음부터</button>
       <button id="vFs2" type="button">⛶ 전체화면</button>
     </div>
+    <div class="unlockrow"><button id="vUnlock" type="button">🔓 광고 건너뛰기 · 화면 조작</button></div>
     <p class="vtip" id="vTip">아래 막대를 밀면 보고 싶은 곳으로 이동해요. 끝나면 다음 그림책이 저절로 나와요.</p>
   </div>
 </div>
@@ -547,6 +558,58 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   var vidNow = null, vState = -1, timer = null, endTimer = null, tickTimer = null;
   /* 재생 위치(초). 유튜브가 보내 주는 정보로만 채운다 */
   var vCurS = 0, vDurS = 0, vDragging = false, vGuardUntil = 0, pendingSeek = null, posTimer = null, lastPosAt = 0;
+  /* 광고 중 잠금 해제·위치 이동 재확인 상태 */
+  var vUnlockOn = false, vUnlockTimer = null, vAdOn = false, vAdTimer = null, vSeekWant = null, vSeekT = null;
+
+  /* 덮개(#vHit)는 유튜브 화면을 만질 수 없게 막는 막.
+     광고 나오는 동안만 걷어서 「건너뛰기」를 누를 수 있게 하고, 본편이 시작되면 다시 덮는다. */
+  function paintHit(){
+    var h = $('vHit');
+    if(!h) return;
+    h.hidden = vUnlockOn || vAdOn
+      || $('vModal').hidden === true
+      || ($('vEnd') && $('vEnd').hidden === false);
+  }
+  function paintUnlock(){
+    var b = $('vUnlock');
+    if(!b) return;
+    b.textContent = vUnlockOn ? '🔒 다시 잠그기 (30초 뒤 자동)'
+      : (vAdOn ? '🔓 광고 나오는 중 · 건너뛰기를 눌러도 돼요' : '🔓 광고 건너뛰기 · 화면 조작');
+    b.classList.toggle('on', vUnlockOn || vAdOn);
+  }
+  function setUnlock(on){
+    vUnlockOn = !!on;
+    paintHit();
+    paintUnlock();
+    if(vUnlockTimer){ clearTimeout(vUnlockTimer); vUnlockTimer = null; }
+    if(vUnlockOn) vUnlockTimer = setTimeout(function(){ setUnlock(false); }, 30000);
+  }
+  function setAd(on){
+    on = !!on;
+    if(vAdOn === on) return;
+    vAdOn = on;
+    if(vAdTimer){ clearTimeout(vAdTimer); vAdTimer = null; }
+    if(vAdOn) vAdTimer = setTimeout(function(){ vAdTimer = null; setAd(false); }, 120000);
+    paintHit();
+    paintUnlock();
+    var h = $('vShint');
+    if(h){
+      h.textContent = on ? '광고 중 — 유튜브 화면의 「건너뛰기」를 누르면 돼요' : '밀면 그 자리로 이동';
+      h.classList.toggle('ad', on);
+    }
+  }
+  function paintAdAll(){ paintHit(); paintUnlock(); }
+  function nudgeAd(){
+    var b = $('vUnlock');
+    if(b){
+      b.classList.remove('pulse');
+      void b.offsetWidth;
+      b.classList.add('pulse');
+      setTimeout(function(){ b.classList.remove('pulse'); }, 1600);
+    }
+    var h = $('vShint');
+    if(h){ h.textContent = '광고는 유튜브 화면의 「건너뛰기」를 눌러 주세요'; h.classList.add('ad'); }
+  }
 
   function origin(){
     try{ return location.origin; }catch(e){ return ''; }
@@ -606,8 +669,21 @@ button{font-family:inherit;color:inherit;cursor:pointer}
       mountVideo(true);
       return;
     }
+    if(vAdOn && !vUnlockOn){ nudgeAd(); return; }
+    vSeekWant = target;
     vCmd('seekTo', [target, true]);
+    if(vState !== 2) vCmd('playVideo');
     if($('vPause')) $('vPause').hidden = true;
+    if(vSeekT){ clearTimeout(vSeekT); vSeekT = null; }
+    vSeekT = setTimeout(function(){
+      vSeekT = null;
+      if(vAdOn) return;
+      if(Math.abs((vCurS || 0) - vSeekWant) > 2.5){
+        vCmd('seekTo', [vSeekWant, true]);
+        vGuardUntil = Date.now() + 900;
+      }
+      vCmd('getCurrentTime');
+    }, 1400);
   }
   function skipBy(d){ seekToTime((vCurS || 0) + d); }
   /* 유튜브는 재생 중에 위치를 0.2초마다 보내 준다. 1.5초 넘게 조용하면 한 번 물어본다 */
@@ -628,7 +704,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     if(old) old.remove();
     $('vEnd').hidden = true;
     $('vPause').hidden = true;
-    $('vHit').hidden = false;
+    paintHit();
     if(endTimer){ clearTimeout(endTimer); endTimer = null; }
     vState = -1;
     paintToggle();
@@ -672,11 +748,13 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     vidNow = v;
     store.last = v.id;
     save();
+    setAd(false);
     $('vTitle').childNodes[0].nodeValue = '📚 ' + v.t;
     $('vSub').textContent = v.k + ' · ' + v.len;
     mountVideo(true);
     $('vModal').hidden = false;
     document.body.style.overflow = 'hidden';
+    paintAdAll();
     startTick();
     startPos();
   }
@@ -688,6 +766,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     if($('vHit')) $('vHit').hidden = true;
     $('vModal').hidden = true;
     document.body.style.overflow = '';
+    setAd(false);
     if(endTimer){ clearTimeout(endTimer); endTimer = null; }
     stopTick();
     stopPos();
@@ -797,11 +876,15 @@ button{font-family:inherit;color:inherit;cursor:pointer}
     /* 재생 위치·전체 길이 받기 */
     if(j.event === 'infoDelivery' && j.info){
       lastPosAt = Date.now();
-      if(typeof j.info.duration === 'number' && j.info.duration > 0 && Math.abs((vDurS || 0) - j.info.duration) > 0.5){
+      /* 광고 중에는 allowSeeking:false — 막을 걷어 「건너뛰기」를 누를 수 있게 한다 */
+      if(j.info.progressState && typeof j.info.progressState.allowSeeking === 'boolean'){
+        setAd(j.info.progressState.allowSeeking === false);
+      }
+      if(!vAdOn && typeof j.info.duration === 'number' && j.info.duration > 0 && Math.abs((vDurS || 0) - j.info.duration) > 0.5){
         vDurS = j.info.duration;
         paintSeek();
       }
-      if(typeof j.info.currentTime === 'number' && !inGuard()){
+      if(!vAdOn && typeof j.info.currentTime === 'number' && !inGuard()){
         vCurS = j.info.currentTime;
         paintSeek();
       }
@@ -856,6 +939,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   $('vRange').addEventListener('pointercancel', function(){ vDragging = false; paintSeek(); });
   $('vBack10').addEventListener('click', function(){ sfx(); skipBy(-10); });
   $('vFwd10').addEventListener('click', function(){ sfx(); skipBy(10); });
+  if($('vUnlock')) $('vUnlock').addEventListener('click', function(){ sfx(); setUnlock(!vUnlockOn); });
   $('vReplay').addEventListener('click', function(){ sfx(); mountVideo(true); startTick(); startPos(); });
   $('vNextNow').addEventListener('click', function(){
     sfx();
