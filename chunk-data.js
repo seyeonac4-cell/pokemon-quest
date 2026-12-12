@@ -445,7 +445,7 @@ window.CHUNK_BANK = {
       {
        "en": "are missing.",
        "ko": "없어졌다",
-       "role": "V",
+       "role": "VC",
        "hl": [
         [
          "are",
@@ -1357,7 +1357,7 @@ window.CHUNK_BANK = {
       },
       {
        "en": "a friend",
-       "ko": "친구가",
+       "ko": "친구를",
        "role": "O"
       },
       {
@@ -3871,14 +3871,14 @@ window.CHUNK_BANK = {
       {
        "en": "Hardly had I arrived",
        "ko": "내가 도착하자마자",
-       "role": "M",
+       "role": "V",
        "tag": "부정어 도치"
       },
       {
        "en": "when it started to rain.",
        "ko": "비가 내리기 시작했다",
-       "role": "V",
-       "tag": "주절"
+       "role": "M",
+       "tag": "접속사절"
       }
      ],
      "br": [

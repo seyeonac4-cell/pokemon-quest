@@ -92,7 +92,7 @@ window.KTE_DATA = {
           { ko: '윤진이는 방과 후에 학원에 가.', en: 'Yunjin goes to the academy after school.', tip: '주어가 3인칭 단수면 go → goes.' },
           { ko: '우리 엄마는 병원에서 일해.', en: 'My mom works at a hospital.', tip: "'병원에서'는 at a hospital." },
           { ko: '나는 주말에 보통 집에 있어.', en: 'I usually stay home on weekends.', tip: "빈도 부사 usually는 일반동사 앞에." },
-          { ko: '아빠는 저녁마다 뉴스를 봐.', en: 'My dad watches the news every evening.', tip: 'news는 항상 -s지만 복수처럼 다뤄요.' },
+          { ko: '아빠는 저녁마다 뉴스를 봐.', en: 'My dad watches the news every evening.', tip: 'news는 -s로 끝나지만 단수로 다뤄요. The news is ~.' },
           { ko: '우리는 일주일에 세 번 영어를 공부해.', en: 'We study English three times a week.', tip: "'일주일에 세 번'은 three times a week." },
           { ko: '그녀는 피아노를 아주 잘 쳐.', en: 'She plays the piano very well.', tip: "'잘하다'는 well, good이 아니에요." },
           { ko: '나는 형제가 없어.', en: "I don't have any brothers.", tip: '부정문에서는 some 대신 any를 써요.' }
@@ -136,7 +136,7 @@ window.KTE_DATA = {
           { ko: '내가 도와줄까?', en: 'Can I help you?', tip: '도움을 제안할 때 Can I ~?' },
           { ko: '우리는 조용히 해야 해.', en: 'We must be quiet.', tip: "'조용히 하다'는 be quiet." },
           { ko: '너는 우산을 가져가야 해.', en: 'You should take an umbrella.', tip: "'가져가다'는 take, '가져오다'는 bring." },
-          { ko: '나는 일찍 잘 수 없어.', en: "I can't sleep early.", tip: "can't는 can not의 줄임." },
+          { ko: '나는 일찍 잘 수 없어.', en: "I can't go to bed early.", tip: "can't는 can not의 줄임. '자러 가다'는 go to bed." },
           { ko: '우리는 내일 학교에 갈 필요가 없어.', en: "We don't have to go to school tomorrow.", tip: "don't have to는 '~할 필요 없다'. 금지가 아니에요!" }
         ]},
         { name: '부정문', items: [
