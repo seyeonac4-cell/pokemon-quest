@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#F0E6D5">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="매일국어 — 하루 1지문, 우리말 낱말을 먼저 익히고 교과서 독해력을 기르는 국어 공책. 형원 8일·윤진 12일, ① 낱말 우리말 뜻과 한자 가족어 ② 끊어 읽기·듣기·OX ③ 중심 문장·요약 ④ 근거 찾는 독해 ⑤ 황금별 복습.">
+<meta name="description" content="매일국어 — 우리말 낱말과 한자 가족어를 익히는 국어 공책. 형원 24개·윤진 48개 낱말을 뜻·그림·예문·퀴즈로 익혀요. 지문은 출처가 확인된 실제 원문으로 새로 준비하고 있어요.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="매일국어">
 <meta name="application-name" content="매일국어">
-<title>매일국어 — 우리말 낱말 · 하루 1지문 독해</title>
+<title>매일국어 — 우리말 낱말 공책</title>
 <link rel="icon" href="./assets/daily-korean/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="./assets/daily-korean/dk-icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./assets/daily-korean/dk-icon-512.png">
@@ -211,6 +211,9 @@ a{color:inherit;text-decoration:none}
 .body{padding:0 13px}
 
 /* ---------- 안내(마진 노트) ---------- */
+.srcnote{margin:9px 13px 0;padding:8px 11px;background:#F6EFDD;border:1px dashed #D9C7A4;border-radius:3px;
+  font-size:11px;line-height:1.65;color:#6B5A41;word-break:keep-all}
+.srcnote b{color:#4A3A26;font-weight:800}
 .lead{display:flex;gap:9px;align-items:flex-start;margin:0 0 11px;padding:10px 12px 10px 11px;
   background:#FBF6E9;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:0 3px 3px 0}
 .lead .lb{flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--green);
@@ -481,7 +484,7 @@ body.fs3{--passage:28px}
 <div class="app">
   <header class="bar">
     <a class="ic" id="backBtn" href="./apps.html" aria-label="앱 모음으로">←</a>
-    <div class="ttl"><b><img class="hd" src="./assets/daily-korean/hanji-han.png" alt="" width="46" height="46" decoding="async">매일국어</b><small>국어 공책 · 하루 1지문</small></div>
+    <div class="ttl"><b><img class="hd" src="./assets/daily-korean/hanji-han.png" alt="" width="46" height="46" decoding="async">매일국어</b><small>국어 공책 · 낱말 학습</small></div>
     <button class="ic" id="fontBtn" type="button" aria-label="글씨 크기">가<sup>+</sup></button>
   </header>
   <main id="view"></main>
@@ -592,6 +595,8 @@ body.fs3{--passage:28px}
     return null;
   }
   function dayKeyOf(di) { return S.track.slice(0, 1) + (di + 1 < 10 ? '0' : '') + (di + 1) + '-' + di; }
+  /* 지문 출처가 검증되지 않은 날 — ① 낱말 학습만 열고 읽기·정리·독해는 내린다 */
+  function unverified(d) { return !!(d && d.status === 'unverified'); }
 
   /* 지문 문장 id · 문자열 */
   (function prepare() {
@@ -728,6 +733,10 @@ body.fs3{--passage:28px}
       }
     });
 
+    /* ② OX · ③ 중심 문장/요약 · ④ 독해는 모두 지문에서 나온 문항이다.
+       지문 출처가 검증되지 않은 날(status:'unverified')은 낱말 학습만 연다. */
+    if (unverified(d)) return items;
+
     /* ② OX */
     (d.ox || []).forEach(function (o, i) {
       items.push({
@@ -844,7 +853,7 @@ body.fs3{--passage:28px}
     });
     return { stars: stars, total: t.days.length, answered: answered, words: words };
   }
-  var SUBTITLE = { hyungwon: '8세 어휘', yunjin: '빠작 5단계' };
+  var SUBTITLE = { hyungwon: '8세 어휘', yunjin: '초3 · 한자어 어휘' };
   function pickMeta(tk) {
     var t = D.tracks[tk], gs = trackStats(tk);
     return {
@@ -873,7 +882,7 @@ body.fs3{--passage:28px}
     VIEW.innerHTML = '<div class="wrap pick">' +
       '<div class="pickhero"><b>오늘 누가 공부할까요?</b><span>형원·윤진 중 한 사람을 눌러 들어가요</span><i></i></div>' +
       '<div class="kidpick">' + cards + '</div>' +
-      '<div class="foot">매일국어 · 하루 1지문 · 학습 기록은 이 기기에 저장돼요</div>' +
+      '<div class="foot">매일국어 · 낱말 학습 · 학습 기록은 이 기기에 저장돼요</div>' +
     '</div>';
     setBackLabel();
   }
@@ -881,7 +890,7 @@ body.fs3{--passage:28px}
   /* ---------- 화면: 선택한 아이의 공부방 ---------- */
   function renderTrackHome() {
     var t = track(), m = pickMeta(S.track);
-    var totalStars = 0, answeredDays = 0;
+    var totalStars = 0, answeredDays = 0, unvDays = 0;
     t.days.forEach(function (d) {
       var st = dstate(d);
       var it = buildItems(S.track, d);
@@ -890,46 +899,53 @@ body.fs3{--passage:28px}
       var pct = it.length ? c * 100 / it.length : 0;
       if (pct >= 85) totalStars++;
       if (c > 0) answeredDays++;
+      if (unverified(d)) unvDays++;
     });
+    var allUnv = unvDays === t.days.length;
 
     var html = '<div class="wrap">' +
       '<div class="kidbar"><span class="kf">' + m.emoji + '</span>' +
         '<span class="kb"><b>' + esc(t.name) + '</b>' +
-          '<small>' + esc(m.sub) + ' · 낱말 ' + m.words + '개 · 지문 ' + t.days.length + '편</small></span>' +
+          '<small>' + esc(m.sub) + ' · 낱말 ' + m.words + '개 · ' + (allUnv ? '지문 준비 중' : '지문 ' + t.days.length + '편') + '</small></span>' +
         '<button type="button" data-act="switch">사람 바꾸기</button></div>' +
       '<div class="stats">' +
         '<div class="st"><b>' + totalStars + '</b><span> / ' + t.days.length + '</span><small>황금별</small></div>' +
         '<div class="st"><b>' + (DB.streak.count || 0) + '</b><span>일</span><small>연속 학습</small></div>' +
-        '<div class="st"><b>' + answeredDays + '</b><span>일</span><small>시작한 지문</small></div>' +
+        '<div class="st"><b>' + answeredDays + '</b><span>일</span><small>시작한 날</small></div>' +
       '</div>' +
       '<div class="sechead"><h2>차례</h2><span>' + esc(t.name) + ' · ' + t.days.length + '일</span></div>' +
       '<div class="days">';
 
     t.days.forEach(function (d, di) {
       var st = dstate(d), its = its2(d), c = 0;
+      var uv = unverified(d);
       its.forEach(function (x) { if (st.ans[x.id] === true) c++; });
       var pct = its.length ? c * 100 / its.length : 0;
       var gold = pct >= 85;
       var pips = '';
-      for (var s = 1; s <= 4; s++) {
+      var stages = uv ? [1] : [1, 2, 3, 4];
+      stages.forEach(function (s) {
         var arr = its.filter(function (x) { return x.stage === s; });
         var a = arr.filter(function (x) { return st.ans.hasOwnProperty(x.id); });
         var okAll = arr.length && a.length === arr.length;
         var okSome = a.length > 0;
         pips += '<span class="pip ' + (okAll ? 'ok' : okSome ? 'on' : '') + '"></span>';
-      }
+      });
+      var dtitle = uv ? d.words.map(function (w) { return w.mean; }).join(' · ') : d.title;
+      var dsmall = uv ? ('낱말 학습 · 지문 준비 중' + (c ? ' · ' + c + '/' + its.length + ' 정답' : ''))
+                      : (esc(d.genre) + (c ? ' · ' + c + '/' + its.length + ' 정답' : ''));
       html += '<button class="dcard' + (gold ? ' done' : '') + '" type="button" data-act="open" data-day="' + d._key + '">' +
         '<span class="dnum">' + (gold ? '★' : ((di + 1) < 10 ? '0' : '') + (di + 1)) + '</span>' +
-        '<span class="dmid"><b>' + esc(d.title) + '</b>' +
-        '<small>' + esc(d.genre) + (c ? ' · ' + c + '/' + its.length + ' 정답' : '') + '</small>' +
-        '<span class="dwords">' + d.words.map(function (w) { return esc(w.mean); }).join(' · ') + '</span>' +
+        '<span class="dmid"><b>' + esc(dtitle) + '</b>' +
+        '<small>' + dsmall + '</small>' +
+        (uv ? '' : '<span class="dwords">' + d.words.map(function (w) { return esc(w.mean); }).join(' · ') + '</span>') +
         '<span class="pips">' + pips + '</span></span>' +
         '<span class="dstar' + (gold ? ' on' : '') + '">' + (gold ? '🌟' : '›') + '</span>' +
       '</button>';
     });
 
     html += '</div>' +
-      '<div class="note"><b>이렇게 해요</b><br>· 하루 1지문, 다섯 걸음을 차례로. ①에서 낱말의 뜻을 <b>우리말로 먼저</b> 익히고(한자는 옆에 작게), ‘이제 낱말 퀴즈’를 눌러요.<br>· 지문은 문장을 눌러 한 줄씩 들을 수 있고, <b>끊어 읽기</b>로 의미 단위를 볼 수 있어요.<br>· 85%가 안 되면 ⑤에서 <b>부족한 곳 채우기</b>로 틀린 문제만 다시 풀어 황금별을 채워요.</div>' +
+      '<div class="note"><b>이렇게 해요</b><br>· ①에서 낱말의 뜻을 <b>우리말로 먼저</b> 익히고(한자는 옆에 작게), ‘이제 낱말 퀴즈’를 눌러요.<br>· 85%가 안 되면 ⑤에서 <b>부족한 곳 채우기</b>로 틀린 문제만 다시 풀어 황금별을 채워요.<br>· <b>지문은 실제 원문(출처가 있는 작품·공공 자료)으로 새로 준비 중</b>이에요. 준비되는 대로 읽기·독해가 함께 열려요.</div>' +
       '<div class="foot">매일국어 · ' + D.tracks.hyungwon.days.length + '일(형원) + ' + D.tracks.yunjin.days.length + '일(윤진) · 학습 기록은 이 기기에 저장돼요<br>' +
       '<button type="button" data-act="reset">학습 기록 지우기</button></div>' +
     '</div>';
@@ -1003,6 +1019,7 @@ body.fs3{--passage:28px}
     S.typed = {}; S.quizActive = false;
     S.stage = stage || st.stage || 1;
     if (S.stage < 1 || S.stage > 5) S.stage = 1;
+    if (unverified(d) && S.stage >= 2 && S.stage <= 4) S.stage = 1;
     st.stage = S.stage; st.at = Date.now(); save();
     DB.last = S.track + ':' + key; save();
     S.run = null; S.sum = null;
@@ -1013,25 +1030,34 @@ body.fs3{--passage:28px}
 
   function renderDay() {
     var d = day(); if (!d) return renderHome();
+    if (unverified(d) && S.stage >= 2 && S.stage <= 4) S.stage = 1;
+    var uv = unverified(d);
     var st = dstate(d), its = buildItems(S.track, d);
     var c = 0; its.forEach(function (x) { if (st.ans[x.id] === true) c++; });
     var pct = its.length ? Math.round(c * 100 / its.length) : 0;
 
     var steps = '';
-    var labels = [['1', '낱말'], ['2', '읽기'], ['3', '정리'], ['4', '독해'], ['5', '별']];
-    for (var s = 1; s <= 5; s++) {
+    var stepList = uv ? [[1, '낱말'], [5, '별']]
+                      : [[1, '낱말'], [2, '읽기'], [3, '정리'], [4, '독해'], [5, '별']];
+    stepList.forEach(function (sd) {
+      var s = sd[0];
       var ok = s < 5 ? stageDone(its, st, s) : pct >= 85;
       var now = S.stage === s;
       steps += '<button class="stp' + (ok && !now ? ' ok' : '') + (now ? ' now' : '') + '" type="button" data-act="stage" data-stage="' + s + '">' +
-        '<i>' + (s === 5 ? '★' : s) + '</i>' + labels[s - 1][1] +
+        '<i>' + (s === 5 ? '★' : s) + '</i>' + sd[1] +
         (ok && !now ? '<em>✓</em>' : '') + '</button>';
-    }
+    });
+
+    var title = uv ? d.words.map(function (w) { return w.mean; }).join(' · ') : d.title;
+    var sub = uv ? (esc(track().name) + ' · 제 ' + (d._idx + 1) + '일 · 낱말 ' + d.words.length + '개')
+                 : (esc(track().name) + ' · 제 ' + (d._idx + 1) + '일 · ' + esc(d.genre) + ' · 낱말 ' + d.words.length + '개');
 
     VIEW.innerHTML = '<div class="dhead"><div class="dtop">' +
-      '<div class="dttl"><small>' + esc(track().name) + ' · 제 ' + (d._idx + 1) + '일 · ' + esc(d.genre) + ' · 낱말 ' + d.words.length + '개</small><b>' + esc(d.title) + '</b></div>' +
+      '<div class="dttl"><small>' + sub + '</small><b>' + esc(title) + '</b></div>' +
       '<div class="dscore"><b>' + c + '</b><span> /' + its.length + '</span><i>' + pct + '% 익힘</i></div>' +
       '</div></div>' +
       '<div class="steps">' + steps + '</div>' +
+      (uv ? '<div class="srcnote">지문은 <b>실제 원문</b>으로 새로 준비 중이에요 · 지금은 오늘의 낱말만 익혀요</div>' : '') +
       '<div class="body" id="stageBody"></div>';
 
     var body = document.getElementById('stageBody');
@@ -1141,6 +1167,7 @@ body.fs3{--passage:28px}
   }
 
   function renderStage2(body, d) {
+    if (unverified(d)) { S.stage = 1; renderStage1(body, d); return; }
     var st = dstate(d), items = buildItems(S.track, d).filter(function (x) { return x.stage === 2; });
     var answered = items.filter(function (x) { return st.ans.hasOwnProperty(x.id); }).length;
     var chunked = !!S.chunked;
@@ -1185,6 +1212,7 @@ body.fs3{--passage:28px}
 
   /* ---- ③ 정리 ---- */
   function renderStage3(body, d) {
+    if (unverified(d)) { S.stage = 1; renderStage1(body, d); return; }
     var st = dstate(d), items = buildItems(S.track, d).filter(function (x) { return x.stage === 3; });
     var mainItems = items.filter(function (x) { return x.main; });
     var blankItems = items.filter(function (x) { return !x.main; });
@@ -1243,6 +1271,7 @@ body.fs3{--passage:28px}
 
   /* ---- ④ 독해 ---- */
   function renderStage4(body, d) {
+    if (unverified(d)) { S.stage = 1; renderStage1(body, d); return; }
     var st = dstate(d), items = buildItems(S.track, d).filter(function (x) { return x.stage === 4; });
     var answered = items.filter(function (x) { return st.ans.hasOwnProperty(x.id); }).length;
     body.innerHTML = '<div class="lead"><span class="lb">④</span><div>지문을 다시 보지 않고 풀어 보세요. 틀리면 <b>지문 속 근거 문장</b>이 노랗게 표시돼요.</div></div>' +
@@ -1393,13 +1422,14 @@ body.fs3{--passage:28px}
 
   /* ---- ⑤ 별 ---- */
   function renderStage5(body, d) {
-    var s = stats(d);
+    var s = stats(d), uv = unverified(d);
     var gold = s.pct >= 85;
     var wrong = s.items.filter(function (it) { return s.st.ans[it.id] === false; });
     var labels = { 1: '① 낱말', 2: '② 읽기 OX', 3: '③ 정리', 4: '④ 독해' };
     var rows = '';
     for (var k = 1; k <= 4; k++) {
       var a = s.by[k][0], b = s.by[k][1];
+      if (!b) continue;                       /* 지금 열지 않는 단계는 줄을 그리지 않는다 */
       var p = b ? Math.round(a * 100 / b) : 0;
       rows += '<div class="row' + (a === b ? ' full' : '') + '"><span class="rn">' + labels[k] + '</span>' +
         '<span class="rb"><i style="width:' + p + '%"></i></span><span class="rv">' + a + '/' + b + '</span></div>';
@@ -1409,7 +1439,8 @@ body.fs3{--passage:28px}
       '<div class="cert-k">오늘의 성적표</div>' +
       '<div class="big"><div class="star' + (gold ? ' gold pop' : '') + '">' + (gold ? '🌟' : '☆') + '</div>' +
       '<div class="rt"><b>' + (gold ? '황금별 완성!' : '조금만 더 채워요') + '</b>' +
-      '<span>' + (gold ? '오늘 지문을 85% 넘게 익혔어요. 참 잘했어요!' : '85%가 넘으면 황금별을 받아요. 틀린 문제만 다시 풀면 돼요.') + '</span></div></div>' +
+      '<span>' + (gold ? (uv ? '오늘 낱말을 85% 넘게 익혔어요. 참 잘했어요!' : '오늘 지문을 85% 넘게 익혔어요. 참 잘했어요!')
+                       : '85%가 넘으면 황금별을 받아요. 틀린 문제만 다시 풀면 돼요.') + '</span></div></div>' +
       '<div class="rows">' + rows + '</div>' +
       '<div class="mini">정답 ' + s.correct + ' / ' + s.total + ' · ' + s.pct + '% · 황금별 기준 ' + s.need + '문제' +
         (s.st.fixed ? ' · 복습으로 ' + s.st.fixed + '개 채움' : '') + '</div>';
@@ -1428,21 +1459,21 @@ body.fs3{--passage:28px}
     } else if (gold) {
       var nextIdx = d._idx + 1;
       if (nextIdx < track().days.length) {
-        html += '<div class="acts"><button class="prim" type="button" data-act="nextday">내일 지문 미리 보기 →</button>' +
+        html += '<div class="acts"><button class="prim" type="button" data-act="nextday">' + (uv ? '다음 날 낱말 보기 →' : '내일 지문 미리 보기 →') + '</button>' +
           '<button class="ghost" type="button" data-act="home">목록으로</button></div>';
       } else {
-        html += '<div class="acts"><button class="prim" type="button" data-act="home">' + track().name + ' 지문 모두 봤어요 · 목록으로</button></div>';
+        html += '<div class="acts"><button class="prim" type="button" data-act="home">' + track().name + (uv ? ' 낱말 모두 익혔어요 · 목록으로' : ' 지문 모두 봤어요 · 목록으로') + '</button></div>';
       }
     } else {
-      html += '<div class="mini">아직 틀린 문제가 없어요. ②~④ 단계를 끝까지 풀면 점수가 나와요.</div>' +
+      html += '<div class="mini">' + (uv ? '아직 푼 낱말 문제가 없어요. ① 낱말 퀴즈를 풀면 점수가 나와요.' : '아직 틀린 문제가 없어요. ②~④ 단계를 끝까지 풀면 점수가 나와요.') + '</div>' +
         '<div class="acts"><button class="prim" type="button" data-act="stage" data-stage="1">①부터 다시 보기</button></div>';
     }
 
     html += '<div class="cert-word">오늘 익힌 낱말 · ' + d.words.map(function (w) { return '<b>' + esc(w.mean) + '</b> <span>' + esc(w.w) + '</span>'; }).join(' · ') + '</div>';
     html += '</div>';
 
-    html += '<div class="qfoot" style="margin-top:12px"><button class="ghost" type="button" data-act="stage" data-stage="4">← ④ 독해</button>' +
-      '<button class="ghost" type="button" data-act="home">지문 목록</button></div>';
+    html += '<div class="qfoot" style="margin-top:12px">' + (uv ? '' : '<button class="ghost" type="button" data-act="stage" data-stage="4">← ④ 독해</button>') +
+      '<button class="ghost" type="button" data-act="home">' + (uv ? '낱말 목록' : '지문 목록') + '</button></div>';
 
     body.innerHTML = html;
   }
