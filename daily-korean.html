@@ -284,6 +284,10 @@ a{color:inherit;text-decoration:none}
 .sent.speaking{background:rgba(203,222,206,.75);border-radius:1px; -webkit-box-decoration-break:clone; box-decoration-break:clone}
 .chunkmark{color:var(--terra);font-weight:400;margin:0 .28em;font-size:.68em;vertical-align:20%}
 .ck{display:inline-block}
+.psrc{margin-top:calc(var(--passage)*1.1);padding-top:9px;border-top:1px dashed var(--terraLine);
+  font-family:var(--sans);font-size:11.5px;line-height:1.65;color:#7A6A5C;letter-spacing:0}
+.psrc b{color:#5C4E43;font-weight:700}
+.psrc a{color:var(--terra);text-decoration:underline;text-underline-offset:2px}
 
 /* ---------- 문제 ---------- */
 .qbox{margin-top:4px}
@@ -711,9 +715,9 @@ body.fs3{--passage:28px}
         var packed = seededShuffle(texts.map(function (t, ix) { return { t: t, ok: ix === 0 }; }), seed);
         items.push({
           id: 'w' + i, stage: 1, kind: '낱말 뜻',
-          ask: '‘' + w.mean + '(' + w.w + ')’의 뜻으로 알맞은 것은?',
+          ask: '‘' + w.mean + (w.w ? '(' + w.w + ')' : '') + '’의 뜻으로 알맞은 것은?',
           opts: packed,
-          why: w.mean + ' — ' + w.chars.map(function (c) { return c[0] + '(' + c[1] + ' ' + c[2] + ')'; }).join(' + ') + ' → ' + w.note,
+          why: w.mean + (w.w ? '(' + w.w + ')' : '') + (w.chars.length ? ' — ' + w.chars.map(function (c) { return c[0] + '(' + c[1] + ' ' + c[2] + ')'; }).join(' + ') : '') + ' → ' + w.note,
           word: w
         });
       } else {
@@ -746,9 +750,10 @@ body.fs3{--passage:28px}
       });
     });
 
-    /* ③ 중심 문장 */
+    /* ③ 중심 문장 — 시처럼 문단의 중심 문장을 정할 수 없는 글은 내지 않는다 */
     (d.p || []).forEach(function (para, pi) {
-      var mainId = d.main[pi];
+      var mainId = (d.main || [])[pi];
+      if (!mainId) return;
       var mi = -1;
       para.forEach(function (txt, si) { if (('p' + (pi + 1) + 's' + (si + 1)) === mainId) mi = si; });
       items.push({
@@ -933,7 +938,7 @@ body.fs3{--passage:28px}
       });
       var dtitle = uv ? d.words.map(function (w) { return w.mean; }).join(' · ') : d.title;
       var dsmall = uv ? ('낱말 학습 · 지문 준비 중' + (c ? ' · ' + c + '/' + its.length + ' 정답' : ''))
-                      : (esc(d.genre) + (c ? ' · ' + c + '/' + its.length + ' 정답' : ''));
+                      : (esc(d.genre) + (d.src ? ' · ' + esc(d.src.by) : '') + (c ? ' · ' + c + '/' + its.length + ' 정답' : ''));
       html += '<button class="dcard' + (gold ? ' done' : '') + '" type="button" data-act="open" data-day="' + d._key + '">' +
         '<span class="dnum">' + (gold ? '★' : ((di + 1) < 10 ? '0' : '') + (di + 1)) + '</span>' +
         '<span class="dmid"><b>' + esc(dtitle) + '</b>' +
@@ -945,7 +950,7 @@ body.fs3{--passage:28px}
     });
 
     html += '</div>' +
-      '<div class="note"><b>이렇게 해요</b><br>· ①에서 낱말의 뜻을 <b>우리말로 먼저</b> 익히고(한자는 옆에 작게), ‘이제 낱말 퀴즈’를 눌러요.<br>· 85%가 안 되면 ⑤에서 <b>부족한 곳 채우기</b>로 틀린 문제만 다시 풀어 황금별을 채워요.<br>· <b>지문은 실제 원문(출처가 있는 작품·공공 자료)으로 새로 준비 중</b>이에요. 준비되는 대로 읽기·독해가 함께 열려요.</div>' +
+      '<div class="note"><b>이렇게 해요</b><br>· ①에서 낱말의 뜻을 <b>우리말로 먼저</b> 익히고(한자는 옆에 작게), ‘이제 낱말 퀴즈’를 눌러요.<br>· 85%가 안 되면 ⑤에서 <b>부족한 곳 채우기</b>로 틀린 문제만 다시 풀어 황금별을 채워요.<br>· 지문은 <b>출처가 있는 실제 원문</b>(저작권이 만료된 우리 문학 · 공공누리 공개 자료)만 싣고, 지문 아래에 작품·저자·발행처를 적어 두었어요. 아직 원문을 확인하지 못한 날은 <b>낱말 학습만</b> 열려요.</div>' +
       '<div class="foot">매일국어 · ' + D.tracks.hyungwon.days.length + '일(형원) + ' + D.tracks.yunjin.days.length + '일(윤진) · 학습 기록은 이 기기에 저장돼요<br>' +
       '<button type="button" data-act="reset">학습 기록 지우기</button></div>' +
     '</div>';
@@ -1074,7 +1079,7 @@ body.fs3{--passage:28px}
     var st = dstate(d), items = buildItems(S.track, d).filter(function (x) { return x.stage === 1; });
     var answered = items.filter(function (x) { return st.ans.hasOwnProperty(x.id); }).length;
 
-    var html = '<div class="lead"><span class="lb">①</span><div><b>오늘의 낱말 ' + d.words.length + '개</b>를 뜻·그림·예문으로 먼저 익혀요. 낱말은 <b>우리말</b>로 읽고, 한자는 옆에 작게 두었어요. 한자마다 그 한자를 쓰는 <b>가족 말</b>도 함께 봐요. 다 읽은 뒤 <b>‘이제 낱말 퀴즈’</b>를 눌러요.</div></div>';
+    var html = '<div class="lead"><span class="lb">①</span><div><b>오늘의 낱말 ' + d.words.length + '개</b>를 뜻·그림·예문으로 먼저 익혀요. 낱말은 <b>우리말</b>로 읽고, 한자어는 한자를 옆에 작게 두었어요. 한자마다 그 한자를 쓰는 <b>가족 말</b>도 함께 봐요. 다 읽은 뒤 <b>‘이제 낱말 퀴즈’</b>를 눌러요.</div></div>';
 
     var cards = '';
     d.words.forEach(function (w, i) {
@@ -1207,6 +1212,10 @@ body.fs3{--passage:28px}
       });
       html += '</p>';
     });
+    if (d.src) {
+      html += '<div class="psrc"><b>출처</b> ' + esc(d.src.name) + ' · ' + esc(d.src.by) + ' · ' + esc(d.src.pub) +
+        '<br>' + esc(d.src.lic) + ' · <a href="' + esc(d.src.url) + '" target="_blank" rel="noopener noreferrer">원문 보기</a></div>';
+    }
     return html + '</div>';
   }
 
@@ -1217,7 +1226,9 @@ body.fs3{--passage:28px}
     var mainItems = items.filter(function (x) { return x.main; });
     var blankItems = items.filter(function (x) { return !x.main; });
 
-    var html = '<div class="lead"><span class="lb">③</span><div>문단마다 <b>중심 문장</b>을 직접 눌러 찾고, 아래 <b>핵심 정리</b>의 빈칸을 낱말로 채워요.</div></div>';
+    var html = '<div class="lead"><span class="lb">③</span><div>' +
+      (mainItems.length ? '문단마다 <b>중심 문장</b>을 직접 눌러 찾고, ' : '') +
+      '아래 <b>핵심 정리</b>의 빈칸을 낱말로 채워요.</div></div>';
 
     mainItems.forEach(function (it, pi) {
       var stAns = st.ans[it.id];
