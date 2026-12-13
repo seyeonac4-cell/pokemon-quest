@@ -7,8 +7,8 @@
  *      + 그들이 쓰는 로컬 자산(matter.min.js·matchstick-data.js·world-*.js·매니페스트·아이콘)
  *      + 학습·코디 정적 파일(초등·중학 수학·성냥개비·무음 셀카·독해·매일국어·직독직해·기하)
  *      + 근무표(shift-seyeon.html·shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
- *  - install(CDN): 3D 가족 마을의 three.js · Pretendard 글꼴 CSS · Jua 글꼴 CSS를 CDN_CACHE에 미리 담는다
- *      (게임 HTML이 CDN에서 불러오는 것들이라, 한 번만 받아 두면 오프라인에서도 화면이 그대로 뜬다)
+ *  - install(CDN): 3D 가족 마을의 three.js를 CDN_CACHE에 미리 담는다
+ *      (이게 없으면 3D 화면 자체가 안 뜨기 때문. 글꼴 CSS는 미리 담지 않고, 온라인에 열 때 받아 담는다)
  *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
  *              (CDN 캐시는 버전과 무관하게 계속 재사용)
  *  - fetch: 아래 GAME_PATHS에 들어 있는 경로 → Stale-While-Revalidate
