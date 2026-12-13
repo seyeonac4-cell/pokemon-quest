@@ -390,18 +390,51 @@ a{color:inherit}
 .char[data-kind="photo"] .mouth{opacity:0; height:12%; top:60%}
 .char .face{display:none}
 .char[data-kind="photo"] .face{display:block; position:absolute; inset:-3%; border-radius:50%;
-  background:url("./assets/tanghulu/hyungwon-photo.png") center/contain no-repeat;
-  filter:drop-shadow(0 8px 14px rgba(0,0,0,.4)); animation:faceIdle 3.6s ease-in-out infinite}
-.char[data-kind="photo"].chew .face{animation:faceChew .19s ease-in-out 5}
+  animation:faceIdle 3.6s ease-in-out infinite}
+/* 얼굴 2겹 — 윗얼굴(눈·코) 고정 + 아래턱(입·턱) 레이어 */
+.faceLayer{position:absolute; inset:0; border-radius:50%;
+  background:url("./assets/tanghulu/hyungwon-photo.png") center/contain no-repeat}
+.faceFill{position:absolute; inset:0; border-radius:50%; z-index:1;
+  background:linear-gradient(180deg, rgba(243,217,200,.86), rgba(229,194,174,.9)),
+    url("./assets/tanghulu/hyungwon-photo.png") center/contain no-repeat}
+.faceTop{clip-path:inset(0 0 25% 0); z-index:3}
+.faceJaw{clip-path:inset(74% 0 0 0); transform-origin:50% 74%; will-change:transform; z-index:4}
+.faceJaw::before{content:""; position:absolute; left:0; right:0; top:0; height:10px;
+  background:linear-gradient(180deg, rgba(96,52,42,.34), rgba(96,52,42,0))}
+.faceIn{position:absolute; left:50%; top:62%; width:30%; height:24%; transform:translateX(-50%); z-index:2;
+  border-radius:50% 50% 44% 44%/42% 42% 58% 58%;
+  background:radial-gradient(70% 60% at 50% 32%, #6B2730 0%, #46151C 45%, #260B10 100%);
+  box-shadow:inset 0 5px 9px rgba(0,0,0,.72), inset 0 -4px 8px rgba(0,0,0,.35)}
+.char[data-kind="photo"].chewing .faceJaw{animation:jawChew .19s cubic-bezier(.35,1.5,.6,1) 5 .17s}
+.char[data-kind="photo"].chewing .face{animation:chewBob .38s ease-in-out 3 .17s}
+.char[data-kind="photo"].chewing .cheek{animation:cheekPulse .19s ease-in-out 5 .17s}
 .char[data-kind="photo"].happy .face{animation:faceJoy .5s ease-out}
+@keyframes jawChew{
+  0%{transform:translateY(0) scaleX(1) scaleY(1)}
+  32%{transform:translateY(5%) scaleX(1.032) scaleY(1.025)}
+  62%{transform:translateY(1.2%) scaleX(1.012) scaleY(1.006)}
+  100%{transform:translateY(0) scaleX(1) scaleY(1)}
+}
+@keyframes chewBob{
+  0%{transform:translate(0,0) rotate(0)}
+  24%{transform:translate(-1.3%,1.3%) rotate(-1.2deg)}
+  54%{transform:translate(1.1%,0.7%) rotate(1deg)}
+  80%{transform:translate(-0.7%,0.9%) rotate(-0.5deg)}
+  100%{transform:translate(0,0) rotate(0)}
+}
+@keyframes cheekPulse{
+  0%,100%{opacity:.55; transform:scale(1)}
+  45%{opacity:.95; transform:scale(1.16)}
+}
 .char[data-kind="photo"] .cheek{opacity:0; transition:opacity .18s; width:15%; height:9%; top:55%; filter:blur(2.5px);
   background:radial-gradient(circle,rgba(255,118,152,.85) 0%,rgba(255,118,152,.45) 58%,rgba(255,118,152,0) 100%)}
 .char[data-kind="photo"] .cheek.l{left:17%}
 .char[data-kind="photo"] .cheek.r{right:17%}
 .char[data-kind="photo"].chew .cheek,.char[data-kind="photo"].happy .cheek{opacity:.8}
+.char[data-kind="photo"].chewing .cheek{opacity:.75}
 .char[data-kind="photo"] .body{background:linear-gradient(180deg,#FFE68A,#FFC93C 68%,#E2A200)}
-@keyframes faceIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8%)}}
-@keyframes faceChew{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-6%) scale(1.05)}}
+@keyframes faceIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2%)}}
+@keyframes faceChew{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-1.4%) scale(1.012)}}
 @keyframes faceJoy{0%{transform:scale(1)}40%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1)}}
 .faceSpark{position:absolute; width:9px; height:9px; border-radius:50%; pointer-events:none; z-index:11;
   background:radial-gradient(circle,#FFF 0%,#FFE9A8 42%,rgba(255,233,168,0) 72%);
@@ -711,7 +744,7 @@ body.battle-on #toast{top:46px}
         <div class="char open" id="char" data-kind="boy">
           <div class="ear l"></div><div class="ear r"></div>
           <div class="head">
-            <div class="face"></div>
+            <div class="face"><span class="faceFill"></span><span class="faceIn"></span><span class="faceLayer faceTop"></span><span class="faceLayer faceJaw"></span></div>
             <div class="hair"></div>
             <div class="eye l"></div><div class="eye r"></div>
             <div class="cheek l"></div><div class="cheek r"></div>
@@ -841,7 +874,7 @@ function store(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }ca
 var AU = (function(){
   var ctx=null, master=null, comp=null, air=null, nbuf=null, ok=false, muted=false, analyser=null;
   var GAIN = 0.86;                 /* ASMR 전체 볼륨 (스피커에서 또렷하게) */
-  var stats = { crunch:0, stick:0, dip:0, bubble:0, coin:0, heart:0, ui:0, sprinkle:0, grains:0, crackles:0 };
+  var stats = { crunch:0, stick:0, dip:0, bubble:0, coin:0, heart:0, ui:0, sprinkle:0, grains:0, crackles:0, chews:0 };
 
   function ensure(){
     if(ctx){ if(ctx.state==='suspended'){ try{ ctx.resume(); }catch(e){} } return ok; }
@@ -979,6 +1012,25 @@ var AU = (function(){
     }
   }
 
+  /* ⭐ 아그작 씹기 1박자 — 턱 울림 저역 + 설탕 결정 고역 크랙 + 즙 + 오도독 (입 움직임 0.19초와 동기) */
+  function chewCycle(at, idx, f, vol){
+    if(!ok) return;
+    stats.chews++;
+    var pan = (idx%2) ? 0.24 : -0.24;
+    var v = vol==null ? 1 : vol;
+    /* 턱 울림 — 아그작 */
+    tone(at, 78+Math.random()*12, 0.11, 'sine', 0.20*v, 46, pan*0.5);
+    grain(at, 0.065, 0.17*v, 170+Math.random()*90, 1.05, pan*0.5);
+    /* 설탕 결정 고역 — 사그락·바사삭 */
+    shatter(at+0.004, 0.06, 0.21*v, pan);
+    crackle(at+0.003, 0.075, {gapMin:0.014, gapMax:0.032, vol:0.26*v, fLo:3400, fHi:9200, spread:0.85, decay:0.55, ping:0.30, pan:pan});
+    /* 오도독 공명 */
+    ping(at+0.022, 780+Math.random()*760, 0.045, 0.11*v, 4.5, pan);
+    /* 즙 — 즈읍 */
+    grain(at+0.032, 0.09, 0.10*v*(f.wet||1), 330+Math.random()*190, 2.6, pan);
+    tone(at+0.03, 265, 0.055, 'triangle', 0.055*v*(f.juicy||1), 172, pan);
+  }
+
   /* ⭐ 시그니처: 설탕 코팅 베어 무는 크런치 — 바스락 레이어 강화판 */
   function crunch(fruitId){
     if(!ensure()) return;
@@ -1003,20 +1055,14 @@ var AU = (function(){
         grain(jt, 0.055, 0.08*f.wet, 300+Math.random()*220, 3.4, Math.random()*1.2-0.6);
       }
     }
-    /* 5) 씹는 물결 — 0.1~0.4초 바사삭·사각사각 크래클이 끊기지 않게 3겹 */
-    crackle(t0+0.085, 0.16, {gapMin:0.016, gapMax:0.040, vol:0.24, fLo:1900, fHi:6400, spread:0.75, decay:0.30, ping:0.22});
-    crackle(t0+0.215, 0.18, {gapMin:0.015, gapMax:0.036, vol:0.21, fLo:2500, fHi:7800, spread:0.9,  decay:0.40, ping:0.20});
-    crackle(t0+0.395, 0.20, {gapMin:0.018, gapMax:0.040, vol:0.15, fLo:3200, fHi:8800, spread:0.95, decay:0.55, ping:0.15});
-    /* 6) 씹는 3박자 (오도독 오도독) */
-    for(var k=0;k<3;k++){
-      var tt = t0+0.13+k*0.13;
-      grain(tt, 0.055, 0.17, 720+Math.random()*700, 1.15, (k%2?0.3:-0.3));
-      ping(tt, 620+Math.random()*900, 0.05, 0.10, 3.5, (k%2?0.3:-0.3));
-      tone(tt, 205+Math.random()*45, 0.06, 'triangle', 0.06, 148, (k%2?0.2:-0.2));
+    /* 5) 아그작아그작 — 입(아래턱)이 움직이는 0.19초 박자에 맞춰 연속 4번 + 여운 1번 */
+    for(var c=0;c<4;c++){
+      chewCycle(t0+0.17+c*0.19, c, f, c===0 ? 1.05 : 0.92);
     }
-    /* 7) 설탕 부스러기 잔향 — 뒷맛까지 사각사각 */
-    crackle(t0+0.58, 0.30, {gapMin:0.030, gapMax:0.085, vol:0.085, fLo:4400, fHi:9600, spread:1, decay:0.85, ping:0.10});
-    /* 8) 냠 하는 입소리 */
+    chewCycle(t0+0.93, 4, f, 0.5);
+    /* 6) 설탕 부스러기 잔향 — 삼킨 뒤까지 사각사각 */
+    crackle(t0+1.02, 0.30, {gapMin:0.030, gapMax:0.085, vol:0.075, fLo:4600, fHi:9800, spread:1, decay:0.85, ping:0.10});
+    /* 7) 냠 하는 입소리 */
     tone(t0+0.05, 300, 0.1, 'triangle', 0.055, 210, 0);
   }
 
@@ -1776,8 +1822,9 @@ function speechBubble(txt){
   charEl.appendChild(b);
   setTimeout(function(){ try{ b.remove(); }catch(e){} }, 1200);
 }
-function faceSparkle(){
-  for(var i=0;i<8;i++){
+function faceSparkle(n){
+  var cnt = n || 8;
+  for(var i=0;i<cnt;i++){
     var s = document.createElement('span');
     s.className = 'faceSpark';
     var a = Math.random()*Math.PI*2;
@@ -1847,7 +1894,15 @@ function bite(evt){
   asmrBars.classList.add('on');
   showShards(fid, mouth.left+mouth.width/2, mouth.top+mouth.height/2);
   sugarBurst(mouth.left+mouth.width/2, mouth.top+mouth.height/2);
-  if(S.char==='photo') faceSparkle();
+  if(S.char==='photo'){
+    faceSparkle();
+    charEl.classList.add('chewing');
+    clearTimeout(bite._ct);
+    bite._ct = setTimeout(function(){ try{ charEl.classList.remove('chewing'); }catch(e){} }, 1320);
+    for(var bi=1; bi<4; bi++){
+      (function(k){ setTimeout(function(){ if(S.char==='photo') faceSparkle(4); }, 190*k); })(bi);
+    }
+  }
   speechBubble(pick(VOICE_BITE));
   xsecShow(fid, mouth.left+mouth.width/2 - stageR.left, mouth.top+mouth.height/2 - stageR.top);
   var now = Date.now();
