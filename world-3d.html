@@ -9812,20 +9812,25 @@ function boot() {
         rest.sort((a, b) => (a.j - b.j) || (ORDER.indexOf(a.k) - ORDER.indexOf(b.k)));
         try { ref.child('round/host').set(rest[0].k); } catch (e) {}
       }
-      if (!rest.length && !(wasHost && liveRound)) {
-        setTimeout(() => {
-          try {
-            if (ZTM.on) return;
-            /* 내가 있던 그 방이 그대로일 때만 지워요.
-               다른 가족이 그 사이 새 방을 열었으면 새 방을 지우면 안 돼요 */
-            ref.child('round').transaction((cur) => {
-              if (!cur || !cur.id || cur.id === leftId || cur.phase === 'over') return null;
-              return;
-            });
-            ref.child('horde').remove();
-          } catch (e) {}
-        }, 900);
-      }
+      /* 마지막으로 나가는 사람이 방을 정리해요 — 다만 그 사이 다른 가족이 새 방을 열었으면
+         새 방은 건드리지 않아요 (방 id가 내가 있던 그 방일 때만 지움) */
+      setTimeout(() => {
+        try {
+          if (ZTM.on) return;
+          ref.child('players').once('value').then((snap) => {
+            try {
+              if (ZTM.on) return;
+              const left = snap.val();
+              if (left && Object.keys(left).length) return;      // 아직 노는 가족이 있어요
+              ref.child('round').transaction((cur) => {
+                if (!cur || !cur.id || cur.id === leftId || cur.phase === 'over') return null;
+                return;
+              });
+              ref.child('horde').remove();
+            } catch (e) {}
+          }, () => {});
+        } catch (e) {}
+      }, 1500);
     }
     paintZtInvite();
     paintTools();
