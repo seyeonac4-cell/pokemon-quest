@@ -1265,11 +1265,13 @@ function boot() {
   const colliders = [];
   const camBlockers = [];      // 카메라가 뚫으면 안 되는 것들(집 벽·타워·미끄럼틀)
   function solidRect(cx, cz, w, d, top, bottom) {
-    colliders.push({
+    const c = {
       minX: cx - w / 2, maxX: cx + w / 2,
       minZ: cz - d / 2, maxZ: cz + d / 2,
       top: top, bottom: bottom || 0
-    });
+    };
+    colliders.push(c);
+    return c;
   }
   /* ---------- 울타리 (6개 구역을 넓히며 사방으로 크게 밀었어요) ---------- */
   const WORLD = { halfX: 78, halfZ: 54, eastX: 103, northZ: -84 };   // 🌍 마을 바깥 울타리 (2026-12-11 — 학교 쪽만 동·북으로 넓혔어요)
@@ -3254,7 +3256,7 @@ function boot() {
         for (const k in all) {
           const v = all[k];
           if (!v || !v.who || k === me) continue;
-          if (now - (v.ts || 0) > 45000) continue;
+          if (now - (v.ts || 0) > 15000) continue;   // 15초 넘게 소식이 없으면 오프라인
           next[k] = v;
         }
         FB.remotes = next;
@@ -5257,8 +5259,8 @@ function boot() {
         }
         if (bestH) out.push({ a: 'outfit:' + bestH.id, cls: 'pink', label: OUTFITS[bestH.id].emo + ' ' + OUTFITS[bestH.id].name + '으로 갈아입기' });
       }
-      if (Math.hypot(P.x - SCHOOL.bus.x, P.z - SCHOOL.bus.z) < 6.4) {
-        out.push({ a: 'bus', cls: 'gold', label: '🚌 스쿨버스 지붕에 올라타기' });
+      if (!BUSS.on && Math.hypot(P.x - (BUSS.x || SCHOOL.bus.x), P.z - (BUSS.z || SCHOOL.bus.z)) < 6.4) {
+        out.push({ a: 'bus', cls: 'gold', label: '🚌 스쿨버스 운전하기' });
         out.push({ a: 'horn', cls: 'blue', label: '📣 빵빵! 경적 소리' });
       }
       // 🦁 모프 동물원
@@ -5423,7 +5425,7 @@ function boot() {
         else if (a === 'tag-again') tagStart(TAG.mode || 'chaser');
         else if (a === 'zt-start') ztStart('survive');
         else if (a === 'zt-join') ztmJoin();
-        else if (a === 'zt-again') ztStart(ZT.mode || 'survive');
+        else if (a === 'zt-again' || a === 'zt-mp-again') ztStart(ZT.mode || 'survive');
         else if (a === 'zt-turn') ztTurn();
         else if (a === 'zt-end') { ztStop(); gxSheetClose(); }
         else if (a === 'escape-start') { gxSheetClose(); escapeStart(); }
@@ -5657,7 +5659,7 @@ function boot() {
     roofMat: null, ceilMat: null, walls: [], wallSet: new Set(), cut: 0, parts: [] };
   HOUSE_OBJS.push(SCHOOL_OBJ);
   const SCHOOL_HANGERS = [];      // 옷걸이 {id, x, z, name}
-  const BUSS = { on: false, t: 0, curve: null, group: null, dur: 17 };
+  const BUSS = { on: false, t: 0, curve: null, group: null, dur: 17, x: 0, z: 0, h: 0, sp: 0, col: null, half: { l: 3.4, w: 1.35, h: 2.1 } };
 
   (function buildSchool() {
     const SX = SCHOOL.x, SZ = SCHOOL.z;
@@ -6033,7 +6035,8 @@ function boot() {
       if (s < 0) p.rotation.y = Math.PI;
       BG.add(p);
     });
-    solidRect(SCHOOL.bus.x, SCHOOL.bus.z, BUS_L + 0.2, BUS_W + 0.2, 2.6);
+    BUSS.col = solidRect(SCHOOL.bus.x, SCHOOL.bus.z, BUS_L + 0.2, BUS_W + 0.2, 2.6);
+    BUSS.x = SCHOOL.bus.x; BUSS.z = SCHOOL.bus.z; BUSS.half = { l: BUS_L / 2, w: BUS_W / 2, h: BUS_H };
 
     /* ---------- 🛝 놀이터 (파스텔 캐노피 · 분홍 미끄럼틀 · 클라이밍) ---------- */
     const PG = SCHOOL.play;
@@ -6379,8 +6382,46 @@ function boot() {
   (function parkBus() {
     if (!BUSS.group) return;
     const tan = BUS_PATH.getTangentAt(0);
+    BUSS.h = Math.atan2(tan.x, tan.z);                 // 🚌 운전 방향(앞 = (sin h, cos h))
     BUSS.group.rotation.y = Math.atan2(-tan.z, tan.x);
+    BUSS.x = BUSS.group.position.x; BUSS.z = BUSS.group.position.z;
+    syncBusCollider();
   })();
+  /* 🚌 버스가 움직이면 충돌 상자도 같이 따라가요 (내려서 걸을 때 버스에 부딪혀요) */
+  function syncBusCollider() {
+    const c = BUSS.col;
+    if (!c) return;
+    const fx = Math.sin(BUSS.h), fz = Math.cos(BUSS.h);
+    const px = Math.cos(BUSS.h), pz = -Math.sin(BUSS.h);
+    const hl = (BUSS.half && BUSS.half.l) || 3.4, hw = (BUSS.half && BUSS.half.w) || 1.35;
+    const ex = Math.abs(fx) * hl + Math.abs(px) * hw + 0.1;
+    const ez = Math.abs(fz) * hl + Math.abs(pz) * hw + 0.1;
+    c.minX = BUSS.x - ex; c.maxX = BUSS.x + ex;
+    c.minZ = BUSS.z - ez; c.maxZ = BUSS.z + ez;
+  }
+  /* 🚌 버스 몸집(6.6×2.5m)으로 막히는 곳인지 — 학교 담장 밖으로는 못 나가요 */
+  function busBlockedAt(x, z, h) {
+    const hl = (BUSS.half && BUSS.half.l) || 3.4, hw = (BUSS.half && BUSS.half.w) || 1.35;
+    const fx = Math.sin(h), fz = Math.cos(h);
+    const px = Math.cos(h), pz = -Math.sin(h);
+    const box = ZDEFS.school.box;
+    const m = 1.7;
+    if (x < box[0] + m || x > box[1] - m || z < box[2] + m || z > box[3] - m) return 'edge';
+    const pts = [[0, 0], [hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]];
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i];
+      const sx = x + fx * q[0] + px * q[1], sz = z + fz * q[0] + pz * q[1];
+      for (let j = 0; j < colliders.length; j++) {
+        const c = colliders[j];
+        if (c === BUSS.col) continue;
+        if (c.zone && c.zone !== curZoneId()) continue;
+        if (c.top <= 0.55) continue;               // 낮은 턱·길은 그냥 넘어가요
+        if (c.bottom >= 2.0) continue;             // 머리 위에 뜬 것은 지나가요
+        if (sx > c.minX && sx < c.maxX && sz > c.minZ && sz < c.maxZ) return c;
+      }
+    }
+    return null;
+  }
   function playBusHorn() {
     gxTone(370, 0.13, 'triangle', 0.22);
     gxTone(466, 0.13, 'sawtooth', 0.11);
@@ -6400,44 +6441,86 @@ function boot() {
   }
   function busStart() {
     if (BUSS.on) return false;
-    BUSS.on = true; BUSS.t = 0;
+    if (BUSS.group) { BUSS.x = BUSS.group.position.x; BUSS.z = BUSS.group.position.z; }
+    BUSS.on = true; BUSS.t = 0; BUSS.sp = 0;
     P.vy = 0; P.grounded = true; P.riding = null; P.swim = false; P.stuck = null;
-    P.lockUntil = performance.now() + 900;
+    P.x = BUSS.x; P.z = BUSS.z; P.y = 2.72;
+    P.lockUntil = performance.now() + 400;
     playBusHorn();
-    toast('🚌 스쿨버스 출발! 삐삐~', 2400);
-    showBanner2('🚌 삐삐~ 출발!', '지붕에 올라타고 캠퍼스 한 바퀴');
+    toast('🚌 스쿨버스 운전! 조이스틱·WASD·방향키로 다녀요', 3800);
+    showBanner2('🚌 내가 버스 기사!', '밀면 앞으로 · 좌우로 꺾어요 · 「버스에서 내리기」로 내려요');
+    paintTools();
     return true;
   }
   function busStop(silent) {
     if (!BUSS.on) return;
-    BUSS.on = false;
+    BUSS.on = false; BUSS.sp = 0;
     document.body.classList.remove('gx-ride');
-    P.x = SCHOOL.bus.x + 0.8; P.z = SCHOOL.bus.z + 3.4; P.y = 0; P.vy = 0; P.grounded = true;
-    P.lockUntil = performance.now() + 300;
-    if (!silent) { AU.land(); toast('🚌 도착했어요!', 1800); }
+    P.y = 0; P.vy = 0; P.grounded = true;
+    const px = Math.cos(BUSS.h) * 2.9, pz = -Math.sin(BUSS.h) * 2.9;
+    let tx = BUSS.x + px, tz = BUSS.z + pz;
+    if (blockedAt(tx, tz)) {
+      tx = BUSS.x; tz = BUSS.z + 4.4;
+      if (blockedAt(tx, tz)) { tx = BUSS.x - px; tz = BUSS.z - pz; }
+      if (blockedAt(tx, tz)) { tx = BUSS.x; tz = BUSS.z; }
+    }
+    P.x = tx; P.z = tz;
+    P.face = BUSS.h;
+    P.lockUntil = performance.now() + 340;
+    syncBusCollider();
+    paintTools();
+    if (!silent) { AU.land(); toast('🚌 버스에서 내렸어요!', 1800); }
   }
+  /* 🚌 직접 운전 — 앞뒤(조이스틱 위/아래 · W/S · ↑/↓), 좌우 꺾기(좌/우 · A/D) */
   function updateBus(dt) {
     if (!BUSS.on) return;
-    BUSS.t += dt / BUSS.dur;
-    if (BUSS.t >= 1) { busStop(); return; }
-    const p = BUS_PATH.getPointAt(Math.min(0.999, BUSS.t));
-    const tan = BUS_PATH.getTangentAt(Math.min(0.999, BUSS.t));
-    const ang = Math.atan2(tan.x, tan.z);
-    if (BUSS.group) {
-      BUSS.group.position.set(p.x, 0, p.z);
-      BUSS.group.rotation.y = Math.atan2(-tan.z, tan.x);
+    const now = performance.now();
+    let th = 0, st = 0;
+    if (!locked() && !sheetOpen()) {
+      if (keys['w'] || keys['arrowup']) th += 1;
+      if (keys['s'] || keys['arrowdown']) th -= 1;
+      if (keys['a'] || keys['arrowleft']) st -= 1;
+      if (keys['d'] || keys['arrowright']) st += 1;
+      th -= joy.y; st += joy.x;
+      if (window.__busPad) { th -= Number(window.__busPad.y) || 0; st += Number(window.__busPad.x) || 0; }
     }
+    th = Math.max(-1, Math.min(1, th));
+    st = Math.max(-1, Math.min(1, st));
+    const MAXF = 9.2, MAXR = -3.6;
+    if (th > 0.05) BUSS.sp += th * 6.4 * dt;
+    else if (th < -0.05) BUSS.sp += th * 7.6 * dt;
+    else BUSS.sp *= Math.exp(-1.9 * dt);
+    if (Math.abs(BUSS.sp) < 0.08 && Math.abs(th) < 0.05) BUSS.sp = 0;
+    BUSS.sp = Math.max(MAXR, Math.min(MAXF, BUSS.sp));
+    /* 핸들 — 서 있을 때는 안 꺾이고, 달릴수록 잘 꺾여요 */
+    const grip = Math.min(1, 0.35 + Math.abs(BUSS.sp) / 4);
+    BUSS.h += st * 1.45 * grip * dt * (BUSS.sp < 0 ? -1 : 1);
+    const fx = Math.sin(BUSS.h), fz = Math.cos(BUSS.h);
+    const step = BUSS.sp * dt;
+    if (step) {
+      const n = Math.max(1, Math.ceil(Math.abs(step) / 0.32));
+      for (let i = 0; i < n; i++) {
+        const nx = BUSS.x + (fx * step) / n, nz = BUSS.z + (fz * step) / n;
+        if (busBlockedAt(nx, nz, BUSS.h)) { BUSS.sp = 0; break; }
+        BUSS.x = nx; BUSS.z = nz;
+      }
+    }
+    if (BUSS.group) {
+      BUSS.group.position.set(BUSS.x, 0, BUSS.z);
+      BUSS.group.rotation.y = Math.atan2(-fz, fx);
+    }
+    syncBusCollider();
     // 지붕 위에 올라탄 자리
-    P.x = p.x; P.z = p.z; P.y = 2.72; P.vy = 0; P.grounded = true;
-    P.face = ang;
-    P.speed = 6.0;
-    P.lockUntil = performance.now() + 150;
-    const want = Math.atan2(-Math.sin(ang), -Math.cos(ang));
+    P.x = BUSS.x; P.z = BUSS.z; P.y = 2.72; P.vy = 0; P.grounded = true;
+    P.speed = Math.abs(BUSS.sp);
+    P.face = BUSS.h;
+    P.lockUntil = now + 150;
+    const want = Math.atan2(-fx, -fz);
     let d = want - yaw;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
-    yaw += d * Math.min(1, dt * 1.6);
-    pitch += (0.26 - pitch) * Math.min(1, dt * 2);
+    yaw += d * Math.min(1, dt * 1.8);
+    pitch += (0.24 - pitch) * Math.min(1, dt * 2);
   }
 
   /* ============================================================
@@ -8232,6 +8315,11 @@ function boot() {
   const SHOPPAD = { x: 60.0, z: -26.6, r: 1.35 };
   const TAGPAD = { x: 67.0, z: -50.5, r: 1.35 };
   const TAG_RUN = { x0: 45.0, x1: 89.0, z0: -70.0, z1: -47.0 };
+  /* 🧟 좀비 속도 — 플레이어 기본 속도(6.8m/s)의 87% ≈ 5.9m/s.
+     걸어서 도망치면 따돌릴 수 있고, 서 있거나 방심하면 잡히는 정도예요.
+     (달리기 10.2m/s 보다는 훨씬 느려요) */
+  const ZT_NPC_SPEED = SPEED * 0.84;
+  const ZT_NPC_MAX = SPEED * 0.89;
   const SNACK = { on: false, t: 0, total: 30, count: 0, best: 0, gold: 0, items: [], n: 9, sig: '', bounce: 0, phase: 'idle' };
   const TAG = { on: false, t: 0, total: 30, phase: 'idle', mode: 'chaser', caught: 0, best: 0, part: [], tagger: null, sig: '', hitAt: 0, graceUntil: 0 };
   const TAG_FRIENDS = ['npc_minji', 'npc_seojun', 'npc_haneul', 'npc_yuna', 'npc_coco'];
@@ -8250,7 +8338,7 @@ function boot() {
     on: false, hostMe: false, host: null, id: null, round: null,
     startAt: 0, total: 50, phase: 'idle', result: null, coin: '',
     players: {}, horde: {}, invite: null,
-    lastPub: 0, lastInvite: 0, hostSeen: 0, joinGrace: 0,
+    lastPub: 0, lastInvite: 0, hostSeen: 0, joinGrace: 0, hostGoneAt: 0, sweepAt: 0,
     hideId: null, toolSig: ''
   };
 
@@ -9072,7 +9160,7 @@ function boot() {
       const n = tagNpc(id);
       if (!n) return;
       if (!n.tagBase) n.tagBase = { x: n.home.x, z: n.home.z, face: n.av.rotation.y };
-      n.ztS = { zombie: false, caught: false };
+      n.ztS = { zombie: false, caught: false, netSync: false, netStale: false, netAt: 0 };
       n.tagPart = true; n.pause = true; n.wave = 0;
       const sp = ztFarSpot(9.0, ZT.list);
       n.av.position.set(sp.x, 0, sp.z);
@@ -9196,17 +9284,20 @@ function boot() {
     if (ZTM.on) {   // 🧟 같이 하기 — 다른 가족도 좀비가 쫓고, 생존 친구는 그 좀비를 피해요
       for (const k in ZTM.players) {
         if (k === me || !ZTM.players[k]) continue;
-        const v = FB.remotes[k];
-        if (!v) continue;
-        (ZTM.players[k].zombie ? zb : sv).push({ x: v.x, z: v.z });
+        const v = ztmRemoteFresh(k, 6000);       // 오래된(유령) 위치는 쫓지 않아요
+        if (!v || v.zone !== 'school') continue;
+        const vx = Number(v.x), vz = Number(v.z);
+        if (!ztmInArena(vx, vz)) continue;
+        (ZTM.players[k].zombie ? zb : sv).push({ x: vx, z: vz });
       }
     }
     let spd = 0;
     if (st.zombie) {
       const t = ztNearest(sv, av);
       const nz = Math.max(1, ZTM.on ? zb.length : ZT.zombies);
-      let speed = 3.7 + Math.min(1.5, 0.3 * (nz - 1));
-      if (t && t.d < 4.8) speed += 1.2;                       // 달려들기
+      let speed = ZT_NPC_SPEED + Math.min(0.30, 0.08 * (nz - 1));
+      if (t && t.d < 3.4) speed += 0.2;                       // 가까울 때만 살짝 달려들기
+      speed = Math.min(speed, ZT_NPC_MAX);
       spd = ztMoveTo(av, ztClampX(t ? t.x : av.position.x), ztClampZ(t ? t.z : av.position.z), speed, dt, now);
     } else {
       const t = ztNearest(zb, av);
@@ -9221,7 +9312,7 @@ function boot() {
         tz = TAG_RUN.z0 + 2 + Math.random() * (TAG_RUN.z1 - TAG_RUN.z0 - 4);
       } else { tx = n.tx; tz = n.tz; }
       n.tx = ztClampX(tx); n.tz = ztClampZ(tz);
-      spd = ztMoveTo(av, n.tx, n.tz, 3.05, dt, now);
+      spd = ztMoveTo(av, n.tx, n.tz, 4.0, dt, now);
     }
     animateAvatar(av, dt, spd, true, false);
     if (st.zombie && u) {
@@ -9233,11 +9324,23 @@ function boot() {
     }
   }
   /* 🧟 같이 하기(참여자 화면) — 방장이 움직인 좀비 위치를 부드럽게 따라가요 */
+  /* 방장이 보낸 좌표가 살아 있는지 — 160ms마다 오니 2.5초면 넉넉해요.
+     시각(at)이 없는 옛 데이터는 판정에 쓰지 않아요(억울한 감염 방지) */
+  function ztmHordeFresh(h, ms) {
+    if (!h) return false;
+    const at = Number(h.at) || 0;
+    if (!at) return false;
+    const age = NOW() - at;
+    return age > -1500 && age <= (ms || 2500);
+  }
   function ztNpcNet(n, dt, now) {
     const av = n.av, u = av.userData, st = n.ztS;
     if (!st) return;
     const h = ZTM.horde[n.who];
-    if (!h) { animateAvatar(av, dt, 0, true, false); return; }
+    if (!h) { st.netSync = false; animateAvatar(av, dt, 0, true, false); return; }
+    const tx = Number(h.x), tz = Number(h.z);
+    if (!isFinite(tx) || !isFinite(tz)) { animateAvatar(av, dt, 0, true, false); return; }
+    const fresh = ztmHordeFresh(h);
     const z = !!h.zb;
     if (z !== !!st.zombie) {
       st.zombie = z; st.caught = z;
@@ -9254,18 +9357,31 @@ function boot() {
         if (n.tagRing) n.tagRing.visible = false;
       }
     }
-    const tx = Number(h.x) || 0, tz = Number(h.z) || 0;
-    const dx = tx - av.position.x, dz = tz - av.position.z;
-    const d = Math.hypot(dx, dz);
-    const k = 1 - Math.exp(-16 * dt);
-    if (d > 0.02) { av.position.x += dx * k; av.position.z += dz * k; }
-    if (h.f != null) {
-      let df = Number(h.f) - av.rotation.y;
-      while (df > Math.PI) df -= Math.PI * 2;
-      while (df < -Math.PI) df += Math.PI * 2;
-      av.rotation.y += df * Math.min(1, dt * 10);
+    /* 🧟 참여자 화면: 첫 좌표(또는 한동안 못 받은 뒤)는 보간 없이 그 자리로 순간이동.
+       예전에는 랜덤 자리에서 서서히 날아오다 플레이어를 스쳐 지나가며 억울하게 감염됐어요 */
+    if (!st.netSync || st.netStale) {
+      av.position.set(tx, 0, tz);
+      st.netSync = true;
+      if (h.f != null) av.rotation.y = Number(h.f) || 0;
+    } else if (fresh) {
+      const dx = tx - av.position.x, dz = tz - av.position.z;
+      const gap = Math.hypot(dx, dz);
+      /* 1.1m 넘게 벌어졌으면 화면이 뒤처진 것 — 바로 맞춰서 '보이는 위치'와 '진짜 위치'를 같게 */
+      if (gap > 1.1) { av.position.set(tx, 0, tz); }
+      else if (gap > 0.02) {
+        const k = 1 - Math.exp(-16 * dt);
+        av.position.x += dx * k; av.position.z += dz * k;
+      }
+      if (h.f != null) {
+        let df = Number(h.f) - av.rotation.y;
+        while (df > Math.PI) df -= Math.PI * 2;
+        while (df < -Math.PI) df += Math.PI * 2;
+        av.rotation.y += df * Math.min(1, dt * 10);
+      }
     }
-    animateAvatar(av, dt, Math.min(6, d * 12), true, false);
+    st.netStale = !fresh;
+    const d = Math.hypot(tx - av.position.x, tz - av.position.z);
+    animateAvatar(av, dt, fresh ? Math.min(6, d * 12) : 0, true, false);
     if (st.zombie && u) {
       u.armL.rotation.x = -1.5 + Math.sin(now / 230) * 0.09;
       u.armR.rotation.x = -1.5 - Math.sin(now / 230) * 0.09;
@@ -9361,15 +9477,65 @@ function boot() {
        · 방장이 나가면 남은 사람 중 먼저 들어온 사람이 방장을 이어받아요
      ============================================================ */
   function ztmCanNet() { return !NOFB && FB.ready && !!FB.ztm; }
+  /* 상대가 지금도 접속 중인지 — 하트비트(놀 때 160ms · 가만히 1.6초) 기준 */
+  function ztmRemoteFresh(k, ms) {
+    if (!k) return null;
+    const v = FB.remotes[k];
+    if (!v) return null;
+    const ts = Number(v.ts) || 0;
+    if (!ts || Date.now() - ts > (ms || 15000)) return null;
+    return v;
+  }
+  function ztmInArena(x, z) {
+    if (!isFinite(x) || !isFinite(z)) return false;
+    return x > TAG_RUN.x0 - 1.5 && x < TAG_RUN.x1 + 1.5 && z > TAG_RUN.z0 - 1.5 && z < TAG_RUN.z1 + 1.5;
+  }
+  /* 지금 이 화면에서 믿을 수 있는 좀비 위치 — 방장은 내 NPC, 참여자는 방장이 보낸 좌표 */
+  function ztmZombiePositions() {
+    const out = [];
+    if (ZTM.hostMe) {
+      for (let i = 0; i < ZT.list.length; i++) {
+        const n = ZT.list[i];
+        if (!n.ztS || !n.ztS.zombie) continue;
+        out.push({ x: n.av.position.x, z: n.av.position.z, kind: 'npc' });
+      }
+    } else {
+      /* 참여자: 내 화면에 보이는 좀비 위치로 판정해요 (방장 좌표가 살아 있을 때만).
+         보이는 그대로 잡혀야 '안 닿았는데 감염'이 없어요 */
+      for (let i = 0; i < ZT.list.length; i++) {
+        const n = ZT.list[i];
+        if (!n.ztS || !n.ztS.zombie) continue;
+        if (!ztmHordeFresh(ZTM.horde[n.who], 2600)) continue;
+        out.push({ x: n.av.position.x, z: n.av.position.z, kind: 'npc' });
+      }
+    }
+    for (const k in ZTM.players) {
+      if (k === me) continue;
+      const e = ZTM.players[k];
+      if (!e || !e.zombie) continue;
+      const v = ztmRemoteFresh(k, 6000);
+      if (!v || v.zone !== 'school') continue;
+      const x = Number(v.x), z = Number(v.z);
+      if (!ztmInArena(x, z)) continue;
+      out.push({ x: x, z: z, kind: 'human' });
+    }
+    return out;
+  }
   function ztmOthers() {
     const out = [];
-    for (const k in FB.remotes) { const v = FB.remotes[k]; if (v && PEOPLE[v.who]) out.push(v.who); }
+    for (const k in FB.remotes) {
+      const v = ztmRemoteFresh(k, 15000);
+      if (v && PEOPLE[v.who]) out.push(v.who);
+    }
     return out.filter((w) => w !== me);
   }
   function ztmRoundLive(r) {
     if (!r || !r.id || !r.host || r.phase === 'over') return false;
     const end = (Number(r.startAt) || 0) + (Number(r.total) || 50) * 1000;
-    return NOW() < end + 1500;
+    if (NOW() >= end + 1500) return false;
+    /* 방장이 앱을 껐는데 방만 남아 있으면 '유령 방' — 참여 배너를 띄우지 않아요 */
+    if (r.host !== me && !ztmRemoteFresh(r.host, 15000)) return false;
+    return true;
   }
   function ztmLeft(r) {
     const total = Number(r.total) || 50;
@@ -9379,9 +9545,11 @@ function boot() {
     const out = [{ who: me, x: P.x, z: P.z, zombie: !!ZT.playerZombie }];
     for (const k in ZTM.players) {
       if (k === me || !ZTM.players[k]) continue;
-      const v = FB.remotes[k];
-      if (!v) continue;
-      out.push({ who: k, x: Number(v.x) || 0, z: Number(v.z) || 0, zombie: !!ZTM.players[k].zombie });
+      const v = ztmRemoteFresh(k, 6000);
+      if (!v || v.zone !== 'school') continue;
+      const x = Number(v.x), z = Number(v.z);
+      if (!ztmInArena(x, z)) continue;
+      out.push({ who: k, x: x, z: z, zombie: !!ZTM.players[k].zombie });
     }
     return out;
   }
@@ -9391,6 +9559,7 @@ function boot() {
     for (const k in ZTM.players) {
       const e = ZTM.players[k];
       if (!e) continue;
+      if (k !== me && !ztmRemoteFresh(k, 20000)) continue;   // 유령은 숫자에서 빼요
       n++; if (e.zombie) zomb++; else alive++;
     }
     const tot = Math.max(1, n);
@@ -9416,7 +9585,8 @@ function boot() {
         x: Math.round(n.av.position.x * 10) / 10,
         z: Math.round(n.av.position.z * 10) / 10,
         f: Math.round(n.av.rotation.y * 100) / 100,
-        zb: (n.ztS && n.ztS.zombie) ? 1 : 0
+        zb: (n.ztS && n.ztS.zombie) ? 1 : 0,
+        at: NOW()
       };
     }
     if (!Object.keys(upd).length) return;
@@ -9428,7 +9598,8 @@ function boot() {
     const id = 'z' + Date.now();
     ZTM.on = true; ZTM.hostMe = true; ZTM.host = me; ZTM.id = id;
     ZTM.total = 50; ZTM.startAt = NOW() + 1800; ZTM.phase = 'run';
-    ZTM.result = null; ZTM.coin = ''; ZTM.joinGrace = 0; ZTM.lastPub = 0;
+    ZTM.result = null; ZTM.coin = ''; ZTM.joinGrace = performance.now() + 1800; ZTM.lastPub = 0;
+    ZTM.hostGoneAt = 0; ZTM.sweepAt = 0;
     ZTM.players = {};
     ZTM.players[me] = { who: me, zombie: 0, caught: 0, at: NOW(), joinAt: NOW() };
     ZTM.horde = {}; ZTM.round = null;
@@ -9466,6 +9637,7 @@ function boot() {
     ZTM.startAt = Number(r.startAt) || NOW(); ZTM.total = Number(r.total) || 50;
     ZTM.phase = 'run'; ZTM.result = null; ZTM.coin = ''; ZTM.invite = null;
     ZTM.joinGrace = performance.now() + 2400;
+    ZTM.hostGoneAt = 0;
     ZTM.players = ZTM.players || {};
     const sp = ztmJoinSpot();
     P.x = sp.x; P.z = sp.z; P.lockUntil = 0;
@@ -9501,7 +9673,7 @@ function boot() {
   }
   /* ---------- 감염 판정 (내 자리에서 내가 확인 → RTDB 로 알림) ---------- */
   function ztmCaught(by) {
-    if (ZT.playerZombie) return;
+    if (!ZTM.on || ZT.phase !== 'run' || ZT.playerZombie) return;
     ZT.playerZombie = true; ZT.infected = true;
     ztSkin(meAvatar);
     ztFlash(true);
@@ -9520,19 +9692,12 @@ function boot() {
     fbPush(true);
   }
   function ztmCatchCheck() {
-    for (let i = 0; i < ZT.list.length; i++) {
-      const n = ZT.list[i];
-      if (!n.ztS || !n.ztS.zombie) continue;
-      if (Math.hypot(P.x - n.av.position.x, P.z - n.av.position.z) < 1.25) { ztmCaught('npc'); return; }
-    }
-    for (const k in ZTM.players) {
-      if (k === me) continue;
-      const e = ZTM.players[k];
-      if (!e || !e.zombie) continue;
-      const v = FB.remotes[k];
-      if (!v) continue;
-      if (v.zone && v.zone !== curZoneId()) continue;
-      if (Math.hypot(P.x - (Number(v.x) || 0), P.z - (Number(v.z) || 0)) < 1.6) { ztmCaught('human'); return; }
+    if (!ZTM.on || ZT.phase !== 'run' || ZT.playerZombie) return;
+    if (NOW() < ZTM.startAt + 600) return;                    // 준비 시간
+    if (performance.now() < (ZTM.joinGrace || 0)) return;     // 방에 막 들어온 유예
+    const zs = ztmZombiePositions();
+    for (let i = 0; i < zs.length; i++) {
+      if (Math.hypot(P.x - zs[i].x, P.z - zs[i].z) < 1.25) { ztmCaught(zs[i].kind); return; }
     }
   }
   /* ---------- 방장: 친구들 사이 연쇄 감염 · 라운드 종료 판정 ---------- */
@@ -9563,6 +9728,7 @@ function boot() {
     for (const k in ZTM.players) {
       const e = ZTM.players[k];
       if (!e) continue;
+      if (k !== me && !ztmRemoteFresh(k, 15000)) continue;   // 나간 사람은 빼요
       if (t0 - (Number(e.at) || 0) > 90000) continue;
       n++; if (!e.zombie) alive++;
     }
@@ -9629,6 +9795,7 @@ function boot() {
   /* ---------- 방에서 나가기 (방장이면 다음 사람에게 넘기기) ---------- */
   function ztmLeave() {
     const ref = FB.ztm;
+    const leftId = ZTM.id;
     const wasHost = ZTM.hostMe;
     const liveRound = !!(ZTM.round && ZTM.id && ZTM.round.id === ZTM.id && ZTM.phase !== 'over');
     const rest = [];
@@ -9646,7 +9813,18 @@ function boot() {
         try { ref.child('round/host').set(rest[0].k); } catch (e) {}
       }
       if (!rest.length && !(wasHost && liveRound)) {
-        setTimeout(() => { try { if (!ZTM.on) ref.remove(); } catch (e) {} }, 900);
+        setTimeout(() => {
+          try {
+            if (ZTM.on) return;
+            /* 내가 있던 그 방이 그대로일 때만 지워요.
+               다른 가족이 그 사이 새 방을 열었으면 새 방을 지우면 안 돼요 */
+            ref.child('round').transaction((cur) => {
+              if (!cur || !cur.id || cur.id === leftId || cur.phase === 'over') return null;
+              return;
+            });
+            ref.child('horde').remove();
+          } catch (e) {}
+        }, 900);
       }
     }
     paintZtInvite();
@@ -9656,7 +9834,7 @@ function boot() {
   function ztmHostWatch() {
     if (ZTM.hostMe || !ZTM.host || ZTM.host === me || !FB.ztm) return;
     const hv = FB.remotes[ZTM.host];
-    const here = !!hv && (Date.now() - (Number(hv.ts) || 0) < 20000);
+    const here = !!ztmRemoteFresh(ZTM.host, 15000);
     if (here) { ZTM.hostSeen = performance.now(); return; }
     if (!ZTM.hostSeen) { ZTM.hostSeen = performance.now(); return; }
     if (performance.now() - ZTM.hostSeen < 6000) return;
@@ -9680,6 +9858,18 @@ function boot() {
       });
     } catch (e) {}
   }
+  /* ---------- 유령 플레이어 청소 (방장만) ---------- */
+  function ztmGhostSweep(t0) {
+    if (!ZTM.hostMe || !FB.ztm) return;
+    if (t0 - (ZTM.sweepAt || 0) < 4000) return;
+    ZTM.sweepAt = t0;
+    for (const k in ZTM.players) {
+      if (k === me || !ZTM.players[k]) continue;
+      if (ztmRemoteFresh(k, 25000)) continue;
+      delete ZTM.players[k];
+      try { FB.ztm.child('players/' + k).remove(); } catch (e) {}
+    }
+  }
   /* ---------- 매 프레임 ---------- */
   function ztmTick(dt) {
     const t0 = NOW();
@@ -9692,6 +9882,7 @@ function boot() {
         ztmChainOnHost();
       }
       ztmPublishHorde(false);
+      ztmGhostSweep(t0);
     }
     if (!prep && !ZT.playerZombie && performance.now() > ZTM.joinGrace) ztmCatchCheck();
     if (P.x < TAG_RUN.x0 || P.x > TAG_RUN.x1 || P.z < TAG_RUN.z0 || P.z > TAG_RUN.z1) {
@@ -9703,6 +9894,14 @@ function boot() {
     if (ZTM.hostMe) ztmHostEndCheck(remain, t0);
     else {
       ztmHostWatch();
+      /* 방장이 앱을 껐으면(하트비트 끊김) 유령 방에 남지 않고 정리해요 */
+      const hostHere = !!ztmRemoteFresh(ZTM.host, 15000);
+      if (ZTM.phase !== 'over') {
+        if (!ZTM.hostMe && !hostHere) {
+          if (!ZTM.hostGoneAt) ZTM.hostGoneAt = t0;
+          else if (t0 - ZTM.hostGoneAt > 12000) ztmFinish('gone');
+        } else ZTM.hostGoneAt = 0;
+      }
       /* 방장이 끝 신호를 못 보냈을 때(앱이 꺼짐) 안전하게 끝내기 */
       if (ZTM.phase !== 'over' && t0 > ZTM.startAt + ZTM.total * 1000 + 1600) ztmFinish('time');
     }
@@ -9718,7 +9917,7 @@ function boot() {
       return;
     }
     /* 내가 방장인데 예전에 앱을 닫아 남은 방이면 정리 */
-    if (!ZTM.on && r.host === me && !ztmRoundLive(r) && (NOW() - (Number(r.overAt) || Number(r.at) || 0) > 100000)) {
+    if (!ZTM.on && r.host === me && !ztmRoundLive(r) && (NOW() - (Number(r.overAt) || Number(r.at) || 0) > 30000)) {
       try { FB.ztm.remove(); } catch (e) {}
       ZTM.invite = null; paintZtInvite(); return;
     }
@@ -9807,6 +10006,9 @@ function boot() {
       paintZtInvite();
     });
     paintZtInvite();
+    /* 방장이 앱을 꺼서 RTDB가 더 이상 안 바뀌어도, 1.6초마다 접속 상태를 다시 확인해서
+       유령 방 배너가 남지 않게 해요 (남은 초 표시도 같이 갱신) */
+    setInterval(() => { try { if (!ZTM.on) paintZtInvite(); } catch (e) {} }, 1600);
   })();
 
   /* ---------- 도구 버튼 · 탭 연결 ---------- */
@@ -9871,6 +10073,7 @@ function boot() {
     if (swimEl) swimEl.style.display = (P.swim && canShow) ? 'block' : 'none';
     const acts = [];
     if (canShow) {
+      if (BUSS.on) acts.push({ a: 'busoff', cls: 'gold', label: '🚌 버스에서 내리기' });
       if (RACE.invite && !RACE.on) {
         acts.push({ a: 'join', cls: 'gold', label: '🏁 ' + nameOf(RACE.invite.host) + ' 수영 대결 참가' });
       }
@@ -9918,6 +10121,7 @@ function boot() {
       if (!b) return;
       const a = b.dataset.act;
       if (a === 'ztjoin') ztmJoin();
+      else if (a === 'busoff') busStop();
       else if (a === 'portal') gotoBlockWorld();
       else if (a === 'join') joinFamilyRace();
       else if (a === 'rescue') rescueOther(b.dataset.who);
@@ -10069,6 +10273,37 @@ function boot() {
   paintTools();
   fbInit();          // 🧟 ZT·ZTM 등 상태 값이 모두 준비된 뒤에 파이어베이스 연결
   bindWorldSync();
+
+  /* ---------- 앱을 끄거나 다른 앱으로 오래 갈 때: 유령 접속으로 남지 않게 정리 ---------- */
+  let fbGone = false, fbHideTimer = 0;
+  function fbOffline() {
+    if (NOFB || !FB.ready || fbGone) return;
+    fbGone = true;
+    try { if (ZTM.on || ZT.on) ztStop(); } catch (e) {}
+    try { if (FB.ztm) FB.ztm.child('players/' + me).remove(); } catch (e) {}
+    try { if (FB.root) FB.root.child('live/' + me).remove(); } catch (e) {}
+    try { if (window.WorldSeat && WorldSeat.release) WorldSeat.release(); } catch (e) {}
+  }
+  function fbWake() {
+    if (NOFB || !FB.ready) return;
+    fbGone = false;
+    fbPush(true);
+    if (ZTM.on && FB.ztm && ZTM.players[me]) {
+      try { FB.ztm.child('players/' + me).set(ZTM.players[me]); } catch (e) {}
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearTimeout(fbHideTimer);
+      fbHideTimer = setTimeout(fbOffline, 12000);
+    } else {
+      clearTimeout(fbHideTimer);
+      fbWake();
+    }
+  });
+  window.addEventListener('pagehide', fbOffline);
+  window.addEventListener('beforeunload', fbOffline);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) fbWake(); });
 
   /* ============================================================
      20. 메인 루프
@@ -11917,6 +12152,7 @@ function boot() {
       const el = $('#mchud');
       return {
         on: ZT.on, phase: ZT.phase, mode: ZT.mode, t: +ZT.t.toFixed(1), total: ZT.total,
+        npcSpeed: +ZT_NPC_SPEED.toFixed(2), npcMax: +ZT_NPC_MAX.toFixed(2),
         zombies: zz.length, survivors: sv.length, caught: ZT.caught,
         playerZombie: ZT.playerZombie, infected: ZT.infected, best: ZT.best,
         skin: { me: !!(meAvatar.userData && meAvatar.userData.ztG), npcs: ZT.list.filter((n) => n.av.userData && n.av.userData.ztG).length },
@@ -11946,6 +12182,27 @@ function boot() {
       return { who: n.who, x: x, z: z, zombie: !!(n.ztS && n.ztS.zombie) };
     },
     ztFaceTo(face) { meAvatar.rotation.y = face; P.face = face; return face; },
+    /* 🚌 스쿨버스 직접 운전 테스트 창구 */
+    bus() {
+      const g = BUSS.group;
+      return {
+        on: BUSS.on, driving: BUSS.on, x: +BUSS.x.toFixed(2), z: +BUSS.z.toFixed(2),
+        h: +BUSS.h.toFixed(3), sp: +BUSS.sp.toFixed(2),
+        group: g ? [+g.position.x.toFixed(2), +g.position.z.toFixed(2), +g.rotation.y.toFixed(3)] : null,
+        player: [+P.x.toFixed(2), +P.y.toFixed(2), +P.z.toFixed(2)],
+        yaw: +yaw.toFixed(3), face: +P.face.toFixed(3),
+        col: BUSS.col ? { minX: +BUSS.col.minX.toFixed(2), maxX: +BUSS.col.maxX.toFixed(2), minZ: +BUSS.col.minZ.toFixed(2), maxZ: +BUSS.col.maxZ.toFixed(2) } : null,
+        buttons: Array.from(document.querySelectorAll('#toolActions button')).map((b) => b.dataset.act + ':' + b.textContent.trim())
+      };
+    },
+    busStart() { busStart(); return this.bus(); },
+    busStop() { busStop(); return this.bus(); },
+    busPad(x, y) { window.__busPad = { x: Number(x) || 0, y: Number(y) || 0 }; return window.__busPad; },
+    busBlocked(x, z, h) {
+      const c = busBlockedAt(x, z, h == null ? BUSS.h : h);
+      if (c === 'edge') return 'edge';
+      return c ? { minX: +c.minX.toFixed(2), maxX: +c.maxX.toFixed(2), minZ: +c.minZ.toFixed(2), maxZ: +c.maxZ.toFixed(2), top: c.top, zone: c.zone || null } : null;
+    },
     /* 🧟🧟 동시접속 좀비 놀이 테스트 창구 */
     ztm() {
       const keys = Object.keys(ZTM.players || {});
