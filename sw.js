@@ -1,9 +1,9 @@
 /* 채씨네 가족 앱 서비스 워커 (2026-12-13 개정 — 게임 오락실 전체 오프라인)
  *
  * 원칙: '오프라인에서도 놀 수 있는 것'만 캐시한다.
- *  - install: 게임 오락실(games.html)에 실제로 링크된 게임 16종 전부
+ *  - install: 게임 오락실(games.html)에 실제로 링크된 게임 17종 전부
  *      (부루마블·2인용 오락실·성냥개비·지렁이·팩맨·같은 그림 찾기·수박·핀볼·
- *       붕어빵·햄버거·패션 코디·블록 월드·그로우 어 가든·드레스 투 임프레스·3D 가족 마을·터치 피아노)
+ *       붕어빵·햄버거·탕후루·패션 코디·블록 월드·그로우 어 가든·드레스 투 임프레스·3D 가족 마을·터치 피아노)
  *      + 그들이 쓰는 로컬 자산(matter.min.js·matchstick-data.js·world-*.js·매니페스트·아이콘)
  *      + 학습·코디 정적 파일(초등·중학 수학·성냥개비·무음 셀카·독해·매일국어·직독직해·기하)
  *      + 근무표(shift-seyeon.html·shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v33';
+const CACHE_NAME = 'pickle-offline-games-v34';
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -58,6 +58,12 @@ const GAME_FILES = [
   './assets/burger/burger-icon-192.png',
   './assets/burger/burger-icon-512.png',
   './assets/burger/burger-icon-512-maskable.png',
+  './tanghulu.html',
+  './manifest-tanghulu.json',
+  './assets/tanghulu/tanghulu-icon-180.png',
+  './assets/tanghulu/tanghulu-icon-192.png',
+  './assets/tanghulu/tanghulu-icon-512.png',
+  './assets/tanghulu/tanghulu-icon-512-maskable.png',
   './math-elementary.html',
   './manifest-math-elementary.json',
   './assets/math-elementary/math-elementary-icon-180.png',
