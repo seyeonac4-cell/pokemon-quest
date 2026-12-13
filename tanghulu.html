@@ -888,23 +888,39 @@ function store(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }ca
    ============================================================ */
 var AU = (function(){
   var ctx=null, master=null, comp=null, air=null, nbuf=null, ok=false, muted=false, analyser=null;
-  var biteBufs=[], biteLoading=false;
+  var biteBufs=[], biteRaw=[], biteFetching=false, biteDecoded=false;
   var GAIN = 0.86;                 /* ASMR 전체 볼륨 (스피커에서 또렷하게) */
   var stats = { crunch:0, stick:0, dip:0, bubble:0, coin:0, heart:0, ui:0, sprinkle:0, grains:0, crackles:0, chews:0 };
+  var BITE_FILES = ['bite1.mp3','bite2.mp3','bite3.mp3','bite4.mp3'];
 
-  function loadBiteSamples(){
-    if(biteLoading || !ctx) return;
-    biteLoading = true;
-    ['bite1.mp3','bite2.mp3','bite3.mp3','bite4.mp3'].forEach(function(fn){
-      fetch('assets/tanghulu/' + fn + '?v=40')
+  function prefetchBites(){
+    if(biteFetching) return;
+    biteFetching = true;
+    BITE_FILES.forEach(function(fn){
+      fetch('assets/tanghulu/' + fn + '?v=41')
         .then(function(r){ return r.ok ? r.arrayBuffer() : null; })
         .then(function(ab){
-          if(!ab || !ctx) return;
-          ctx.decodeAudioData(ab, function(decoded){
-            if(decoded) biteBufs.push(decoded);
-          }, function(){});
+          if(!ab) return;
+          biteRaw.push(ab);
+          if(ctx){
+            ctx.decodeAudioData(ab.slice(0), function(decoded){
+              if(decoded) biteBufs.push(decoded);
+            }, function(){});
+          }
         })
         .catch(function(){});
+    });
+  }
+  prefetchBites();
+
+  function loadBiteSamples(){
+    prefetchBites();
+    if(biteDecoded || !ctx || biteRaw.length === 0) return;
+    biteDecoded = true;
+    biteRaw.forEach(function(ab){
+      ctx.decodeAudioData(ab.slice(0), function(decoded){
+        if(decoded) biteBufs.push(decoded);
+      }, function(){});
     });
   }
 
@@ -1067,7 +1083,7 @@ var AU = (function(){
     crackle(at+0.012, 0.095, {gapMin:0.012, gapMax:0.028, vol:0.22*v, fLo:1800, fHi:4800, spread:0.7, decay:0.65, ping:0, pan:-pan*0.5});
   }
 
-  /* ⭐ 시그니처: 설탕 코팅 베어 무는 크런치 — 리얼 ASMR 샘플 우선 + 순수 바스락 폴백 */
+  /* ⭐ 시그니처: 설탕 코팅 베어 무는 크런치 — 실제 녹음 ASMR 샘플 우선 + HTML Audio 즉시 재생 + 폴백 */
   function crunch(fruitId){
     if(!ensure()) return;
     stats.crunch++;
@@ -1078,12 +1094,19 @@ var AU = (function(){
         s.buffer = b;
         s.playbackRate.value = 0.96 + Math.random()*0.09;
         var g = ctx.createGain();
-        g.gain.value = 1.08;
+        g.gain.value = 1.15;
         s.connect(g); g.connect(master);
         s.start(T()+0.005);
         return;
       }catch(e){}
     }
+    try{
+      var fn = BITE_FILES[Math.floor(Math.random()*BITE_FILES.length)];
+      var au = new Audio('assets/tanghulu/' + fn + '?v=41');
+      au.volume = muted ? 0 : 0.9;
+      au.play().catch(function(){});
+      return;
+    }catch(e){}
     var f = FRUITS[fruitId] || FRUITS.strawberry;
     var t0 = T()+0.01;
     /* 1) 첫 균열 — 얇은 설탕 유리막이 파사삭! 갈라지는 바스락 파열 */
