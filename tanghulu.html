@@ -1033,52 +1033,34 @@ var AU = (function(){
     stats.chews++;
     var pan = (idx%2) ? 0.24 : -0.24;
     var v = vol==null ? 1 : vol;
-    /* 턱 울림 — 아그작 */
-    tone(at, 78+Math.random()*12, 0.11, 'sine', 0.20*v, 46, pan*0.5);
-    grain(at, 0.065, 0.17*v, 170+Math.random()*90, 1.05, pan*0.5);
-    /* 설탕 결정 고역 — 사그락·바사삭 */
-    shatter(at+0.004, 0.06, 0.21*v, pan);
-    crackle(at+0.003, 0.075, {gapMin:0.014, gapMax:0.032, vol:0.26*v, fLo:3400, fHi:9200, spread:0.85, decay:0.55, ping:0.30, pan:pan});
-    /* 오도독 공명 */
-    ping(at+0.022, 780+Math.random()*760, 0.045, 0.11*v, 4.5, pan);
-    /* 즙 — 즈읍 */
-    grain(at+0.032, 0.09, 0.10*v*(f.wet||1), 330+Math.random()*190, 2.6, pan);
-    tone(at+0.03, 265, 0.055, 'triangle', 0.055*v*(f.juicy||1), 172, pan);
+    /* 순수 바스락·사그락 설탕 결정 크런치 (전자 톤 제거) */
+    grain(at, 0.045, 0.14*v, 360+Math.random()*180, 0.9, pan*0.4);
+    shatter(at+0.002, 0.068, 0.28*v, pan);
+    crackle(at+0.003, 0.11, {gapMin:0.009, gapMax:0.024, vol:0.34*v, fLo:3600, fHi:10500, spread:0.9, decay:0.55, ping:0, pan:pan});
+    crackle(at+0.012, 0.095, {gapMin:0.012, gapMax:0.028, vol:0.22*v, fLo:1800, fHi:4800, spread:0.7, decay:0.65, ping:0, pan:-pan*0.5});
   }
 
-  /* ⭐ 시그니처: 설탕 코팅 베어 무는 크런치 — 바스락 레이어 강화판 */
+  /* ⭐ 시그니처: 설탕 코팅 베어 무는 크런치 — 순수 바스락 ASMR */
   function crunch(fruitId){
     if(!ensure()) return;
     stats.crunch++;
     var f = FRUITS[fruitId] || FRUITS.strawberry;
     var t0 = T()+0.01;
-    /* 1) 첫 균열 — 설탕 유리막이 짹 갈라지는 날카로운 파열 */
-    shatter(t0, 0.085, 0.30, 0);
-    grain(t0, 0.045, 0.24, 7600, 0.75, 0);
-    /* 2) 유리막 파사삭 — 15~40ms 간격 미세 임펄스 다발 */
-    crackle(t0+0.004, 0.20, {gapMin:0.015, gapMax:0.038, vol:0.30, fLo:2800, fHi:8600, spread:0.85, decay:0.34, ping:0.24});
-    /* 3) 과즙 — 낮게 젖는 소리 */
-    grain(t0+0.012, 0.16, 0.16*f.juicy, 380, 0.7, 0);
-    tone(t0+0.01, 150, 0.12, 'sine', 0.12*f.juicy, 62, 0);
-    /* 4) 과육 결 */
-    grain(t0+0.028, 0.10, 0.14*f.crunch, 950, 0.85, 0.12);
-    /* 4-B) 과즙 터짐 — 메론·통귤처럼 물기가 많은 과일 */
-    if(f.juicy>=1.1){
-      for(var jn=0;jn<4;jn++){
-        var jt = t0+0.02+jn*0.045+Math.random()*0.02;
-        ping(jt, 460-Math.random()*240, 0.05+Math.random()*0.03, 0.10*f.wet, 2.4, Math.random()*1.2-0.6);
-        grain(jt, 0.055, 0.08*f.wet, 300+Math.random()*220, 3.4, Math.random()*1.2-0.6);
-      }
-    }
-    /* 5) 아그작아그작 — 입(아래턱)이 움직이는 0.19초 박자에 맞춰 연속 4번 + 여운 1번 */
+    /* 1) 첫 균열 — 얇은 설탕 유리막이 파사삭! 갈라지는 바스락 파열 */
+    shatter(t0, 0.095, 0.36, 0);
+    grain(t0, 0.05, 0.30, 7200, 0.65, 0);
+    /* 2) 유리막 바사사삭 — 8~24ms 간격 미세 고주파 바스락 다발 */
+    crackle(t0+0.004, 0.24, {gapMin:0.008, gapMax:0.024, vol:0.38, fLo:3200, fHi:10800, spread:0.9, decay:0.30, ping:0});
+    /* 3) 설탕+과육 결 사각사각 */
+    grain(t0+0.014, 0.12, 0.18*f.crunch, 1450, 0.75, 0.1);
+    grain(t0+0.018, 0.11, 0.11*f.juicy, 420, 0.85, -0.08);
+    /* 4) 바스락바스락 — 입(아래턱)이 움직이는 0.19초 박자에 맞춰 4번 + 여운 1번 */
     for(var c=0;c<4;c++){
-      chewCycle(t0+0.17+c*0.19, c, f, c===0 ? 1.05 : 0.92);
+      chewCycle(t0+0.17+c*0.19, c, f, c===0 ? 1.12 : 0.96);
     }
-    chewCycle(t0+0.93, 4, f, 0.5);
-    /* 6) 설탕 부스러기 잔향 — 삼킨 뒤까지 사각사각 */
-    crackle(t0+1.02, 0.30, {gapMin:0.030, gapMax:0.085, vol:0.075, fLo:4600, fHi:9800, spread:1, decay:0.85, ping:0.10});
-    /* 7) 냠 하는 입소리 */
-    tone(t0+0.05, 300, 0.1, 'triangle', 0.055, 210, 0);
+    chewCycle(t0+0.93, 4, f, 0.56);
+    /* 5) 설탕 부스러기 잔향 — 사그락사그락 */
+    crackle(t0+1.02, 0.34, {gapMin:0.020, gapMax:0.060, vol:0.14, fLo:4800, fHi:11000, spread:1, decay:0.80, ping:0});
   }
 
   return {
