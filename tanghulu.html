@@ -560,17 +560,21 @@ a{color:inherit}
 .battleDetail{display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:900; color:#9A6076;
   background:#fff; border:1px solid #FFE1EA; border-radius:12px; padding:6px 10px; margin-bottom:4px}
 .battleDetail b{color:#B3365A}
-.battleHud{position:fixed; top:4px; left:50%; transform:translateX(-50%); z-index:60; display:flex; align-items:center; gap:6px;
-  width:min(96vw,420px); padding:5px 8px; border-radius:16px; background:rgba(24,10,18,.78); backdrop-filter:blur(6px);
-  box-shadow:0 8px 20px rgba(0,0,0,.3); pointer-events:none}
-.battleHud .bh{flex:1 1 0; min-width:0; display:grid; grid-template-columns:1fr auto; gap:1px 5px; align-items:center}
+.battleHud{position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:70; display:flex; align-items:stretch; gap:6px;
+  width:min(98vw,430px); padding:3px 8px 5px; border-radius:0 0 14px 14px; background:rgba(24,10,18,.88); backdrop-filter:blur(6px);
+  box-shadow:0 6px 16px rgba(0,0,0,.32); pointer-events:none}
+.battleHud .bh{flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:1px}
+.battleHud .bh-top{display:flex; align-items:baseline; justify-content:space-between; gap:4px}
 .battleHud .bh-n{font-size:10px; font-weight:900; color:#FFD9E4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.battleHud .bh-v{font-size:12px; font-weight:900; color:#fff}
-.battleHud .bh-bar{grid-column:1/3; display:block; height:5px; border-radius:99px; background:rgba(255,255,255,.22); overflow:hidden}
+.battleHud .bh-v{font-size:11px; font-weight:900; color:#fff}
+.battleHud .bh-bar{display:block; height:4px; border-radius:99px; background:rgba(255,255,255,.22); overflow:hidden}
 .battleHud .bh-bar u{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#FFD873,#FF8E6B); transition:width .3s}
 .battleHud .bh.you .bh-bar u{background:linear-gradient(90deg,#8FE3C8,#3FB79A)}
-.battleHud .bh-s{grid-column:1/3; font-size:9px; font-weight:800; color:#E9C6D4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.battleHud .bh-mid{font-size:10px; font-weight:900; color:#FFB3C6}
+.battleHud .bh-s{font-size:8.5px; font-weight:800; color:#E9C6D4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.battleHud .bh-mid{font-size:10px; font-weight:900; color:#FFB3C6; display:flex; align-items:center}
+body.battle-on #top{margin-top:38px}
+body.battle-on .liveTop{margin-top:38px}
+body.battle-on #toast{top:46px}
 .steps{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:5px}
 .steps li{display:flex; gap:7px; align-items:flex-start; font-size:11px; font-weight:800; color:#6E4254; line-height:1.4}
 .steps li .n{flex:0 0 auto; width:17px; height:17px; border-radius:50%; background:#FFE1EA; color:#C62451;
@@ -1505,7 +1509,7 @@ function startRound(mode){
   btnToTop.disabled = true; btnToSyrup.disabled = true;
   setPhase('skewer');
   AU.init(); paintSound();
-  if(BATTLE.on) battlePublish();
+  battleTick();
 }
 
 /* ============================================================
@@ -1518,7 +1522,7 @@ function addFruit(fid){
   S.fruits.push(fid);
   S.goodCoats = 0; S.coatedDone = false; paintCoats();
   renderSkewer(true);
-  if(BATTLE.on) battlePublish();
+  battleTick();
   if(S.fruits.length===5) toast('가득! 🔥 시럽 끓이기로 가요');
 }
 function clearFruits(){
@@ -1572,7 +1576,7 @@ function startSyrup(){
   setPhase('syrup');
   syrupLoop._l = 0;
   if(!S.rafT) S.rafT = requestAnimationFrame(syrupLoop);
-  if(BATTLE.on) battlePublish();
+  battleTick();
 }
 function renderMiniTang(){
   miniTang.innerHTML = '<div class="rod"></div><div class="pieces" style="position:absolute;inset:0"></div>';
@@ -1616,7 +1620,7 @@ function dip(){
     }
     if(tooHot && !S.burnt){ S.burnt = true; toast('앗! 시럽이 탔어요 — 쓴맛이 나요 😖'); }
     paintCoats(); renderMiniTang();
-    if(BATTLE.on) battlePublish();
+    battleTick();
     if(S.goodCoats>=3){
       btnToTop.disabled = false;
       btnDip.disabled = true;
@@ -1664,7 +1668,7 @@ function addTopping(id){
     sprinkleParticles(id);
   }
   renderTopTang(); paintTopBtns();
-  if(BATTLE.on) battlePublish();
+  battleTick();
 }
 
 /* ============================================================
@@ -1848,7 +1852,7 @@ function bite(evt){
   xsecShow(fid, mouth.left+mouth.width/2 - stageR.left, mouth.top+mouth.height/2 - stageR.top);
   var now = Date.now();
   S.round.bites++;
-  if(BATTLE.on) battlePublish();
+  battleTick();
   if(now - S.lastBite < 2700) S.round.combo++; else S.round.combo = 1;
   S.lastBite = now;
   S.round.bestCombo = Math.max(S.round.bestCombo, S.round.combo);
@@ -2471,6 +2475,11 @@ function battleLiveTotal(){
   if(S.order){ var m = matchOrder(); if(m.ok) t += 200; else if(m.partial) t += 70; }
   return Math.max(0, Math.round(t));
 }
+function battleTick(){
+  if(!BATTLE.on) return;
+  try{ battleHudPaint(); }catch(e){}
+  battlePublish();
+}
 function battlePublish(final){
   if(!BATTLE.on || BATTLE.kind!=='online' || !BATTLE.db) return;
   var now = Date.now();
@@ -2492,17 +2501,17 @@ function battlePublish(final){
 /* ---- 대결 HUD ---- */
 function battleSideHTML(name, isMe){
   var rec = (isMe && BATTLE.kind==='solo')
-    ? (BATTLE.scores[name] ? {total:BATTLE.scores[name].total, pct:100, done:true} : {total:BATTLE.on?battleLiveTotal():0, pct:battlePct(), done:false})
+    ? (BATTLE.scores[name] ? {total:BATTLE.scores[name].total, pct:100, stage:'result', done:true} : {total:BATTLE.on?battleLiveTotal():0, pct:battlePct(), stage:S.phase, done:false})
     : (BATTLE.rem && BATTLE.rem[name]) || (BATTLE.scores[name] ? {total:BATTLE.scores[name].total, pct:100, done:true} : {total:0,pct:0});
   var active = (BATTLE.kind==='solo') ? (name === BATTLE.player) : (name === BATTLE.player);
   return '<div class="bh'+(active?' me':' you')+'">'+
-    '<span class="bh-n">'+(active?'👑 ':'')+name+'</span>'+
-    '<span class="bh-v">'+fmt(rec.total||0)+'</span>'+
+    '<div class="bh-top"><span class="bh-n">'+(active?'👑 ':'')+name+'</span><span class="bh-v">'+fmt(rec.total||0)+'</span></div>'+
     '<i class="bh-bar"><u style="width:'+clamp(rec.pct||0,0,100)+'%"></u></i>'+
     '<span class="bh-s">'+(rec.done?'✔ 완료':(STAGE_LABEL[rec.stage]||'대기'))+'</span></div>';
 }
 function battleHud(on){
   var el = $('#battleHud');
+  document.body.classList.toggle('battle-on', !!on);
   if(!on){ if(el){ el.remove(); } return; }
   if(!el){
     el = document.createElement('div');
@@ -2521,6 +2530,7 @@ function battleHudPaint(){
 function battleAfterFinish(total, sc){
   if(!BATTLE.on) return;
   BATTLE.scores[BATTLE.player] = { total:total, sc:sc };
+  battleHudPaint();
   if(BATTLE.kind==='online'){
     BATTLE.over = false;
     battlePublish(total);
