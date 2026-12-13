@@ -383,6 +383,19 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   background:radial-gradient(circle at 50% 55%,rgba(140,240,80,0) 18%,rgba(84,190,32,.72) 78%,rgba(28,92,8,.92) 100%);
   transition:opacity .2s ease-out}
 #ztFlash.on{opacity:1;transition:opacity .05s}
+/* 🧟 좀비 놀이 동시접속 — '같이 참여하기' 초록 배너 (왼쪽 아래 · 조이스틱 위) */
+#ztInvite{position:absolute;left:12px;bottom:calc(150px + env(safe-area-inset-bottom,0px));
+  display:none;align-items:center;gap:6px;padding:7px 7px 7px 11px;border-radius:18px;
+  background:linear-gradient(180deg,#f4ffe8,#c9f08a);border:2px solid #fff;box-shadow:0 10px 26px rgba(70,120,20,.3);
+  z-index:8;pointer-events:auto;max-width:calc(100vw - 24px)}
+#ztInvite.show{display:inline-flex}
+#ztInvite .zi{font-size:21px;line-height:1}
+#ztInvite .ztx{display:flex;flex-direction:column;line-height:1.18;min-width:0}
+#ztInvite .ztx b{font-size:12.5px;font-weight:900;color:#2f5104;white-space:nowrap}
+#ztInvite .ztx small{font-size:10.5px;font-weight:800;color:#4f7a14;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+#ztInvite .ztGo{min-height:44px;padding:0 13px;border-radius:14px;border:2px solid #fff;
+  background:linear-gradient(180deg,#8ce05a,#4faa1c);color:#fff;font-size:13px;font-weight:900;white-space:nowrap;touch-action:manipulation}
+#ztInvite .ztX{width:30px;height:44px;border:0;background:none;color:#5c8a1c;font-size:15px;font-weight:900;line-height:1;padding:0;touch-action:manipulation}
 @keyframes mcPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 
 #jumpBtn.hammer{background:radial-gradient(circle at 42% 32%,#ffd0a8,#ff9f43 60%,#ef7a12);color:#5a2a00}
@@ -414,6 +427,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .gxPick3 button small{font-size:9.8px;line-height:1.2;word-break:keep-all}
 
 body.gx-flag #joy,body.gx-flag #jumpBtn,body.gx-flag #runBtn,body.gx-flag #tools{display:none!important}
+/* 🧟 좀비 놀이 중엔 '같이 노는 중' 칩을 잠깐 숨겨요 (생존 인원 HUD 와 겹치지 않게) */
+body.gx-tag #liveChip{display:none!important}
 body.gx-mole #tools{display:none!important}
 body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools{display:none!important}
 
@@ -555,6 +570,12 @@ body.gx-ride #joy,body.gx-ride #jumpBtn,body.gx-ride #runBtn,body.gx-ride #tools
   <div id="mgTop" class="mhead" aria-live="polite"></div>
   <div id="mchud" aria-live="polite"></div>
   <div id="ztFlash" aria-hidden="true"></div>
+  <div id="ztInvite" role="status" aria-live="polite">
+    <span class="zi" aria-hidden="true">🧟</span>
+    <span class="ztx"><b>좀비 놀이 시작! 같이 참여하기</b><small id="ztInviteSub">같이 놀 가족을 기다려요</small></span>
+    <button type="button" class="ztGo" id="ztJoinBtn">참여하기</button>
+    <button type="button" class="ztX" id="ztInviteX" aria-label="이번 판은 참여하지 않기">✕</button>
+  </div>
   <div id="twHud" class="mhead" aria-live="polite"></div>
   <div id="escHud" aria-live="polite"></div>
   <div id="bossHud" aria-live="polite">
@@ -3192,11 +3213,12 @@ function boot() {
     appId: '1:186869020161:web:e3edcca0d1d2675d89f200'
   };
   const FB = { ready: false, db: null, root: null, lastPush: 0, remotes: {}, avatars: {},
-    offset: 0, offsetBound: false, swim: null, mud: null, lanesData: {}, stuckMap: {} };
+    offset: 0, offsetBound: false, swim: null, mud: null, ztm: null, lanesData: {}, stuckMap: {} };
   function fbPush(force) {
     if (TEST || qp('wctest') === '1' || qp('bwtest') === '1' || !FB.ready) return;
     const now = performance.now();
-    const gap = (P.swim || P.stuck || Math.abs(joy.x) + Math.abs(joy.y) > 0.05 || keys['w'] || keys['a'] || keys['s'] || keys['d'] || !P.grounded || P.riding) ? 230 : 1600;
+    /* 🧟 좀비 놀이 중엔 감염 판정이 빠듯해서 위치를 더 자주 보내요 */
+    const gap = ZT.on ? 130 : ((P.swim || P.stuck || Math.abs(joy.x) + Math.abs(joy.y) > 0.05 || keys['w'] || keys['a'] || keys['s'] || keys['d'] || !P.grounded || P.riding) ? 230 : 1600);
     if (!force && now - FB.lastPush < gap) return;
     FB.lastPush = now;
     const data = {
@@ -3213,6 +3235,7 @@ function boot() {
       outfit: meOutfit || 'default',
       zone: curZoneId(),
       tube: (typeof TUBE !== 'undefined' && TUBE && TUBE.on) ? TUBE.kind : 0,
+      zt: ZT.on ? (ZT.playerZombie ? 'z' : 's') : 0,
       ts: Date.now()
     };
     try { FB.root.child('live/' + me).set(data); } catch (e) {}
@@ -3291,6 +3314,26 @@ function boot() {
       const spd = v.moving ? 4.2 : 0;
       if (isSwim) swimPose(av, dt, v.stroke || 'free', v.moving ? 1 : 0.25);
       else animateAvatar(av, dt, spd, !v.air, !!v.ride);
+      /* 🧟 좀비 놀이 중 — 감염된 가족은 초록 좀비 얼굴·뻗은 팔·초록 고리로 보여요 */
+      if (ZTM.on && ZTM.players[v.who]) {
+        const u = av.userData;
+        if (ZTM.players[v.who].zombie) {
+          if (!u.ztG) ztSkin(av);
+          if (u.armL) {
+            const wob = Math.sin(performance.now() / 230) * 0.09;
+            u.armL.rotation.x = -1.5 + wob; u.armR.rotation.x = -1.5 - wob;
+            u.armL.rotation.z = 0.04; u.armR.rotation.z = -0.04;
+            if (u.upper) u.upper.rotation.x = 0.1;
+          }
+          ztRingAv(av);
+        } else {
+          if (u.ztG) ztUnskin(av);
+          if (u.ztRing) u.ztRing.visible = false;
+        }
+      } else if (av.userData.ztG) {
+        ztUnskin(av);
+        if (av.userData.ztRing) av.userData.ztRing.visible = false;
+      }
       if (v.mud && !av.userData.mudBub) {
         const b = makeBubbleSprite(['🐷 도와주세요!', '밧줄이 필요해요'], 2.0, 1.0);
         b.position.set(0, 2.55, 0);
@@ -3307,7 +3350,8 @@ function boot() {
       delete FB.avatars[k];
     }
   }
-  fbInit();
+  /* 🧟 fbPush 가 ZT(좀비 놀이 상태)를 읽기 때문에, 모든 상태 값이 준비된 뒤에 연결해요 */
+  /* fbInit();  ← 19-C 끝(bindWorldSync 옆)에서 불러요 */
 
   /* ============================================================
      18. 카메라
@@ -5378,6 +5422,7 @@ function boot() {
         else if (a === 'tag-run') tagStart('runner');
         else if (a === 'tag-again') tagStart(TAG.mode || 'chaser');
         else if (a === 'zt-start') ztStart('survive');
+        else if (a === 'zt-join') ztmJoin();
         else if (a === 'zt-again') ztStart(ZT.mode || 'survive');
         else if (a === 'zt-turn') ztTurn();
         else if (a === 'zt-end') { ztStop(); gxSheetClose(); }
@@ -6230,7 +6275,11 @@ function boot() {
     for (let i = 0; i < NPCS.length; i++) {
       const n = NPCS[i];
       if (TAG.on && n.tagPart) { tagNpcTick(n, dt, now); continue; }   // 🏃‍♀️ 술래잡기 중엔 따로 움직여요
-      if (ZT.on && n.tagPart) { ztNpcTick(n, ZT.paused ? 0 : dt, now); continue; }     // 🧟 좀비 술래잡기 중엔 따로 움직여요
+      if (ZT.on && n.tagPart) {
+        /* 🧟 동시접속: 방장이 움직인 좀비 위치를 그대로 따라가고, 나머지는 방장이 시뮬레이션 */
+        if (ZTM.on && !ZTM.hostMe) { ztNpcNet(n, ZT.paused ? 0 : dt, now); continue; }
+        ztNpcTick(n, ZT.paused ? 0 : dt, now); continue;
+      }
       n.t -= dt;
       let spd = 0;
       if (n.t <= 0) {
@@ -8189,6 +8238,15 @@ function boot() {
   };
   const ZT_NAME = {};
   NPC_DEFS.forEach((d) => { ZT_NAME[d.id] = d.name; });
+  /* 🧟🧟 동시접속 좀비 놀이 — 같은 라운드(타이머·좀비·생존/감염)를 가족과 함께
+     경로: family-lim-7660/world3d/zombieMatch  (round = 방장 것 · players = 각자 것 · horde = 방장이 움직이는 좀비들) */
+  const ZTM = {
+    on: false, hostMe: false, host: null, id: null, round: null,
+    startAt: 0, total: 50, phase: 'idle', result: null, coin: '',
+    players: {}, horde: {}, invite: null,
+    lastPub: 0, lastInvite: 0, hostSeen: 0, joinGrace: 0,
+    hideId: null, toolSig: ''
+  };
 
   /* ---------- 발판 · 안내판 ---------- */
   (function buildMCPads() {
@@ -8934,6 +8992,21 @@ function boot() {
     }
     return spd;
   }
+  function ztRingAv(av) {
+    if (!av.userData) return null;
+    if (!av.userData.ztRing) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.05, 8, 20), new THREE.MeshBasicMaterial({ color: 0x8ce05a, transparent: true, opacity: 0.95 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 2.62;
+      av.add(ring);
+      av.userData.ztRing = ring;
+    }
+    const r = av.userData.ztRing;
+    r.visible = true;
+    r.position.y = 2.62 + Math.sin(performance.now() / 260) * 0.08;
+    r.rotation.z += 0.02;
+    return r;
+  }
   function ztInfect(n, silent) {
     if (!n || !n.ztS || n.ztS.zombie) return;
     n.ztS.zombie = true;
@@ -8957,13 +9030,31 @@ function boot() {
     }
   }
   function ztStart(mode) {
+    /* 🧟 동시접속이 가능하면(파이어베이스 연결) 같은 방을 열어 가족이 참여할 수 있게 해요 */
+    if (ztmCanNet()) { ztHostRound(mode); return; }
+    ztSetStage(mode);
+    if (!ZT.playerZombie) {
+      const sorted = ZT.list.slice().sort((a, b) =>
+        Math.hypot(b.av.position.x - P.x, b.av.position.z - P.z) - Math.hypot(a.av.position.x - P.x, a.av.position.z - P.z));
+      const cnt = (ZT.list.length >= 5 && Math.random() < 0.45) ? 2 : 1;
+      for (let i = 0; i < cnt && i < sorted.length; i++) ztInfect(sorted[i], true);
+      ZT.zombies = cnt;
+    }
+    ztHud(true);
+    ztBeepStart();
+    showBanner2(ZT.playerZombie ? '🧟 내가 좀비다!' : '🧟 좀비 술래잡기!', ZT.playerZombie ? '남은 친구를 다 감염시켜요' : '50초 동안 살아남아요 · 잡히면 감염!');
+    toast(ZT.playerZombie ? '🧟 너도 좀비! 친구들에게 다가가면 감염돼요' : '🧟 친구가 좀비가 됐어요! 50초 동안 도망쳐요', 3800);
+  }
+  /* 좀비 놀이 무대 준비 — 혼자 하기와 같이 하기가 같은 배치를 써요 */
+  function ztSetStage(mode) {
     gxSheetClose();
     mcStop(true);
+    if (curZoneId() !== 'school') { try { zoneEnter('school', {}); } catch (e) {} }
     MC.mode = 'zt';
     ZT.on = true; ZT.total = 50; ZT.t = ZT.total; ZT.phase = 'run';
     ZT.mode = mode === 'zombie' ? 'zombie' : 'survive';
     ZT.playerZombie = ZT.mode === 'zombie';
-    ZT.list = []; ZT.zombies = 0; ZT.caught = 0; ZT.sig = ''; ZT.infected = false; ZT.lastClamp = 0;
+    ZT.list = []; ZT.zombies = 0; ZT.caught = 0; ZT.sig = ''; ZT.infected = false; ZT.lastClamp = 0; ZT.paused = false;
     ZT.best = parseInt(gxGet('w3d.zt.best.' + me, '0'), 10) || 0;
     P.swim = false; P.stuck = null; P.riding = null; P.vy = 0; P.grounded = true; P.lockUntil = 0; P.y = 0;
     P.x = (TAG_RUN.x0 + TAG_RUN.x1) / 2; P.z = TAG_RUN.z0 + 4.0;
@@ -8985,18 +9076,8 @@ function boot() {
       if (n.av.userData && n.av.userData.upper) n.av.userData.upper.rotation.x = 0;
       ZT.list.push(n);
     });
-    if (!ZT.playerZombie) {
-      const sorted = ZT.list.slice().sort((a, b) =>
-        Math.hypot(b.av.position.x - P.x, b.av.position.z - P.z) - Math.hypot(a.av.position.x - P.x, a.av.position.z - P.z));
-      const cnt = (ZT.list.length >= 5 && Math.random() < 0.45) ? 2 : 1;
-      for (let i = 0; i < cnt && i < sorted.length; i++) ztInfect(sorted[i], true);
-      ZT.zombies = cnt;
-    }
     document.body.classList.add('gx-tag');
-    ztHud(true);
-    ztBeepStart();
-    showBanner2(ZT.playerZombie ? '🧟 내가 좀비다!' : '🧟 좀비 술래잡기!', ZT.playerZombie ? '남은 친구를 다 감염시켜요' : '50초 동안 살아남아요 · 잡히면 감염!');
-    toast(ZT.playerZombie ? '🧟 너도 좀비! 친구들에게 다가가면 감염돼요' : '🧟 친구가 좀비가 됐어요! 50초 동안 도망쳐요', 3800);
+    paintTools();
   }
   function ztTurn() {
     if (!ZT.on) return;
@@ -9013,6 +9094,7 @@ function boot() {
   }
   function ztStop() {
     if (!ZT.on) return;
+    if (ZTM.on) ztmLeave();          // 🧟 동시접속 방에서도 나가기 (방장이면 다음 사람에게 넘겨요)
     ZT.on = false; ZT.phase = 'idle';
     if (MC.mode === 'zt') MC.mode = null;
     document.body.classList.remove('gx-tag');
@@ -9082,37 +9164,49 @@ function boot() {
       '<button class="gxBtn gray" data-gx="zt-end">그만하기</button></div>'
     );
   }
+  /* 좀비 놀이 친구 AI — 혼자 하기와 동시접속(방장) 모두 이 함수를 써요.
+     생존자(sv)와 좀비(zb) 목록을 모아서, 좀비는 생존자를 쫓고 생존 친구는 좀비를 피해요 */
+  function ztNearest(list, av) {
+    let best = null, bd = 1e9;
+    for (let i = 0; i < list.length; i++) {
+      const o = list[i];
+      const d = Math.hypot(o.x - av.position.x, o.z - av.position.z);
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best ? { x: best.x, z: best.z, d: bd } : null;
+  }
+  function ztClampX(x) { return Math.max(TAG_RUN.x0 + 0.3, Math.min(TAG_RUN.x1 - 0.3, x)); }
+  function ztClampZ(z) { return Math.max(TAG_RUN.z0 + 0.3, Math.min(TAG_RUN.z1 - 0.3, z)); }
   function ztNpcTick(n, dt, now) {
     const av = n.av, u = av.userData, st = n.ztS;
     if (!st) return;
+    const sv = [], zb = [];
+    if (!ZT.playerZombie) sv.push({ x: P.x, z: P.z }); else zb.push({ x: P.x, z: P.z });
+    for (let i = 0; i < ZT.list.length; i++) {
+      const o = ZT.list[i];
+      if (o === n || !o.ztS) continue;
+      (o.ztS.zombie ? zb : sv).push({ x: o.av.position.x, z: o.av.position.z });
+    }
+    if (ZTM.on) {   // 🧟 같이 하기 — 다른 가족도 좀비가 쫓고, 생존 친구는 그 좀비를 피해요
+      for (const k in ZTM.players) {
+        if (k === me || !ZTM.players[k]) continue;
+        const v = FB.remotes[k];
+        if (!v) continue;
+        (ZTM.players[k].zombie ? zb : sv).push({ x: v.x, z: v.z });
+      }
+    }
     let spd = 0;
     if (st.zombie) {
-      let bd = 1e9, tx = null, tz = null;
-      if (!ZT.playerZombie) { bd = Math.hypot(P.x - av.position.x, P.z - av.position.z); tx = P.x; tz = P.z; }
-      for (let i = 0; i < ZT.list.length; i++) {
-        const o = ZT.list[i];
-        if (o === n || !o.ztS || o.ztS.zombie) continue;
-        const d = Math.hypot(o.av.position.x - av.position.x, o.av.position.z - av.position.z);
-        if (d < bd) { bd = d; tx = o.av.position.x; tz = o.av.position.z; }
-      }
-      let speed = 3.7 + Math.min(1.5, 0.3 * (ZT.zombies - 1));
-      if (bd < 4.8) speed += 1.2;                       // 달려들기
-      if (tx == null) { tx = av.position.x; tz = av.position.z; }
-      tx = Math.max(TAG_RUN.x0 + 0.3, Math.min(TAG_RUN.x1 - 0.3, tx));
-      tz = Math.max(TAG_RUN.z0 + 0.3, Math.min(TAG_RUN.z1 - 0.3, tz));
-      spd = ztMoveTo(av, tx, tz, speed, dt, now);
+      const t = ztNearest(sv, av);
+      const nz = Math.max(1, ZTM.on ? zb.length : ZT.zombies);
+      let speed = 3.7 + Math.min(1.5, 0.3 * (nz - 1));
+      if (t && t.d < 4.8) speed += 1.2;                       // 달려들기
+      spd = ztMoveTo(av, ztClampX(t ? t.x : av.position.x), ztClampZ(t ? t.z : av.position.z), speed, dt, now);
     } else {
-      let bx = 0, bz = 0, bd = 1e9;
-      if (ZT.playerZombie) { bd = Math.hypot(P.x - av.position.x, P.z - av.position.z); bx = P.x; bz = P.z; }
-      for (let i = 0; i < ZT.list.length; i++) {
-        const o = ZT.list[i];
-        if (o === n || !o.ztS || !o.ztS.zombie) continue;
-        const d = Math.hypot(o.av.position.x - av.position.x, o.av.position.z - av.position.z);
-        if (d < bd) { bd = d; bx = o.av.position.x; bz = o.av.position.z; }
-      }
+      const t = ztNearest(zb, av);
       let tx, tz;
-      if (bd < 1e8) {
-        const dx = av.position.x - bx, dz = av.position.z - bz;
+      if (t) {
+        const dx = av.position.x - t.x, dz = av.position.z - t.z;
         const d = Math.hypot(dx, dz) || 1;
         tx = av.position.x + (dx / d) * 3.4 + Math.cos(now / 640 + n.home.x) * 1.7;
         tz = av.position.z + (dz / d) * 3.4 + Math.sin(now / 700 + n.home.z) * 1.7;
@@ -9120,10 +9214,8 @@ function boot() {
         tx = TAG_RUN.x0 + 2 + Math.random() * (TAG_RUN.x1 - TAG_RUN.x0 - 4);
         tz = TAG_RUN.z0 + 2 + Math.random() * (TAG_RUN.z1 - TAG_RUN.z0 - 4);
       } else { tx = n.tx; tz = n.tz; }
-      tx = Math.max(TAG_RUN.x0 + 0.3, Math.min(TAG_RUN.x1 - 0.3, tx));
-      tz = Math.max(TAG_RUN.z0 + 0.3, Math.min(TAG_RUN.z1 - 0.3, tz));
-      n.tx = tx; n.tz = tz;
-      spd = ztMoveTo(av, tx, tz, 3.05, dt, now);
+      n.tx = ztClampX(tx); n.tz = ztClampZ(tz);
+      spd = ztMoveTo(av, n.tx, n.tz, 3.05, dt, now);
     }
     animateAvatar(av, dt, spd, true, false);
     if (st.zombie && u) {
@@ -9132,6 +9224,52 @@ function boot() {
       u.armR.rotation.x = -1.5 - Math.sin(now / 230) * 0.09;
       u.armL.rotation.z = 0.04; u.armR.rotation.z = -0.04;
       if (u.upper) u.upper.rotation.x = 0.1;
+    }
+  }
+  /* 🧟 같이 하기(참여자 화면) — 방장이 움직인 좀비 위치를 부드럽게 따라가요 */
+  function ztNpcNet(n, dt, now) {
+    const av = n.av, u = av.userData, st = n.ztS;
+    if (!st) return;
+    const h = ZTM.horde[n.who];
+    if (!h) { animateAvatar(av, dt, 0, true, false); return; }
+    const z = !!h.zb;
+    if (z !== !!st.zombie) {
+      st.zombie = z; st.caught = z;
+      if (z) {
+        ztSkin(av);
+        if (!n.tagRing) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.05, 8, 20), new THREE.MeshBasicMaterial({ color: 0x8ce05a, transparent: true, opacity: 0.95 }));
+          ring.rotation.x = Math.PI / 2; ring.visible = false;
+          n.tagRing = ring;
+          n.av.add(ring);
+        }
+      } else {
+        ztUnskin(av);
+        if (n.tagRing) n.tagRing.visible = false;
+      }
+    }
+    const tx = Number(h.x) || 0, tz = Number(h.z) || 0;
+    const dx = tx - av.position.x, dz = tz - av.position.z;
+    const d = Math.hypot(dx, dz);
+    const k = 1 - Math.exp(-16 * dt);
+    if (d > 0.02) { av.position.x += dx * k; av.position.z += dz * k; }
+    if (h.f != null) {
+      let df = Number(h.f) - av.rotation.y;
+      while (df > Math.PI) df -= Math.PI * 2;
+      while (df < -Math.PI) df += Math.PI * 2;
+      av.rotation.y += df * Math.min(1, dt * 10);
+    }
+    animateAvatar(av, dt, Math.min(6, d * 12), true, false);
+    if (st.zombie && u) {
+      u.armL.rotation.x = -1.5 + Math.sin(now / 230) * 0.09;
+      u.armR.rotation.x = -1.5 - Math.sin(now / 230) * 0.09;
+      u.armL.rotation.z = 0.04; u.armR.rotation.z = -0.04;
+      if (u.upper) u.upper.rotation.x = 0.1;
+      if (n.tagRing) {
+        n.tagRing.visible = true;
+        n.tagRing.position.y = 2.62 + Math.sin(now / 260) * 0.08;
+        n.tagRing.rotation.z += dt * 2.2;
+      }
     }
   }
   function ztTick(dt) {
@@ -9182,8 +9320,25 @@ function boot() {
   }
   function ztSheet() {
     const best = parseInt(gxGet('w3d.zt.best.' + me, '0'), 10) || 0;
+    const r = ZTM.round;
+    const joinable = !!(r && r.id && r.host && r.host !== me && ztmRoundLive(r) && !ZTM.players[me]);
+    if (joinable) {
+      const left = ztmLeft(r);
+      gxSheet(
+        '<h3>🧟 좀비 술래잡기</h3><p><b>' + nameOf(r.host) + '</b> 쪽에서 좀비 놀이가 돌고 있어요!<br>지금 들어가면 <b>같은 방</b>에서 같은 타이머로 같이 놀아요.</p>' +
+        '<div class="gxPick gxPick3" style="gap:8px">' +
+        '<button data-gx="zt-join" style="background:linear-gradient(180deg,#f4ffe8,#b6ea6a);border-color:#8cc63f"><span>🧟 같이 참여하기</span><small>' + left + '초 남음</small></button>' +
+        '</div>' +
+        '<div class="gxBest">「새로 시작」을 누르면 새 방이 열려요</div>' +
+        '<div class="gxRow"><button class="gxBtn gray" data-gx="zt-start">새로 시작</button>' +
+        '<button class="gxBtn gray" data-gx="close">닫기</button></div>'
+      );
+      return;
+    }
     gxSheet(
-      '<h3>🧟 좀비 술래잡기</h3><p>운동장에서 <b>50초</b> 동안 좀비를 피해 살아남아요!<br>친구가 좀비에게 잡히면 바로 감염돼서 같이 쫓아와요. 잡히면 나도 좀비!</p>' +
+      '<h3>🧟 좀비 술래잡기</h3><p>운동장에서 <b>50초</b> 동안 좀비를 피해 살아남아요!<br>' +
+      (ztmCanNet() ? '지금 접속한 가족이 있으면 <b>같은 방에서 함께</b> 놀아요. ' : '') +
+      '잡히면 감염돼서 좀비가 되고, 생존자에게 다가가면 함께 감염시켜요.</p>' +
       '<div class="gxPick gxPick3" style="gap:8px">' +
       '<button data-gx="zt-start" style="background:linear-gradient(180deg,#f4ffe8,#c9f08a);border-color:#a8e05a"><span>🧟 시작!</span><small>50초 생존 · 감염 주의</small></button>' +
       '</div>' +
@@ -9191,6 +9346,461 @@ function boot() {
       '<div class="gxRow"><button class="gxBtn gray" data-gx="close">닫기</button></div>'
     );
   }
+
+  /* ============================================================
+     🧟🧟 좀비 놀이 동시접속 (같은 방 · 같은 타이머 · 같은 좀비)
+       · 시작한 사람이 방장 → AI 좀비와 라운드 타이머를 맡아요
+       · 다른 가족은 「같이 참여하기」 배너로 같은 라운드에 들어와요
+       · 감염은 각자 화면에서 확인 → RTDB 로 모두에게 알려요
+       · 방장이 나가면 남은 사람 중 먼저 들어온 사람이 방장을 이어받아요
+     ============================================================ */
+  function ztmCanNet() { return !NOFB && FB.ready && !!FB.ztm; }
+  function ztmOthers() {
+    const out = [];
+    for (const k in FB.remotes) { const v = FB.remotes[k]; if (v && PEOPLE[v.who]) out.push(v.who); }
+    return out.filter((w) => w !== me);
+  }
+  function ztmRoundLive(r) {
+    if (!r || !r.id || !r.host || r.phase === 'over') return false;
+    const end = (Number(r.startAt) || 0) + (Number(r.total) || 50) * 1000;
+    return NOW() < end + 1500;
+  }
+  function ztmLeft(r) {
+    const total = Number(r.total) || 50;
+    return Math.max(0, Math.min(total, Math.ceil(total - (NOW() - (Number(r.startAt) || 0)) / 1000)));
+  }
+  function ztmHumanList() {
+    const out = [{ who: me, x: P.x, z: P.z, zombie: !!ZT.playerZombie }];
+    for (const k in ZTM.players) {
+      if (k === me || !ZTM.players[k]) continue;
+      const v = FB.remotes[k];
+      if (!v) continue;
+      out.push({ who: k, x: Number(v.x) || 0, z: Number(v.z) || 0, zombie: !!ZTM.players[k].zombie });
+    }
+    return out;
+  }
+  function ztmHud(force) {
+    const left = Math.max(0, Math.ceil(ZT.t));
+    let n = 0, alive = 0, zomb = 0;
+    for (const k in ZTM.players) {
+      const e = ZTM.players[k];
+      if (!e) continue;
+      n++; if (e.zombie) zomb++; else alive++;
+    }
+    const tot = Math.max(1, n);
+    const sig = left + '|' + alive + '|' + zomb + '|' + n + '|' + (ZT.playerZombie ? 1 : 0) + '|m';
+    if (!force && sig === ZT.sig) return;
+    ZT.sig = sig;
+    if (ZT.playerZombie) {
+      mcHud('🧟 <b>' + left + '초</b><span class="sep">·</span>내가 좀비! <b>' + zomb + '</b>/' + tot + '<span class="sep">·</span>생존자를 쫓아가!', ZT.t <= 10, ZT.t / ZT.total, 'zombie');
+    } else {
+      mcHud('🧟 <b>' + left + '초</b><span class="sep">·</span>생존 <b>' + alive + '</b>/' + tot + '<span class="sep">·</span>🏆 <b>' + ZT.best + '초</b>', ZT.t <= 10, ZT.t / ZT.total, 'zombie');
+    }
+  }
+  /* ---------- 방장: 좀비 위치를 RTDB 로 내보내기 ---------- */
+  function ztmPublishHorde(force) {
+    if (!ZTM.hostMe || !FB.ztm || !ZTM.on) return;
+    const now = performance.now();
+    if (!force && now - ZTM.lastPub < 160) return;
+    ZTM.lastPub = now;
+    const upd = {};
+    for (let i = 0; i < ZT.list.length; i++) {
+      const n = ZT.list[i];
+      upd['horde/' + n.who] = {
+        x: Math.round(n.av.position.x * 10) / 10,
+        z: Math.round(n.av.position.z * 10) / 10,
+        f: Math.round(n.av.rotation.y * 100) / 100,
+        zb: (n.ztS && n.ztS.zombie) ? 1 : 0
+      };
+    }
+    if (!Object.keys(upd).length) return;
+    try { FB.ztm.update(upd); } catch (e) {}
+  }
+  /* ---------- 방 열기 (방장) ---------- */
+  function ztHostRound(mode) {
+    ztSetStage('survive');
+    const id = 'z' + Date.now();
+    ZTM.on = true; ZTM.hostMe = true; ZTM.host = me; ZTM.id = id;
+    ZTM.total = 50; ZTM.startAt = NOW() + 1800; ZTM.phase = 'run';
+    ZTM.result = null; ZTM.coin = ''; ZTM.joinGrace = 0; ZTM.lastPub = 0;
+    ZTM.players = {};
+    ZTM.players[me] = { who: me, zombie: 0, caught: 0, at: NOW(), joinAt: NOW() };
+    ZTM.horde = {}; ZTM.round = null;
+    /* 처음부터 좀비인 친구 1~2명 (혼자 할 때와 같아요) */
+    const sorted = ZT.list.slice().sort((a, b) =>
+      Math.hypot(b.av.position.x - P.x, b.av.position.z - P.z) - Math.hypot(a.av.position.x - P.x, a.av.position.z - P.z));
+    const cnt = (ZT.list.length >= 5 && Math.random() < 0.45) ? 2 : 1;
+    for (let i = 0; i < cnt && i < sorted.length; i++) ztInfect(sorted[i], true);
+    ZT.zombies = cnt;
+    ZT.graceUntil = performance.now() + 2600;
+    const others = ztmOthers().length;
+    try {
+      FB.ztm.set({
+        round: { id: id, host: me, startAt: ZTM.startAt, total: ZTM.total, at: NOW(), phase: 'run' },
+        players: (function () { const o = {}; o[me] = ZTM.players[me]; return o; })()
+      });
+      FB.ztm.child('players/' + me).onDisconnect().remove();
+    } catch (e) {}
+    ztmPublishHorde(true);
+    ztmHud(true);
+    ztBeepStart();
+    showBanner2('🧟 좀비 놀이 시작!', '50초 동안 살아남아요' + (others ? ' · 같이 접속한 가족은 초록 배너로 참여!' : ''));
+    toast(others ? '🧟 같이 접속한 가족이 있으면 초록 배너 「참여하기」로 같이 놀아요' : '🧟 혼자서도 바로 시작! 50초 동안 살아남아요', 3800);
+    fbPush(true);
+  }
+  /* ---------- 같이 참여하기 (참여자) ---------- */
+  function ztmJoin() {
+    const r = ZTM.round;
+    if (!r || !r.id || !FB.ztm) return;
+    if (!ztmRoundLive(r)) { toast('🧟 방이 막 끝났어요! 새로 시작할게요', 2200); ztHostRound('survive'); return; }
+    const left = ztmLeft(r);
+    if (left <= 3) { toast('🧟 이번 판은 끝나 가요! 새로 시작해요', 2400); ztHostRound('survive'); return; }
+    ztSetStage('survive');
+    ZTM.on = true; ZTM.hostMe = (r.host === me); ZTM.host = r.host; ZTM.id = r.id;
+    ZTM.startAt = Number(r.startAt) || NOW(); ZTM.total = Number(r.total) || 50;
+    ZTM.phase = 'run'; ZTM.result = null; ZTM.coin = ''; ZTM.invite = null;
+    ZTM.joinGrace = performance.now() + 2400;
+    ZTM.players = ZTM.players || {};
+    const sp = ztmJoinSpot();
+    P.x = sp.x; P.z = sp.z; P.lockUntil = 0;
+    ZT.graceUntil = performance.now() + 2400;
+    const row = { who: me, zombie: 0, caught: 0, at: NOW(), joinAt: NOW() };
+    ZTM.players[me] = row;
+    try {
+      FB.ztm.child('players/' + me).set(row);
+      FB.ztm.child('players/' + me).onDisconnect().remove();
+    } catch (e) {}
+    paintZtInvite();
+    ztmHud(true);
+    fbPush(true);
+    showBanner2('🧟 같이 시작!', left + '초 남았어요 · 끝까지 살아남기');
+    toast('🧟 같이 놀아요! 남은 ' + left + '초 동안 좀비를 피해요', 3400);
+    ztBeepSound();
+  }
+  function ztBeepSound() { try { ztBeepStart(); } catch (e) {} }
+  function ztmJoinSpot() {
+    const zs = [];
+    for (let i = 0; i < ZT.list.length; i++) { const n = ZT.list[i]; if (n.ztS && n.ztS.zombie) zs.push(n.av.position); }
+    for (const k in ZTM.horde) { const h = ZTM.horde[k]; if (h && h.zb) zs.push({ x: Number(h.x) || 0, z: Number(h.z) || 0 }); }
+    for (let k = 0; k < 60; k++) {
+      const x = TAG_RUN.x0 + 2 + Math.random() * (TAG_RUN.x1 - TAG_RUN.x0 - 4);
+      const z = TAG_RUN.z0 + 2 + Math.random() * (TAG_RUN.z1 - TAG_RUN.z0 - 4);
+      if (blockedAt(x, z)) continue;
+      let near = false;
+      for (let i = 0; i < zs.length; i++) { if (Math.hypot(zs[i].x - x, zs[i].z - z) < 6.0) { near = true; break; } }
+      if (near) continue;
+      return { x: x, z: z };
+    }
+    return { x: TAG_RUN.x0 + 3, z: TAG_RUN.z0 + 3 };
+  }
+  /* ---------- 감염 판정 (내 자리에서 내가 확인 → RTDB 로 알림) ---------- */
+  function ztmCaught(by) {
+    if (ZT.playerZombie) return;
+    ZT.playerZombie = true; ZT.infected = true;
+    ztSkin(meAvatar);
+    ztFlash(true);
+    setTimeout(() => { try { ztFlash(false); } catch (e) {} }, 620);
+    ztGrowl();
+    ztScream();
+    burst(new THREE.Vector3(P.x, 1.3, P.z), 0x9fe05a, 26);
+    MCBUB.say('🧟 크아앙! 나도 감염!', 1500);
+    showBanner2('🧟 너도 좀비!', '이제 생존자에게 다가가 감염시켜요');
+    toast(by === 'human' ? '🧟 가족 좀비에게 잡혔어요! 이제 너도 좀비 — 생존자를 쫓아가요' : '🧟 좀비에게 잡혔어요! 이제 너도 좀비 — 생존자를 쫓아가요', 3800);
+    const row = { who: me, zombie: 1, caught: 1, at: NOW(), joinAt: (ZTM.players[me] && ZTM.players[me].joinAt) || NOW() };
+    ZTM.players[me] = row;
+    if (FB.ztm) { try { FB.ztm.child('players/' + me).update(row); } catch (e) {} }
+    ZT.sig = '';
+    ztmHud(true);
+    fbPush(true);
+  }
+  function ztmCatchCheck() {
+    for (let i = 0; i < ZT.list.length; i++) {
+      const n = ZT.list[i];
+      if (!n.ztS || !n.ztS.zombie) continue;
+      if (Math.hypot(P.x - n.av.position.x, P.z - n.av.position.z) < 1.25) { ztmCaught('npc'); return; }
+    }
+    for (const k in ZTM.players) {
+      if (k === me) continue;
+      const e = ZTM.players[k];
+      if (!e || !e.zombie) continue;
+      const v = FB.remotes[k];
+      if (!v) continue;
+      if (v.zone && v.zone !== curZoneId()) continue;
+      if (Math.hypot(P.x - (Number(v.x) || 0), P.z - (Number(v.z) || 0)) < 1.6) { ztmCaught('human'); return; }
+    }
+  }
+  /* ---------- 방장: 친구들 사이 연쇄 감염 · 라운드 종료 판정 ---------- */
+  function ztmChainOnHost() {
+    if (performance.now() < ZT.graceUntil) return;
+    for (let i = 0; i < ZT.list.length; i++) {
+      const z = ZT.list[i];
+      if (!z.ztS || !z.ztS.zombie) continue;
+      for (let j = 0; j < ZT.list.length; j++) {
+        const s = ZT.list[j];
+        if (s === z || !s.ztS || s.ztS.zombie) continue;
+        if (Math.hypot(z.av.position.x - s.av.position.x, z.av.position.z - s.av.position.z) < 1.15) ztInfect(s);
+      }
+    }
+    const humans = ztmHumanList();
+    for (let i = 0; i < humans.length; i++) {
+      if (!humans[i].zombie) continue;
+      for (let j = 0; j < ZT.list.length; j++) {
+        const s = ZT.list[j];
+        if (!s.ztS || s.ztS.zombie) continue;
+        if (Math.hypot(humans[i].x - s.av.position.x, humans[i].z - s.av.position.z) < 1.35) ztInfect(s);
+      }
+    }
+  }
+  function ztmHostEndCheck(remain, t0) {
+    if (ZTM.phase === 'over') return;
+    let n = 0, alive = 0;
+    for (const k in ZTM.players) {
+      const e = ZTM.players[k];
+      if (!e) continue;
+      if (t0 - (Number(e.at) || 0) > 90000) continue;
+      n++; if (!e.zombie) alive++;
+    }
+    if (!n) { ztmEndRound('empty'); return; }
+    if (!alive) { ztmEndRound('all'); return; }
+    if (remain <= 0) ztmEndRound('time');
+  }
+  function ztmEndRound(reason) {
+    if (ZTM.phase === 'over') return;
+    ZTM.phase = 'over';
+    if (ZTM.hostMe && FB.ztm) {
+      try { FB.ztm.child('round').update({ phase: 'over', reason: reason, overAt: NOW() }); } catch (e) {}
+    }
+    ztmFinish(reason);
+  }
+  /* ---------- 결과 (참가자 각자 화면에서 코인·기록 정산) ---------- */
+  function ztmFinish(reason) {
+    if (!ZTM.on || ZTM.result) return;
+    const row = ZTM.players[me] || null;
+    const caught = !!(row && row.zombie) || ZT.playerZombie;
+    const secs = Math.max(0, Math.round(Math.min(ZTM.total, (NOW() - ZTM.startAt) / 1000)));
+    const survived = !caught && reason !== 'gone';
+    const played = secs;
+    const coins = reason === 'gone' ? 0 : (survived ? 15 : 5);
+    ZTM.phase = 'over';
+    ZTM.result = { reason: reason, caught: caught, survived: survived, secs: played, coins: coins };
+    const isNew = survived && played > ZT.best;
+    if (isNew) { ZT.best = played; gxPut('w3d.zt.best.' + me, played); }
+    if (coins && ZTM.coin !== ZTM.id) {
+      ZTM.coin = ZTM.id;
+      try { earn(coins); } catch (e) {}
+      gxFanfare();
+      burst(new THREE.Vector3(P.x, P.y + 1.3, P.z), 0x9fe05a, 24);
+    } else if (!coins) gxMiss();
+    const keys = [];
+    for (const k in ZTM.players) if (ZTM.players[k]) keys.push(k);
+    keys.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+    const whoList = keys.map((k) => nameOf(k) + (ZTM.players[k].zombie ? ' 🧟' : ' 🏃')).join(' · ');
+    let title, sub;
+    if (survived) { title = '🎉 함께 생존 성공!'; sub = '좀비를 따돌리고 끝까지 살아남았어요!'; }
+    else if (reason === 'gone') { title = '🧟 게임이 끝났어요'; sub = '방이 닫혀서 이번 판은 여기까지예요.'; }
+    else if (reason === 'all') { title = '🧟 좀비 승리!'; sub = '가족이 모두 좀비가 됐어요 — 끝까지 함께 놀았어요!'; }
+    else { title = '🧟 라운드 끝!'; sub = caught ? '좀비가 되어 끝까지 함께 쫓아다녔어요!' : '이번엔 좀비를 다 피하지 못했어요.'; }
+    gxSheet(
+      '<h3>' + title + '</h3><p>' + sub + '</p>' +
+      '<div class="gxScoreBig">생존 ' + played + '초</div>' +
+      '<div class="gxBest">' + (coins ? '🪙 코인 +' + coins + ' 받았어요!' : '이번엔 코인 없음') +
+        (isNew ? ' · 🎉 최고 기록 ' + ZT.best + '초' : '') + '</div>' +
+      (keys.length > 1 ? '<div class="gxBest" style="margin-top:-8px">참가: ' + whoList + '</div>' : '') +
+      '<div class="gxRow"><button class="gxBtn go" data-gx="zt-mp-again">한 번 더</button>' +
+      '<button class="gxBtn gray" data-gx="zt-end">그만하기</button></div>'
+    );
+    ztStop();
+  }
+  function ztmClearRemoteSkins() {
+    for (const k in FB.avatars) {
+      const av = FB.avatars[k];
+      if (!av || !av.userData) continue;
+      if (av.userData.ztG) ztUnskin(av);
+      if (av.userData.ztRing) av.userData.ztRing.visible = false;
+    }
+  }
+  /* ---------- 방에서 나가기 (방장이면 다음 사람에게 넘기기) ---------- */
+  function ztmLeave() {
+    const ref = FB.ztm;
+    const wasHost = ZTM.hostMe;
+    const liveRound = !!(ZTM.round && ZTM.id && ZTM.round.id === ZTM.id && ZTM.phase !== 'over');
+    const rest = [];
+    for (const k in ZTM.players) {
+      if (k === me || !ZTM.players[k]) continue;
+      rest.push({ k: k, j: Number(ZTM.players[k].joinAt) || 0 });
+    }
+    ZTM.on = false; ZTM.hostMe = false; ZTM.phase = 'idle'; ZTM.invite = null;
+    ZTM.id = null; ZTM.players = {}; ZTM.horde = {};
+    ztmClearRemoteSkins();
+    if (ref) {
+      try { ref.child('players/' + me).remove(); } catch (e) {}
+      if (wasHost && rest.length && liveRound) {
+        rest.sort((a, b) => (a.j - b.j) || (ORDER.indexOf(a.k) - ORDER.indexOf(b.k)));
+        try { ref.child('round/host').set(rest[0].k); } catch (e) {}
+      }
+      if (!rest.length && !(wasHost && liveRound)) {
+        setTimeout(() => { try { if (!ZTM.on) ref.remove(); } catch (e) {} }, 900);
+      }
+    }
+    paintZtInvite();
+    paintTools();
+  }
+  /* ---------- 방장이 사라졌을 때: 남은 사람 중 먼저 들어온 사람이 이어받기 ---------- */
+  function ztmHostWatch() {
+    if (ZTM.hostMe || !ZTM.host || ZTM.host === me || !FB.ztm) return;
+    const hv = FB.remotes[ZTM.host];
+    const here = !!hv && (Date.now() - (Number(hv.ts) || 0) < 20000);
+    if (here) { ZTM.hostSeen = performance.now(); return; }
+    if (!ZTM.hostSeen) { ZTM.hostSeen = performance.now(); return; }
+    if (performance.now() - ZTM.hostSeen < 6000) return;
+    ZTM.hostSeen = performance.now();
+    const mine = Number((ZTM.players[me] || {}).joinAt) || 0;
+    for (const k in ZTM.players) {
+      if (k === me || !ZTM.players[k]) continue;
+      if ((Number(ZTM.players[k].joinAt) || 0) < mine) return;
+    }
+    const old = ZTM.host;
+    try {
+      FB.ztm.child('round/host').transaction((cur) => {
+        if (cur === old) return me;
+        return;
+      }, (err, committed, snap) => {
+        if (err) return;
+        if (committed || (snap && snap.val() === me)) {
+          ZTM.host = me; ZTM.hostMe = true; ZTM.lastPub = 0;
+          toast('🧟 방장을 이어받았어요! 좀비들이 계속 움직여요', 2800);
+        }
+      });
+    } catch (e) {}
+  }
+  /* ---------- 매 프레임 ---------- */
+  function ztmTick(dt) {
+    const t0 = NOW();
+    const remain = Math.max(0, Math.min(ZTM.total, ZTM.total - (t0 - ZTM.startAt) / 1000));
+    ZT.t = remain;
+    const prep = t0 < ZTM.startAt + 600;
+    if (ZTM.hostMe) {
+      if (!prep) {
+        for (let i = 0; i < ZT.list.length; i++) ztNpcTick(ZT.list[i], dt, performance.now());
+        ztmChainOnHost();
+      }
+      ztmPublishHorde(false);
+    }
+    if (!prep && !ZT.playerZombie && performance.now() > ZTM.joinGrace) ztmCatchCheck();
+    if (P.x < TAG_RUN.x0 || P.x > TAG_RUN.x1 || P.z < TAG_RUN.z0 || P.z > TAG_RUN.z1) {
+      P.x = Math.max(TAG_RUN.x0, Math.min(TAG_RUN.x1, P.x));
+      P.z = Math.max(TAG_RUN.z0, Math.min(TAG_RUN.z1, P.z));
+      if (performance.now() - ZT.lastClamp > 2600) { ZT.lastClamp = performance.now(); toast('🏟️ 운동장 밖으로는 나갈 수 없어요!', 1200); }
+    }
+    ztmHud(false);
+    if (ZTM.hostMe) ztmHostEndCheck(remain, t0);
+    else {
+      ztmHostWatch();
+      /* 방장이 끝 신호를 못 보냈을 때(앱이 꺼짐) 안전하게 끝내기 */
+      if (ZTM.phase !== 'over' && t0 > ZTM.startAt + ZTM.total * 1000 + 1600) ztmFinish('time');
+    }
+  }
+  /* ---------- RTDB 수신 ---------- */
+  function ztmOnRound(r) {
+    const prev = ZTM.round;
+    ZTM.round = r || null;
+    if (!r || !r.id) {
+      if (ZTM.on && ZTM.id) ztmFinish('gone');
+      ZTM.invite = null;
+      paintZtInvite();
+      return;
+    }
+    /* 내가 방장인데 예전에 앱을 닫아 남은 방이면 정리 */
+    if (!ZTM.on && r.host === me && !ztmRoundLive(r) && (NOW() - (Number(r.overAt) || Number(r.at) || 0) > 100000)) {
+      try { FB.ztm.remove(); } catch (e) {}
+      ZTM.invite = null; paintZtInvite(); return;
+    }
+    if (ZTM.on && ZTM.id) {
+      if (r.id !== ZTM.id) {                              // 다른 가족이 새 방을 열었어요
+        try { toast('🧟 다른 가족이 좀비 놀이를 새로 시작했어요', 2400); } catch (e) {}
+        ztStop(); return;
+      }
+      if (r.host) { ZTM.host = r.host; ZTM.hostMe = (r.host === me); }
+      if (r.startAt) ZTM.startAt = Number(r.startAt);
+      if (r.total) ZTM.total = Number(r.total);
+      if (r.phase === 'over' && ZTM.phase !== 'over') { ztmFinish(r.reason || 'time'); return; }
+      if (!ztmRoundLive(r) && ZTM.phase !== 'over') { ztmFinish('gone'); return; }
+    } else {
+      const live = ztmRoundLive(r);
+      const canJoin = live && r.host !== me && !ZTM.players[me];
+      const fresh = canJoin && (!prev || prev.id !== r.id);
+      ZTM.invite = canJoin ? r : null;
+      if (fresh) {
+        toast('🧟 ' + nameOf(r.host) + ' 쪽에서 좀비 놀이가 시작됐어요! 왼쪽 아래 초록 배너 「참여하기」로 같이 놀아요', 5200);
+        try { AU.star(); } catch (e) {}
+      }
+    }
+    paintZtInvite();
+  }
+  function ztmOnPlayers(p) {
+    const prev = ZTM.players || {};
+    ZTM.players = p || {};
+    if (!ZTM.on) return;
+    for (const k in ZTM.players) {
+      if (k === me) continue;
+      const cur = ZTM.players[k], was = prev[k];
+      if (!cur) continue;
+      if (!was) {
+        if (Date.now() - (Number(cur.at) || 0) < 8000) {
+          toast('🧟 ' + nameOf(k) + '도 같이 놀아요!', 2200);
+          try { AU.star(); } catch (e) {}
+        }
+      } else if (cur.zombie && !was.zombie) {
+        toast('🧟 ' + nameOf(k) + '도 좀비가 됐어요!', 1800);
+        MCBUB.say('🧟 ' + nameOf(k) + ' 감염!', 1000);
+        try { ztGrowl(); } catch (e) {}
+      }
+    }
+    ZT.sig = '';
+    ztmHud(true);
+    paintZtInvite();
+  }
+  function ztmOnHorde(h) { ZTM.horde = h || {}; }
+  let ztInviteKey = null;
+  function ztmInviteLive() {
+    const r = ZTM.round;
+    return !ZTM.on && !!r && !!r.id && !!r.host && r.host !== me && ztmRoundLive(r) && !ZTM.players[me] && ZTM.hideId !== r.id;
+  }
+  function paintZtInvite() {
+    const el = $('#ztInvite'), sub = $('#ztInviteSub');
+    const r = ZTM.round;
+    const show = ztmInviteLive();
+    if (el) {
+      el.classList.toggle('show', show);
+      if (show) {
+        const key = r.id + '|' + ztmLeft(r);
+        if (sub && key !== ztInviteKey) {
+          ztInviteKey = key;
+          sub.textContent = nameOf(r.host) + ' 좀비 놀이 중 · ' + ztmLeft(r) + '초 남음';
+        }
+      } else ztInviteKey = null;
+    }
+    /* 오른쪽 도구 버튼에도 참여 버튼을 세워 둬요 */
+    const sig = show ? r.id : '';
+    if (sig !== ZTM.toolSig) { ZTM.toolSig = sig; try { paintTools(); } catch (e) {} }
+  }
+  (function ztInviteBind() {
+    const b = $('#ztJoinBtn');
+    if (b) b.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      try { AU.unlock(); } catch (e) {}
+      ztmJoin();
+    });
+    const x = $('#ztInviteX');
+    if (x) x.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ZTM.hideId = ZTM.round && ZTM.round.id;
+      paintZtInvite();
+    });
+    paintZtInvite();
+  })();
 
   /* ---------- 도구 버튼 · 탭 연결 ---------- */
   function mcNearActions() {
@@ -9238,7 +9848,7 @@ function boot() {
     if (MCBUB.sp.visible) MCBUB.sp.position.set(P.x, P.y + 3.02, P.z);
     if (SNACK.on) snackTick(dt);
     if (TAG.on) tagTick(dt);
-    if (ZT.on && ZT.phase === 'run' && !ZT.paused) ztTick(dt);
+    if (ZT.on && ZT.phase === 'run' && !ZT.paused) { if (ZTM.on) ztmTick(dt); else ztTick(dt); }
   }
   function mcTap(cx, cy) {
     if (SNACK.on) return snackTap(cx, cy);
@@ -9256,6 +9866,10 @@ function boot() {
     if (canShow) {
       if (RACE.invite && !RACE.on) {
         acts.push({ a: 'join', cls: 'gold', label: '🏁 ' + nameOf(RACE.invite.host) + ' 수영 대결 참가' });
+      }
+      /* 🧟 좀비 놀이 초대 — 초록 배너를 닫았을 때는 오른쪽 버튼으로 다시 참여할 수 있어요 */
+      if (!ZTM.on && ZTM.round && ZTM.round.id && ZTM.hideId === ZTM.round.id && !ZTM.players[me] && ztmRoundLive(ZTM.round)) {
+        acts.push({ a: 'ztjoin', cls: 'zomb', label: '🧟 ' + (PEOPLE[ZTM.round.host] ? PEOPLE[ZTM.round.host].name : '가족') + ' 좀비 놀이 참여' });
       }
       if (!P.stuck && !P.swim) {
         const ga = GAME.nearActions();
@@ -9296,7 +9910,8 @@ function boot() {
       const b = e.target.closest('button');
       if (!b) return;
       const a = b.dataset.act;
-      if (a === 'portal') gotoBlockWorld();
+      if (a === 'ztjoin') ztmJoin();
+      else if (a === 'portal') gotoBlockWorld();
       else if (a === 'join') joinFamilyRace();
       else if (a === 'rescue') rescueOther(b.dataset.who);
       else if (a === 'shout') shoutForHelp();
@@ -9432,12 +10047,20 @@ function boot() {
         FB.swim.child('lanes').on('value', (s) => { FB.lanesData = s.val() || {}; }, () => {});
         FB.mud.child('stuck').on('value', (s) => { FB.stuckMap = s.val() || {}; paintTools(); }, () => {});
       }
+      if (!FB.ztm) {
+        /* 🧟 좀비 놀이 동시접속 — 전용 노드 (다른 데이터는 건드리지 않아요) */
+        FB.ztm = FB.db.ref('family-lim-7660/world3d/zombieMatch');
+        FB.ztm.child('round').on('value', (s) => { try { ztmOnRound(s.val() || null); } catch (e) {} }, () => {});
+        FB.ztm.child('players').on('value', (s) => { try { ztmOnPlayers(s.val() || {}); } catch (e) {} }, () => {});
+        FB.ztm.child('horde').on('value', (s) => { try { ztmOnHorde(s.val() || {}); } catch (e) {} }, () => {});
+      }
       bindRescue();
     } catch (e) { setTimeout(bindWorldSync, 1200); }
   }
 
   paintStroke();
   paintTools();
+  fbInit();          // 🧟 ZT·ZTM 등 상태 값이 모두 준비된 뒤에 파이어베이스 연결
   bindWorldSync();
 
   /* ============================================================
@@ -11316,6 +11939,28 @@ function boot() {
       return { who: n.who, x: x, z: z, zombie: !!(n.ztS && n.ztS.zombie) };
     },
     ztFaceTo(face) { meAvatar.rotation.y = face; P.face = face; return face; },
+    /* 🧟🧟 동시접속 좀비 놀이 테스트 창구 */
+    ztm() {
+      const keys = Object.keys(ZTM.players || {});
+      return {
+        on: ZTM.on, host: ZTM.host, hostMe: ZTM.hostMe, id: ZTM.id, phase: ZTM.phase,
+        startAt: Math.round(ZTM.startAt), total: ZTM.total, left: +ZT.t.toFixed(1),
+        myZombie: ZT.playerZombie, result: ZTM.result,
+        banner: (function () { const e = $('#ztInvite'); return !!(e && e.classList.contains('show')); })(),
+        bannerTxt: (function () { const e = $('#ztInviteSub'); return e ? e.textContent : null; })(),
+        players: keys.map((k) => ({ who: k, zombie: !!ZTM.players[k].zombie })),
+        horde: Object.keys(ZTM.horde || {}).map((k) => ({ who: k, zombie: !!ZTM.horde[k].zb, x: ZTM.horde[k].x, z: ZTM.horde[k].z, f: ZTM.horde[k].f })),
+        net: { ready: !!FB.ready, remotes: Object.keys(FB.remotes || {}), zone: curZoneId() },
+        skins: Object.keys(FB.avatars || {}).map((k) => ({ who: k, zt: !!(FB.avatars[k].userData && FB.avatars[k].userData.ztG), vis: FB.avatars[k].visible, x: +FB.avatars[k].position.x.toFixed(2), z: +FB.avatars[k].position.z.toFixed(2) })),
+        hud: (function () { const e = $('#mchud'); return e ? e.textContent : null; })(),
+        sheet: (function () { const e = $('#gxSheetBody'); return (e && e.offsetParent) ? e.textContent.slice(0, 260) : null; })()
+      };
+    },
+    ztmJoin() { ztmJoin(); return this.ztm(); },
+    ztmEnd(reason) { ztmEndRound(reason || 'time'); return this.ztm(); },
+    ztmNpc() {
+      return ZT.list.map((n) => ({ who: n.who, zombie: !!(n.ztS && n.ztS.zombie), x: +n.av.position.x.toFixed(2), z: +n.av.position.z.toFixed(2), skin: !!(n.av.userData && n.av.userData.ztG), ring: !!(n.tagRing && n.tagRing.visible) }));
+    },
     /* 🏫 학교 통로 폭 계측 — axis 'x'면 fixed는 z, from~to를 0.1m씩 훑어 뚫린 구간 길이를 돌려줘요 */
     freeScan(axis, fixed, from, to) {
       const step = 0.1, runs = [];
