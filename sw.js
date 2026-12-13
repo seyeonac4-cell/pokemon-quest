@@ -1,22 +1,33 @@
-/* 채씨네 가족 앱 서비스 워커 (2026-12-06 개정)
+/* 채씨네 가족 앱 서비스 워커 (2026-12-13 개정 — 게임 오락실 전체 오프라인)
  *
- * 원칙: '오프라인에서도 놀 수 있는 게임'만 캐시한다.
- *  - install: 게임·코디 정적 파일(수박·핀볼·붕어빵·햄버거·초등·중학 수학·성냥개비·패션 코디·무음 셀카·2인용 오락실·지렁이·팩맨·부루마블·터치 피아노·같은 그림 찾기·게임 오락실·직독직해·한→영 말하기 + study-key.js + pwa-install.js + pen-pad.js)과
- *    근무표(shift-seyeon.html·shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
+ * 원칙: '오프라인에서도 놀 수 있는 것'만 캐시한다.
+ *  - install: 게임 오락실(games.html)에 실제로 링크된 게임 16종 전부
+ *      (부루마블·2인용 오락실·성냥개비·지렁이·팩맨·같은 그림 찾기·수박·핀볼·
+ *       붕어빵·햄버거·패션 코디·블록 월드·그로우 어 가든·드레스 투 임프레스·3D 가족 마을·터치 피아노)
+ *      + 그들이 쓰는 로컬 자산(matter.min.js·matchstick-data.js·world-*.js·매니페스트·아이콘)
+ *      + 학습·코디 정적 파일(초등·중학 수학·성냥개비·무음 셀카·독해·매일국어·직독직해·기하)
+ *      + 근무표(shift-seyeon.html·shift.html·shift-sujin.html)를 CACHE_NAME에 프리캐시하고 skipWaiting
+ *  - install(CDN): 3D 가족 마을의 three.js · Pretendard 글꼴 CSS · Jua 글꼴 CSS를 CDN_CACHE에 미리 담는다
+ *      (게임 HTML이 CDN에서 불러오는 것들이라, 한 번만 받아 두면 오프라인에서도 화면이 그대로 뜬다)
  *  - activate: 이전 버전 게임 캐시(pickle-offline-games-*)만 지우고 clients.claim
- *  - fetch: 아래 GAME_PATHS에 들어 있는 경로일 때만 respondWith.
- *           네트워크 우선(Network-First) → 성공하면 캐시 갱신, 실패하면 캐시 폴백.
+ *              (CDN 캐시는 버전과 무관하게 계속 재사용)
+ *  - fetch: 아래 GAME_PATHS에 들어 있는 경로 → Stale-While-Revalidate
+ *              (캐시가 있으면 '즉시' 보여 주고, 뒤에서 조용히 새 파일로 갱신 → 오프라인에서 바로 뜬다)
+ *           근무표·웁스튜브 목록 → Network-First
+ *              (온라인이면 항상 새 파일. 근무표를 옛 캐시로 잘못 읽지 않게)
+ *           CDN 화이트리스트(jsdelivr·unpkg·cdnjs·Google Fonts) → Cache-First
+ *           Firebase SDK·Firebase RTDB·YouTube API·그 밖의 외부는 손대지 않는다(그대로 네트워크).
  *
  * 중요: homet-data.json·idol-data.json·shift-data.json·Firebase API·그 밖의 HTML은
- *       이 워커가 절대 가로채지 않는다(respondWith 미호출 → 지금까지처럼 그대로 네트워크).
+ *       이 워커가 가로채지 않는다(respondWith 미호출 → 지금까지처럼 그대로 네트워크).
  *       그래서 자주 바뀌는 데이터가 옛 캐시에 묶여 화면이 안 바뀌는 일은 없다.
- *       (근무표 HTML 2개는 온라인이면 항상 네트워크에서 새 파일을 받고, 오프라인일 때만 캐시를 쓴다.)
  *
  * 참고: 2026년 기준 Android Chrome은 '앱 설치(WebAPK)'에 서비스 워커를 필수로 보지 않는다.
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v32';
+const CACHE_NAME = 'pickle-offline-games-v33';
+const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
 const GAME_FILES = [
@@ -128,6 +139,37 @@ const GAME_FILES = [
   './assets/games/games-icon-192.png',
   './assets/games/games-icon-512.png',
   './assets/games/games-icon-512-maskable.png',
+  /* 🧱 로블록스 놀이 월드 4종 — 같이 노는 기능(친구·톡방)은 인터넷이 필요하지만,
+     혼자 하는 놀이(점프맵·심기·코디·산책)는 오프라인에서도 열리게 담아 둔다 */
+  './block-world.html',
+  './manifest-block-world.json',
+  './assets/block-world/block-world-icon-180.png',
+  './assets/block-world/block-world-icon-192.png',
+  './assets/block-world/block-world-icon-512.png',
+  './assets/block-world/block-world-icon-512-maskable.png',
+  './grow-garden.html',
+  './manifest-grow-garden.json',
+  './assets/grow-garden/grow-garden-icon-180.png',
+  './assets/grow-garden/grow-garden-icon-192.png',
+  './assets/grow-garden/grow-garden-icon-512.png',
+  './assets/grow-garden/grow-garden-icon-512-maskable.png',
+  './dress-up.html',
+  './manifest-dress-up.json',
+  './assets/dress-up/dress-up-icon-180.png',
+  './assets/dress-up/dress-up-icon-192.png',
+  './assets/dress-up/dress-up-icon-512.png',
+  './assets/dress-up/dress-up-icon-512-maskable.png',
+  './world-3d.html',
+  './manifest-world-3d.json',
+  './assets/world-3d/world-3d-icon-180.png',
+  './assets/world-3d/world-3d-icon-192.png',
+  './assets/world-3d/world-3d-icon-512.png',
+  './assets/world-3d/world-3d-icon-512-maskable.png',
+  /* 놀이 월드 4종이 함께 쓰는 공용 스크립트 */
+  './world-coins.js',
+  './world-seat.js',
+  './world-timer.js',
+  './world-voice.js',
   './chunk-reading.html',
   './chunk-data.js',
   './pen-pad.js',
@@ -245,32 +287,89 @@ const GAME_FILES = [
   './oopstube-data.js'
 ];
 
+/* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
+   (3D 가족 마을의 three.js — 이게 없으면 3D 화면 자체가 안 떠서 꼭 필요하다)
+   글꼴 CSS(Pretendard·Jua)는 미리 담지 않는다. 담아 두면 글꼴 파일 요청만 늘고,
+   오프라인에서는 어차피 기기 기본 글꼴로 보여 주기 때문. 온라인에 한 번 열면 아래
+   Cache-First 화이트리스트가 그때 받아서 담아 둔다. */
+const CDN_FILES = [
+  /* 3D 가족 마을의 3D 엔진 (world-3d.html 이 차례대로 시도하는 1순위 주소) */
+  'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.min.js'
+];
+
+/* 온라인이면 항상 새 파일을 먼저 보는 경로 (근무표·웁스튜브 목록) */
+const NETWORK_FIRST_PATHS = {
+  'shift-seyeon.html': 1, 'shift.html': 1, 'shift-sujin.html': 1,
+  'oopstube.html': 1, 'oopstube-data.js': 1
+};
+
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
 const GAME_URLS = GAME_FILES.map(function (p) { return new URL(p, self.location).href; });
 const GAME_PATHS = {};
-GAME_URLS.forEach(function (u) { GAME_PATHS[new URL(u).pathname] = u; });
+GAME_URLS.forEach(function (u) {
+  const path = new URL(u).pathname;
+  GAME_PATHS[path] = { url: u, networkFirst: !!NETWORK_FIRST_PATHS[path.split('/').pop()] };
+});
+
+/* ---------- 캐시에 담기 (실패해도 설치가 깨지지 않게 하나씩) ---------- */
+function addOne(cache, url) {
+  return cache.add(new Request(url, { cache: 'reload' })).catch(function () {
+    /* CORS 헤더가 없는 파일은 opaque 로라도 담아 둔다 (글꼴 CSS 등) */
+    return fetch(url, { mode: 'no-cors', cache: 'reload' })
+      .then(function (res) { return cache.put(url, res); })
+      .catch(function () { /* 개별 실패 무시 */ });
+  });
+}
+
+function precacheAll() {
+  return Promise.all([
+    caches.open(CACHE_NAME).then(function (cache) {
+      return Promise.all(GAME_URLS.map(function (url) { return addOne(cache, url); }));
+    }),
+    caches.open(CDN_CACHE).then(function (cache) {
+      return Promise.all(CDN_FILES.map(function (url) { return addOne(cache, url); }));
+    })
+  ]);
+}
 
 self.addEventListener('install', function (event) {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(function (cache) {
-      // 하나가 실패해도 전체 설치가 깨지지 않게 파일별로 담는다
-      return Promise.all(GAME_URLS.map(function (url) {
-        return cache.add(new Request(url, { cache: 'reload' })).catch(function () { /* 개별 실패 무시 */ });
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+  event.waitUntil(precacheAll().then(function () { return self.skipWaiting(); }));
+});
+
+/* 게임 오락실의 '📴 지금 저장' 버튼 → 지금 다시 받아 담는다 */
+self.addEventListener('message', function (event) {
+  const d = event.data || {};
+  if (d.type !== 'ARCADE_PRECACHE') return;
+  event.waitUntil(precacheAll().then(function () {
+    if (event.source && event.source.postMessage) {
+      event.source.postMessage({ type: 'ARCADE_PRECACHE_DONE', total: GAME_FILES.length });
+    }
+  }).catch(function () {}));
 });
 
 self.addEventListener('activate', function (event) {
   event.waitUntil(
     caches.keys().then(function (names) {
       return Promise.all(names.map(function (n) {
-        // 게임 캐시의 옛 버전만 정리 — 다른 캐시는 건드리지 않는다
+        // 게임 캐시의 옛 버전만 정리 — CDN 캐시·다른 캐시는 건드리지 않는다
         if (n !== CACHE_NAME && n.indexOf('pickle-offline-games-') === 0) return caches.delete(n);
       }));
     }).then(function () { return self.clients.claim(); })
   );
 });
+
+/* ---------- CDN 화이트리스트 ---------- */
+function isCdnAsset(url) {
+  const h = url.host, p = url.pathname;
+  if (h === 'cdn.jsdelivr.net') {
+    return p.indexOf('/gh/orioncactus/pretendard@') === 0 || p.indexOf('/npm/three@') === 0;
+  }
+  if (h === 'unpkg.com') return p.indexOf('/three@') === 0;
+  if (h === 'cdnjs.cloudflare.com') return p.indexOf('/ajax/libs/three.js/') === 0;
+  if (h === 'fonts.googleapis.com') return p.indexOf('/css') === 0;
+  if (h === 'fonts.gstatic.com') return true;
+  return false;
+}
 
 self.addEventListener('fetch', function (event) {
   const req = event.request;
@@ -278,14 +377,43 @@ self.addEventListener('fetch', function (event) {
 
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
-  if (url.origin !== self.location.origin) return;      // 폰트 CDN 등 외부는 손대지 않는다
-  const canon = GAME_PATHS[url.pathname];
-  if (!canon) return;                                    // 게임 파일이 아니면 그대로 네트워크
 
-  event.respondWith(networkFirst(req, canon));
+  if (url.origin !== self.location.origin) {
+    /* 외부 CDN에 있는 3D 엔진·글꼴만 캐시 우선. Firebase·YouTube 등은 손대지 않는다. */
+    if (isCdnAsset(url)) event.respondWith(cdnFirst(req));
+    return;
+  }
+
+  const hit = GAME_PATHS[url.pathname];
+  if (!hit) return;                                     // 게임 파일이 아니면 그대로 네트워크
+
+  event.respondWith(hit.networkFirst ? networkFirst(req, hit.url) : staleWhileRevalidate(req, hit.url));
 });
 
-/* 네트워크 우선 + 실패 시 캐시 폴백 (쿼리 스트링은 무시하고 매칭) */
+/* 캐시 먼저 → 있으면 '즉시' 응답하고 뒤에서 조용히 새 파일로 바꿔 둔다 (오프라인에서 바로 뜬다) */
+function staleWhileRevalidate(req, canonUrl) {
+  return caches.open(CACHE_NAME).then(function (cache) {
+    return cache.match(canonUrl, { ignoreSearch: true }).then(function (cached) {
+      const fresh = fetch(req).then(function (res) {
+        if (res && res.ok) cache.put(canonUrl, res.clone()).catch(function () {});
+        return res;
+      }).catch(function () { return null; });
+
+      if (cached) {
+        fresh.catch(function () {});
+        return cached;
+      }
+      return fresh.then(function (res) {
+        if (res) return res;
+        return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+          return hit || offlineResponse(req);
+        });
+      });
+    });
+  });
+}
+
+/* 네트워크 우선 + 실패 시 캐시 폴백 (근무표·웁스튜브 — 쿼리 스트링은 무시하고 매칭) */
 function networkFirst(req, canonUrl) {
   return caches.open(CACHE_NAME).then(function (cache) {
     return fetch(req).then(function (res) {
@@ -301,6 +429,21 @@ function networkFirst(req, canonUrl) {
           if (hit2) return hit2;
           return offlineResponse(req);
         });
+      });
+    });
+  });
+}
+
+/* CDN 파일 — 캐시에 있으면 그대로, 없으면 받아서 담아 둔다 */
+function cdnFirst(req) {
+  return caches.open(CDN_CACHE).then(function (cache) {
+    return cache.match(req).then(function (hit) {
+      if (hit) return hit;
+      return fetch(req).then(function (res) {
+        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(function () {});
+        return res;
+      }).catch(function () {
+        return new Response('', { status: 504, statusText: 'offline' });
       });
     });
   });

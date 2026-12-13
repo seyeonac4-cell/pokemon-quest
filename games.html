@@ -155,6 +155,10 @@ body{
 .info .rows{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .info .row{display:flex;gap:8px;align-items:flex-start}
 .info .row .e{flex:0 0 auto;font-size:16px}
+.info .offst{font-weight:900;color:#0D7A47}
+.info .offbtn{font-family:inherit;font-size:11.5px;font-weight:900;color:#4B2FD1;background:#F3F0FF;border:0;
+  border-radius:9px;padding:4px 8px;margin-left:4px;box-shadow:0 0 0 1.4px #E3DBFF inset}
+.info .offbtn:disabled{opacity:.5}
 footer{margin:20px 0 0;text-align:center;color:#A39BB8;font-size:12px;font-weight:700;line-height:1.7}
 footer a{color:#7B6FB0}
 
@@ -256,7 +260,7 @@ footer a{color:#7B6FB0}
       <div class="row"><span class="e">🧱</span><span><b>로블록스 놀이 월드</b> — 블록 월드·그로우 어 가든·드레스 투 임프레스·3D 가족 마을은 열쇠로 연 뒤 <b>20분 놀고 30분 쉬어요</b>(엄마·아빠는 무제한, 화면 아래 <b>⏳ 아이 시간</b>으로 리셋).</span></div>
       <div class="row"><span class="e">⏱️</span><span><b>놀이 시간</b> — 열쇠를 열면 <b>15분</b>씩 놀 수 있어요. 시간을 다 쓰면 <b>퀘스트 3문제</b>를 더 풀어야 다시 열려요. 엄마·아빠는 부모 모드에서 간격(10·15·20·30분·무제한)을 바꿀 수 있어요.</span></div>
       <div class="row"><span class="e">🌙</span><span>열쇠는 <b>매일 자정</b>에 새로 시작돼요. 오늘 공부한 만큼만 열려요.</span></div>
-      <div class="row"><span class="e">📴</span><span>혼자 하는 게임은 <b>인터넷 없이</b>도 즐길 수 있어요(로블록스 놀이 월드 4종은 인터넷 필요). 한 번 열어 두면 다음부터 바로 돼요.</span></div>
+      <div class="row"><span class="e">📴</span><span>게임 <b>16종 전부 인터넷 없이</b> 열려요. 한 번 열어 두면 기기에 저장돼서 차 안·와이파이 없을 때도 바로 돼요.<br><span id="offState" class="offst">오프라인 저장 상태 확인 중…</span> <button type="button" id="offSave" class="offbtn" hidden>지금 저장</button></span></div>
     </div>
   </section>
 
@@ -876,6 +880,73 @@ window.__gh = {
   play: function(){ var k = S.who && kidOf(S.who); return k ? StudyKey.playState(k) : null; },
   playSet: setPlayChips
 };
+
+/* ============================================================
+   📴 오프라인 저장 상태
+   · 게임 16종이 기기에 다 담겼는지 보여 주고, '지금 저장'으로 다시 받는다
+   · (설치형 앱으로 열어도 이 줄만 보면 오프라인 준비가 됐는지 알 수 있다)
+   ============================================================ */
+window.__offline = (function offlineStatus(){
+  var GAMES = ['marble','duo-arcade','matchstick','snake','pacman','memory-match','suika','pinball',
+               'bungeoppang','burger','fashion-codi','block-world','grow-garden','dress-up','world-3d','piano']
+              .map(function(n){ return './' + n + '.html'; });
+  var el = $('offState'), btn = $('offSave');
+  var state = { total: GAMES.length, missing: GAMES.length, ready: false };
+  if(!el) return state;
+  if(!('caches' in window) || !navigator.serviceWorker){
+    el.textContent = '이 브라우저는 오프라인 저장을 지원하지 않아요';
+    return state;
+  }
+  function missingList(){
+    return Promise.all(GAMES.map(function(p){
+      return caches.match(p, { ignoreSearch:true }).then(function(r){ return r ? null : p; }).catch(function(){ return p; });
+    })).then(function(rows){ return rows.filter(Boolean); });
+  }
+  function paint(){
+    return missingList().then(function(miss){
+      state.missing = miss.length; state.ready = miss.length === 0;
+      if(state.ready){
+        el.textContent = '✅ 게임 ' + GAMES.length + '종 모두 저장됨 — 인터넷 없이 열려요';
+        if(btn) btn.hidden = true;
+      }else{
+        el.textContent = '⏳ ' + (GAMES.length - miss.length) + ' / ' + GAMES.length + '종 저장됨 — 인터넷이 될 때 한 번만 더 열어 두면 돼요';
+        if(btn) btn.hidden = false;
+      }
+      return state;
+    }).catch(function(){ el.textContent = '저장 상태를 확인할 수 없어요'; return state; });
+  }
+  /* 저장이 끝날 때까지 잠깐씩 다시 확인한다 (처음 설치하면 몇 초 걸려요) */
+  var pollT = 0, pollN = 0;
+  function poll(){
+    clearTimeout(pollT);
+    if(pollN++ > 40) return;
+    pollT = setTimeout(function(){ paint().then(function(s){ if(s && !s.ready) poll(); }); }, 1500);
+  }
+  if(btn){
+    btn.addEventListener('click', function(){
+      btn.disabled = true;
+      el.textContent = '저장하는 중…';
+      var c = navigator.serviceWorker.controller;
+      if(c){ try { c.postMessage({ type:'ARCADE_PRECACHE' }); } catch(e){} }
+      [1200, 3000, 6000, 10000].forEach(function(ms){ setTimeout(paint, ms); });
+      setTimeout(function(){ btn.disabled = false; paint(); }, 11000);
+    });
+  }
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.addEventListener('message', function(e){
+      if(e.data && e.data.type === 'ARCADE_PRECACHE_DONE'){ pollN = 0; paint(); }
+    });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden || state.ready) return;
+    pollN = 0; paint().then(function(){ poll(); });
+  });
+  if(navigator.serviceWorker.ready){
+    navigator.serviceWorker.ready.then(function(){ setTimeout(function(){ paint().then(function(s){ if(s && !s.ready) poll(); }); }, 900); }).catch(function(){});
+  }
+  paint().then(function(s){ if(s && !s.ready) poll(); });
+  return state;
+})();
 </script>
 <script src="./pwa-install.js"></script>
 </body>
