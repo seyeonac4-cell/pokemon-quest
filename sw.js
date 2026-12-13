@@ -1,7 +1,7 @@
 /* 채씨네 가족 앱 서비스 워커 (2026-12-13 개정 — 게임 오락실 전체 오프라인)
  *
  * 원칙: '오프라인에서도 놀 수 있는 것'만 캐시한다.
- *  - install: 게임 오락실(games.html)에 실제로 링크된 게임 17종 전부
+ *  - install: 게임 오락실(games.html)에 실제로 링크된 게임 18종 전부
  *      (부루마블·2인용 오락실·성냥개비·지렁이·팩맨·같은 그림 찾기·수박·핀볼·
  *       붕어빵·햄버거·탕후루·패션 코디·블록 월드·그로우 어 가든·드레스 투 임프레스·3D 가족 마을·터치 피아노)
  *      + 그들이 쓰는 로컬 자산(matter.min.js·matchstick-data.js·world-*.js·매니페스트·아이콘)
@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v42';
+const CACHE_NAME = 'pickle-offline-games-v44';
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -176,6 +176,13 @@ const GAME_FILES = [
   './assets/world-3d/world-3d-icon-192.png',
   './assets/world-3d/world-3d-icon-512.png',
   './assets/world-3d/world-3d-icon-512-maskable.png',
+  /* 🏎️ 피클 카트 월드 — three.js 는 CDN_CACHE 에 이미 담겨 있어서 3D 화면까지 오프라인으로 뜬다 */
+  './kart-race.html',
+  './manifest-kart.json',
+  './assets/kart/kart-icon-180.png',
+  './assets/kart/kart-icon-192.png',
+  './assets/kart/kart-icon-512.png',
+  './assets/kart/kart-icon-512-maskable.png',
   /* 놀이 월드 4종이 함께 쓰는 공용 스크립트 */
   './world-coins.js',
   './world-seat.js',
