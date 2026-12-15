@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v50';
+const CACHE_NAME = 'pickle-offline-games-v51';   /* v51: 2026-12-16 오후 1시까지 게임·웁스튜브·신문 잠금(lock-1300.js) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -303,7 +303,21 @@ const GAME_FILES = [
   /* 웁스튜브 — 껍데기(목록)만 담아 둔다. 영상은 어차피 인터넷이 있어야 나오고,
      온라인이면 이 목록도 항상 네트워크에서 새로 받는다(Network-First). */
   './oopstube.html',
-  './oopstube-data.js'
+  './oopstube-data.js',
+  /* 🔒 2026-12-16 오후 1시까지 잠금 — 잠금 스크립트도 담아 둔다
+     (오프라인에서 열어도 잠금 화면이 떠야 하므로 꼭 필요) */
+  './lock-1300.js'
+];
+
+/* 🔒 잠긴 페이지 — 새 서비스 워커가 켜지면 이 페이지를 열어 둔 화면은 한 번 새로 고쳐
+   '옛 캐시(잠금 없는 화면)'로 놀고 있는 상태를 바로 잠근다 */
+const LOCK_PAGES = [
+  'games.html', 'game.html', 'marble.html', 'duo-arcade.html', 'matchstick.html',
+  'snake.html', 'pacman.html', 'memory-match.html', 'suika.html', 'pinball.html',
+  'bungeoppang.html', 'burger.html', 'tanghulu.html', 'fashion-codi.html',
+  'block-world.html', 'grow-garden.html', 'dress-up.html', 'world-3d.html',
+  'kart-race.html', 'piano.html', 'cube.html', 'teenieping.html', 'vr.html',
+  'lookalike.html', 'family-look.html', 'oopstube.html', 'idol.html'
 ];
 
 /* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
@@ -319,7 +333,8 @@ const CDN_FILES = [
 /* 온라인이면 항상 새 파일을 먼저 보는 경로 (근무표·웁스튜브 목록) */
 const NETWORK_FIRST_PATHS = {
   'shift-seyeon.html': 1, 'shift.html': 1, 'shift-sujin.html': 1,
-  'oopstube.html': 1, 'oopstube-data.js': 1
+  'oopstube.html': 1, 'oopstube-data.js': 1,
+  'lock-1300.js': 1        /* 잠금 해제가 바로 되도록: 온라인이면 항상 새 파일 */
 };
 
 /* sw.js 위치를 기준으로 절대 URL/경로를 만든다 (GitHub Pages 하위 경로에서도 동작) */
@@ -374,6 +389,19 @@ self.addEventListener('activate', function (event) {
         if (n !== CACHE_NAME && n.indexOf('pickle-offline-games-') === 0) return caches.delete(n);
       }));
     }).then(function () { return self.clients.claim(); })
+      .then(function () {
+        /* 잠긴 페이지를 이미 열어 둔 화면은 새 버전으로 한 번 새로 고친다 */
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+          list.forEach(function (c) {
+            try {
+              const name = new URL(c.url).pathname.split('/').pop();
+              if (LOCK_PAGES.indexOf(name) >= 0 && c.navigate) {
+                c.navigate(c.url).catch(function () { });
+              }
+            } catch (e) { }
+          });
+        });
+      })
   );
 });
 
