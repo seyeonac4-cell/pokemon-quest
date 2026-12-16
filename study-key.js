@@ -616,26 +616,47 @@
     }
   }
 
+  /* 📊 2026-12-17 — 놀이 시간 기록을 Firebase activityLog에 남긴다 (부모 모드·잠금·숨김 제외).
+     activity-log.js 가 없거나 인터넷이 끊겨도 게임에는 아무 영향이 없게 try/catch. */
+  var _alLast = 0;
+  function logPlayTick(playing, kid) {
+    try {
+      var AL = window.ActivityLog;
+      if (!AL) return;
+      if (!playing || document.hidden) { _alLast = 0; return; }
+      var now = Date.now();
+      var dt = _alLast ? (now - _alLast) / 1000 : 1;
+      _alLast = now;
+      if (!isFinite(dt) || dt <= 0) return;
+      if (dt > 5) dt = 5;
+      var pg = AL.pageGame();
+      if (!pg) return;
+      AL.logGame(pg.id, pg.name, kid, dt);
+    } catch (e) {}
+  }
+
   function tickPlay() {
     if (!PT.on) return;
     var kid = currentKid();
     PT.kid = kid;
-    if (!kid || isParentSession()) { hideChip(); closeOv(); return; }
+    if (!kid || isParentSession()) { hideChip(); closeOv(); logPlayTick(false, kid); return; }
     var min = playMinutes();
-    if (min === 0) { hideChip(); closeOv(); return; }
-    if (!isDone(kid)) { hideChip(); renderOv(kid, 'gate'); return; }
+    if (min === 0) { hideChip(); closeOv(); logPlayTick(true, kid); return; }
+    if (!isDone(kid)) { hideChip(); renderOv(kid, 'gate'); logPlayTick(false, kid); return; }
     var s = readPlay(kid);
     if (!s) s = grantPlay(kid, 'study');
-    if (!s) { hideChip(); closeOv(); return; }
+    if (!s) { hideChip(); closeOv(); logPlayTick(false, kid); return; }
     var rest = Math.round((s.end - Date.now()) / 1000);
     if (s.locked || rest <= 0) {
       if (!s.locked) { s.locked = true; writePlay(kid, s); lockTone(); }
       hideChip();
       renderOv(kid, 'lock');
+      logPlayTick(false, kid);
       return;
     }
     closeOv();
     showChip(rest);
+    logPlayTick(true, kid);
   }
 
   function onVis() {

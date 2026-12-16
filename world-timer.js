@@ -845,6 +845,12 @@
     if (visible && dt > 0) {
       st.u = Math.min(st.l, st.u + dt);
       writeState(who, st);
+      /* 📊 2026-12-17 — 놀이 기록을 Firebase activityLog에 남긴다 (테스트 모드 제외 · 실패해도 게임에 영향 없음) */
+      try {
+        var AL = window.ActivityLog;
+        var pg = (AL && AL.pageGame) ? AL.pageGame() : null;
+        if (!TEST && pg) AL.logGame(pg.id, pg.name, who, dt);
+      } catch (e) {}
     }
     if (st.u >= st.l - 0.001) {
       st.u = st.l;

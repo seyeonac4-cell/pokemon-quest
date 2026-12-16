@@ -716,6 +716,7 @@ body{
 <!-- 하루 10분 원서 리딩: 책 본문·단어 사전(read-aloud-data.js) + 읽기 창(read-aloud.js) -->
 <script src="./read-aloud-data.js?v=3"></script>
 <script src="./read-aloud.js?v=4"></script>
+<script src="./activity-log.js"></script>
 
 <script>
 (function () {
@@ -1322,7 +1323,7 @@ body{
 
   function openVideo(id, title, chan) {
     if (!id) return;
-    ovNow = { id: id, title: title || '영상' };
+    ovNow = { id: id, title: title || '영상', chan: chan || '' };
     $('ovTitle').textContent = ovNow.title;
     $('ovChan').textContent = chan || '';
     ovDur = 0; ovCur = 0; ovTickAt = 0; ovSeekBusy = false;
@@ -1390,6 +1391,14 @@ body{
     if (!ov.classList.contains('show') || !ovNow) return;
     if (ovState === 1) { ovHello(); if (!document.hidden) ovCaptionsOff(false); }
   }, 5000);
+
+  /* 📊 2026-12-17 — 아이돌 신문 영상 시청 시간을 Firebase activityLog에 기록 (실패해도 재생에 영향 없음) */
+  window.setInterval(function () {
+    try {
+      if (!ov.classList.contains('show') || !ovNow || ovState !== 1) return;
+      if (window.ActivityLog) ActivityLog.logVideo('idol', ovNow.id, ovNow.title, ovNow.chan || '', ActivityLog.getKid('yunjin'), 1);
+    } catch (e) {}
+  }, 1000);
 
   $('ovArm').addEventListener('click', function () {
     if (!$('ovEnd').hidden) return;

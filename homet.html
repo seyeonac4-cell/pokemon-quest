@@ -381,6 +381,7 @@ h1 em{font-style:normal;color:var(--mint)}
   </div>
 </div>
 
+<script src="./activity-log.js"></script>
 <script>
 /* ============================================================
    설정
@@ -657,6 +658,26 @@ function cornerHead(cat){
 }
 
 /* ---------- 플레이어 ---------- */
+/* 📊 2026-12-17 — 영상 시청 시간을 Firebase activityLog에 기록 (엄마 대시보드 → kid 'mom') */
+let hLogTimer = null, hLogVid = null;
+function hLogStart(v){
+  hLogStop();
+  hLogVid = v;
+  hLogTimer = setInterval(()=>{
+    try{
+      if (!hLogVid || document.hidden) return;
+      const m = document.getElementById("modal");
+      if (m && m.classList.contains("open") && window.ActivityLog) {
+        ActivityLog.logVideo('homet', hLogVid.id, hLogVid.title, hLogVid.channel || hLogVid.category || '', 'mom', 1);
+      }
+    }catch(e){}
+  }, 1000);
+}
+function hLogStop(){
+  if (hLogTimer) { clearInterval(hLogTimer); hLogTimer = null; }
+  try { if (hLogVid && window.ActivityLog) ActivityLog.flush(true); } catch(e){}
+  hLogVid = null;
+}
 function openPlayer(id){
   const v = VIDEOS.find(x=>x.id===id);
   if(!v) return;
@@ -677,8 +698,10 @@ function openPlayer(id){
   syncModalDone(v.id);
   document.getElementById("modal").classList.add("open");
   document.body.style.overflow = "hidden";
+  hLogStart(v);
 }
 function closePlayer(){
+  hLogStop();
   document.getElementById("modal").classList.remove("open");
   document.getElementById("mFrameWrap").innerHTML = "";
   document.body.style.overflow = "";
