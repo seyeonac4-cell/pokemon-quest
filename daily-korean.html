@@ -1418,11 +1418,12 @@ body.fs3{--passage:28px}
 
   /* ---------- 날짜별 점등 기록: 이 기기 + 가족 RTDB ---------- */
   function xSyncText() {
-    return XS.syncOn ? '가족 기록에 함께 저장돼요 · 다른 기기에서 켠 전구도 보여요'
-                     : '켠 기록은 이 기기에 저장돼요';
+    if (XS.syncOn === true) return '가족 기록에 함께 저장돼요 · 다른 기기에서 켠 전구도 보여요';
+    if (XS.syncOn === 'empty') return '가족 기록과 연결됐어요 · 켠 전구는 이 기기에도 저장돼요';
+    return '켠 기록은 이 기기에 저장돼요';
   }
   function xsetSync(on) {
-    XS.syncOn = !!on;
+    XS.syncOn = on;
     var el = document.getElementById('xsync');
     if (el) el.textContent = xSyncText();
   }
@@ -1439,7 +1440,7 @@ body.fs3{--passage:28px}
     fetch(XAPI + '/' + today() + '.json', opt)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (v) {
-        if (!v || typeof v !== 'object') { xsetSync(false); return; }
+        if (!v || typeof v !== 'object') { xsetSync('empty'); return; }
         var ch = false;
         Object.keys(v).forEach(function (kid) {
           var rem = v[kid];
