@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v54';   /* v54: 2026-12-17 매일국어 🎄 크리스마스 낱말 트리 */
+const CACHE_NAME = 'pickle-offline-games-v55';   /* v55: 2026-12-17 영단어 DAY 20 + 리딩 Key Words 세트 추가 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
