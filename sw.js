@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v71';   /* v71: 2026-12-20 한국사 앱 제목 통일 — apps.html 카드·manifest-history.json(name·short_name)·설치 이름을 '한국사'만으로 */
+const CACHE_NAME = 'pickle-offline-games-v72';   /* v72: 2026-12-20 한국사 v3 — 과한 한자 훈·음 정리(수업당 핵심 한자 2~3개 접기 칩) · 54개 수업 풍성한 이야기 문단 확장 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
