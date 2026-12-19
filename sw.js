@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v61';   /* v61: 2026-12-19 사진 정리기(photo-clean.html·manifest-photo-clean.json·아이콘 4개) 추가 — 폰 안에서만 처리하는 스와이프 사진 정리 · 쓸데없는 스크린샷/잘못 찍힌 사진(흐림·어두움·빛번짐·연속 중복) 자동 분류 · 삭제 후보 파일명 복사·CSV 저장 (v60: 중등 수학 math-middle v3) */
+const CACHE_NAME = 'pickle-offline-games-v62';   /* v62: 2026-12-19 한국사 탐험(history.html·history-data.js·manifest-history.json·아이콘 4개) 추가 — 선사~현대 9개 시대 · 핵심 카드 54장 · 한자 훈·음 풀이 284개(1,177자) · 확인 퀴즈 189문항·오답노트 · 백지 테스트(SRS 2→4→7→14일, historyApp.srs.v1) · 클릭형 시대 로드맵 · 자체 제작 인라인 SVG 삽화 39개(시대 헤더 9 + 카드 30) (v61: 사진 정리기 photo-clean, v60: 중등 수학 v3) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -103,6 +103,14 @@ const GAME_FILES = [
   './assets/photo-clean/photo-clean-icon-192.png',
   './assets/photo-clean/photo-clean-icon-512.png',
   './assets/photo-clean/photo-clean-icon-512-maskable.png',
+  /* 🏛️ 한국사 탐험 — 선사~현대 9개 시대 · 카드 54장 · 자체 제작 SVG 삽화 39개 */
+  './history.html',
+  './history-data.js',
+  './manifest-history.json',
+  './assets/history/history-icon-180.png',
+  './assets/history/history-icon-192.png',
+  './assets/history/history-icon-512.png',
+  './assets/history/history-icon-512-maskable.png',
   './matchstick.html',
   './matchstick-data.js',
   './manifest-matchstick.json',
