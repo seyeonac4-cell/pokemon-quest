@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v57';   /* v57: 2026-12-19 중3 21번 단원 제목을 개념서에 맞춰 산포도·상자그림·산점도로 수정 */
+const CACHE_NAME = 'pickle-offline-games-v58';   /* v58: 2026-12-19 수학 오답노트(math.html·math-data.json)에 5-1 오답 쌍둥이 176문항(오늘의 3문제·단원별 카드·분수/도형 SVG·즉시 채점) 연동 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -69,6 +69,13 @@ const GAME_FILES = [
   './assets/tanghulu/bite2.mp3',
   './assets/tanghulu/bite3.mp3',
   './assets/tanghulu/bite4.mp3',
+  './math.html',
+  './math-data.json',
+  './manifest-math.json',
+  './assets/math/math-icon-180.png',
+  './assets/math/math-icon-192.png',
+  './assets/math/math-icon-512.png',
+  './assets/math/math-icon-512-maskable.png',
   './math-elementary.html',
   './manifest-math-elementary.json',
   './assets/math-elementary/math-elementary-icon-180.png',
