@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v60';   /* v60: 2026-12-19 중등 수학(math-middle.html·concept-data.js) v3 — 오늘의 개념카드·한자 훈음 풀이·교과서형 개념 카드(핵심 어휘·개념 설명·공식·실수·체크포인트·개념탐구·스스로 설명·모범 설명) · 2일 뒤 백지 테스트 복습 예약(SRS 2→4→7→14일, mathMiddle.srs.v1) · 로미 186개 개념 칩 지도(○◐✅ 진도 배지) · 초등→중1→중2→중3→고등 인터랙티브 수학 로드맵 · 첫 화면 네이비/화이트 리디자인 */
+const CACHE_NAME = 'pickle-offline-games-v61';   /* v61: 2026-12-19 사진 정리기(photo-clean.html·manifest-photo-clean.json·아이콘 4개) 추가 — 폰 안에서만 처리하는 스와이프 사진 정리 · 쓸데없는 스크린샷/잘못 찍힌 사진(흐림·어두움·빛번짐·연속 중복) 자동 분류 · 삭제 후보 파일명 복사·CSV 저장 (v60: 중등 수학 math-middle v3) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -96,6 +96,13 @@ const GAME_FILES = [
   './assets/math-middle/math-middle-icon-192.png',
   './assets/math-middle/math-middle-icon-512.png',
   './assets/math-middle/math-middle-icon-512-maskable.png',
+  /* 📸 사진 정리기 — 100% 기기 로컬 처리(사진 전송 없음), 스와이프 정리 */
+  './photo-clean.html',
+  './manifest-photo-clean.json',
+  './assets/photo-clean/photo-clean-icon-180.png',
+  './assets/photo-clean/photo-clean-icon-192.png',
+  './assets/photo-clean/photo-clean-icon-512.png',
+  './assets/photo-clean/photo-clean-icon-512-maskable.png',
   './matchstick.html',
   './matchstick-data.js',
   './manifest-matchstick.json',
