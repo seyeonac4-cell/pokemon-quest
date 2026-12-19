@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v66';   /* v66: 2026-12-19 고등 수학(math-high.html + high-concept-data.js) 추가 — 공통수학1·2 12단원 52카드·확인 퀴즈 41문항 · 자동 ○◐✅ 진도 · Pretendard + 한자 획 선명 */
+const CACHE_NAME = 'pickle-offline-games-v67';   /* v67: 2026-12-19 👀 엄마 라이브 보기(mom-live.html + live-watch.js) — 공부 앱 5개 화면·터치·누른 버튼 실시간 송신 + 엄마 폰 뷰어 · sw 캐시 갱신 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -104,6 +104,14 @@ const GAME_FILES = [
   './assets/math-high/math-high-icon-192.png',
   './assets/math-high/math-high-icon-512.png',
   './assets/math-high/math-high-icon-512-maskable.png',
+  /* 👀 엄마 라이브 보기 — 공부 앱 5개 실시간 송신(live-watch.js) + 엄마 폰 뷰어(mom-live.html) */
+  './live-watch.js',
+  './mom-live.html',
+  './manifest-mom-live.json',
+  './assets/mom-live/mom-live-icon-180.png',
+  './assets/mom-live/mom-live-icon-192.png',
+  './assets/mom-live/mom-live-icon-512.png',
+  './assets/mom-live/mom-live-icon-512-maskable.png',
   /* 📸 사진 정리기 — 100% 기기 로컬 처리(사진 전송 없음), 스와이프 정리 */
   './photo-clean.html',
   './manifest-photo-clean.json',

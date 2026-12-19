@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1730">
+<meta name="robots" content="noindex, nofollow">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="엄마 라이브">
+<meta name="description" content="윤진이가 공부 앱에서 지금 보는 화면·터치·누른 버튼을 엄마 폰에서 실시간으로 보는 비공개 화면">
+<title>👀 엄마 라이브 보기 · 윤진 공부</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/mom-live/mom-live-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/mom-live/mom-live-icon-180.png">
+<link rel="manifest" href="./manifest-mom-live.json">
+<style>
+:root{
+  --navy:#0B1730; --navy2:#14264D; --ink:#14213D; --ink2:#40506E; --muted:#72829F;
+  --line:#DCE4F2; --bg:#F1F5FC; --card:#FFFFFF;
+  --blue:#2563EB; --blue2:#1D4ED8; --blue-soft:#E8F0FF;
+  --green:#0C9A62; --green-soft:#E7F9F0; --green-line:#A9E8CB;
+  --amber:#B45309; --red:#EF4444;
+  --shadow:0 12px 30px rgba(11,23,48,.07), 0 2px 6px rgba(11,23,48,.04);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; color:var(--ink); line-height:1.5; word-break:keep-all;
+  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,
+    "Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+  min-height:100vh; overflow-x:hidden;
+  background:
+    radial-gradient(760px 420px at 100% -8%, #D9E7FF 0%, rgba(217,231,255,0) 62%),
+    radial-gradient(620px 420px at -10% 30%, #E4F2FF 0%, rgba(228,242,255,0) 60%),
+    linear-gradient(180deg,#F8FAFF 0%,#EEF3FB 100%);
+  background-attachment:fixed;
+  padding:calc(14px + env(safe-area-inset-top)) 12px calc(38px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:1080px; margin:0 auto}
+button,a{font:inherit}
+
+/* ---------- 상단 ---------- */
+.top{display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:2px 2px 0}
+.back{
+  width:42px; height:42px; flex:0 0 auto; border-radius:14px; display:grid; place-items:center;
+  background:#fff; border:1px solid var(--line); color:var(--navy); text-decoration:none;
+  font-size:19px; font-weight:900; box-shadow:0 3px 10px rgba(11,23,48,.07);
+}
+.back:active{transform:scale(.96)}
+.top-t{min-width:0; flex:1 1 200px}
+.kicker{
+  display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:900; letter-spacing:.06em;
+  color:#fff; background:var(--navy); border-radius:999px; padding:4px 10px;
+}
+.top h1{margin:6px 0 2px; font-size:clamp(20px,4.4vw,28px); font-weight:900; letter-spacing:-.035em; line-height:1.2}
+.top .sub{margin:0; font-size:12.5px; font-weight:650; color:var(--ink2); line-height:1.45}
+.conn{
+  display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line);
+  border-radius:999px; padding:7px 12px; font-size:11.5px; font-weight:900; color:var(--ink2);
+  white-space:nowrap; margin-left:auto; box-shadow:0 3px 10px rgba(11,23,48,.05);
+}
+.conn i{width:8px; height:8px; border-radius:50%; background:#94A3B8; flex:0 0 auto}
+.conn.live i{background:#10B981; box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.conn.connecting i{background:#3B82F6; animation:blink 1.1s ease-in-out infinite}
+.conn.warn i{background:#F59E0B}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ---------- 실시간 접속 배너 ---------- */
+.hero{
+  margin-top:13px; border-radius:24px; padding:15px 15px 14px; background:#fff; border:1px solid var(--line);
+  box-shadow:var(--shadow); transition:background .25s ease, border-color .25s ease;
+}
+.hero.online{
+  background:linear-gradient(135deg,#EAFBF3 0%,#D8F6E7 55%,#E7F4FF 100%);
+  border-color:var(--green-line); box-shadow:0 14px 34px rgba(12,154,98,.14);
+}
+.hero-main{display:flex; align-items:center; gap:12px}
+.hero-dot{
+  width:54px; height:54px; flex:0 0 auto; border-radius:18px; display:grid; place-items:center;
+  font-size:26px; background:#fff; box-shadow:0 4px 12px rgba(11,23,48,.10), inset 0 0 0 1px rgba(11,23,48,.05);
+}
+.hero.online .hero-dot{box-shadow:0 6px 16px rgba(12,154,98,.22), inset 0 0 0 1px rgba(12,154,98,.14)}
+.hero-txt{min-width:0}
+.hero-txt h2{margin:0; font-size:clamp(19px,4.6vw,26px); font-weight:900; letter-spacing:-.035em; line-height:1.25}
+.hero.online .hero-txt h2{color:#065F3E}
+.hero-txt p{margin:3px 0 0; font-size:13.5px; font-weight:750; color:var(--ink2); line-height:1.45; word-break:keep-all}
+.hero.online .hero-txt p{color:#0A5C40}
+.hero-chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:11px}
+.hero-chips:empty{display:none}
+.chip{
+  display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px;
+  background:#fff; border:1px solid #D6E6DC; font-size:12px; font-weight:800; color:#124E39;
+  box-shadow:0 2px 6px rgba(11,23,48,.05); max-width:100%;
+}
+.chip i{font-style:normal; font-size:12.5px; flex:0 0 auto}
+.chip b{font-weight:900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:230px}
+.hero.offline .chip{border-color:#DCE4F2; color:#33446A}
+
+/* ---------- 격자 ---------- */
+.grid{display:grid; gap:13px; margin-top:13px; grid-template-columns:1fr; align-items:start}
+@media (min-width:860px){
+  .grid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:22px; padding:13px 13px 14px;
+  box-shadow:var(--shadow); min-width:0;
+}
+.card-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 1px 10px}
+.card-head h3{margin:0; font-size:15.5px; font-weight:900; letter-spacing:-.02em; color:var(--navy)}
+.mini-note{font-size:11.5px; font-weight:800; color:var(--muted); white-space:nowrap}
+.count{font-size:11.5px; font-weight:900; color:#fff; background:var(--navy); border-radius:999px; padding:2px 9px}
+
+/* ---------- 화면 미니어처 ---------- */
+.phone-wrap{display:flex; justify-content:center; padding:4px 0 8px}
+.phone{
+  width:clamp(200px, 58vw, 252px); padding:9px; border-radius:34px; flex:0 0 auto;
+  background:linear-gradient(180deg,#0B1730 0%,#152B58 100%);
+  box-shadow:0 20px 40px rgba(11,23,48,.28), inset 0 0 0 1.5px rgba(255,255,255,.08);
+  transition:opacity .2s ease, filter .2s ease;
+}
+.phone.dim{filter:saturate(.75); opacity:.93}
+.phone-screen{
+  position:relative; width:100%; aspect-ratio:360 / 800; border-radius:26px; overflow:hidden;
+  background:linear-gradient(180deg,#FFFFFF 0%,#F5F8FF 60%,#EBF2FF 100%);
+  display:flex; flex-direction:column; --appc:#2563EB;
+}
+.ps-top{
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  padding:9px 12px 1px; font-size:9.5px; font-weight:900; color:#5D6E8C; letter-spacing:.02em;
+}
+.ps-top #pbApp{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--appc)}
+.pb-live{color:#BFC9DA; font-size:10px; transition:color .2s ease}
+.phone.live .pb-live{color:var(--red); animation:blink 1.3s ease-in-out infinite}
+.ps-head{
+  display:flex; align-items:center; gap:8px; padding:6px 11px 9px; margin-top:5px;
+  border-bottom:1px solid #E5EBF7; background:rgba(255,255,255,.78);
+}
+.ps-emoji{
+  width:32px; height:32px; flex:0 0 auto; border-radius:11px; display:grid; place-items:center;
+  font-size:17px; background:var(--blue-soft); box-shadow:inset 0 0 0 1px rgba(37,99,235,.12);
+}
+.ps-tt{min-width:0; display:flex; flex-direction:column; gap:1px}
+.ps-tt b{font-size:11.5px; font-weight:900; color:#13224A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ps-tt small{
+  font-size:10.5px; font-weight:750; color:#586887; line-height:1.3;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.ps-body{flex:1 1 auto; padding:13px 18px 14px 12px; display:flex; flex-direction:column; gap:9px; position:relative; min-height:0}
+.sk{border-radius:99px; background:linear-gradient(90deg,#E7EEFA 0%,#F4F8FF 50%,#E7EEFA 100%); background-size:200% 100%; animation:shine 2.8s linear infinite}
+.sk.line{height:9px}
+.sk.w92{width:92%}.sk.w78{width:78%}.sk.w60{width:60%}.sk.w44{width:44%}
+.sk.tile{height:64px; border-radius:15px; background:linear-gradient(135deg,#EDF4FF 0%,#DFE9FF 100%); animation:none; border:1px solid #DCE7FB}
+.sk.tile.small{height:44px}
+@keyframes shine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.ps-typing{
+  position:absolute; left:10px; bottom:10px; z-index:4; background:#FFF4D6; color:#7A4A00;
+  border:1px solid #FFE1A3; font-size:10px; font-weight:900; padding:4px 8px; border-radius:999px;
+  box-shadow:0 3px 8px rgba(122,74,0,.12);
+}
+.scrollbar{
+  position:absolute; right:5px; top:77px; bottom:13px; width:5px; border-radius:99px;
+  background:rgba(11,23,48,.08); z-index:3;
+}
+.scrollbar i{
+  position:absolute; left:0; right:0; height:20%; top:0; border-radius:99px;
+  background:var(--appc); opacity:.82; transition:top .35s ease;
+}
+.touch-layer{position:absolute; inset:0; pointer-events:none; z-index:6; overflow:hidden}
+.tdot{
+  position:absolute; width:16px; height:16px; border-radius:50%; background:#2563EB; border:3px solid #fff;
+  transform:translate(-50%,-50%); box-shadow:0 0 0 2px rgba(37,99,235,.4), 0 5px 14px rgba(37,99,235,.5);
+  z-index:2;
+}
+.ripple{
+  position:absolute; width:22px; height:22px; border-radius:50%; border:3px solid #3B82F6;
+  transform:translate(-50%,-50%); opacity:0; z-index:1;
+}
+.ripple.go{animation:rippleGo 1.15s ease-out forwards}
+@keyframes rippleGo{
+  0%{transform:translate(-50%,-50%) scale(.35); opacity:.8}
+  100%{transform:translate(-50%,-50%) scale(3.6); opacity:0}
+}
+.tbubble{
+  position:absolute; transform:translate(-50%, calc(-100% - 17px)); max-width:182px; width:max-content;
+  background:#0B1730; color:#fff; font-size:10.5px; font-weight:800; line-height:1.35; padding:6px 9px;
+  border-radius:11px; box-shadow:0 9px 20px rgba(11,23,48,.36); text-align:center; z-index:3;
+  word-break:keep-all; overflow-wrap:anywhere;
+}
+.tbubble.below{transform:translate(-50%, 17px)}
+.tbubble::after{
+  content:""; position:absolute; left:50%; bottom:-5px; width:10px; height:10px; background:#0B1730;
+  transform:translateX(-50%) rotate(45deg); border-radius:2px;
+}
+.tbubble.below::after{bottom:auto; top:-5px}
+.frame-foot{display:flex; align-items:center; justify-content:space-between; gap:6px 10px; flex-wrap:wrap; margin-top:4px; padding:0 2px}
+.frame-foot .pct{font-size:11.5px; font-weight:900; color:var(--navy); background:#EFF4FF; border:1px solid #DCE7FB; border-radius:999px; padding:3px 9px}
+.frame-foot .safe{font-size:10.5px; font-weight:750; color:var(--muted); line-height:1.35}
+
+/* ---------- 최근 활동 타임라인 ---------- */
+.timeline{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px; max-height:468px; overflow:auto; overflow-x:hidden}
+.ev{
+  display:grid; grid-template-columns:56px minmax(0,1fr); gap:2px 8px; align-items:start;
+  padding:8px 9px; border-radius:14px; background:#F7FAFF; border:1px solid #E7EDF9;
+}
+.ev time{grid-row:1 / span 2; font-size:11px; font-weight:900; color:#5D7195; font-variant-numeric:tabular-nums; padding-top:1px}
+.ev-top{display:flex; align-items:center; gap:5px; min-width:0}
+.ev-badge{font-size:10px; font-weight:900; border-radius:999px; padding:1px 7px; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis}
+.ev-ic{font-style:normal; font-size:11.5px; line-height:1; flex:0 0 auto}
+.ev-body{min-width:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 5px}
+.ev-label{font-size:12.5px; font-weight:850; color:#182848; line-height:1.38; word-break:break-word}
+.ev-xy{font-size:10.5px; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums}
+.empty{font-size:13px; font-weight:750; color:var(--muted); text-align:center; padding:24px 8px; line-height:1.5}
+
+/* ---------- 앱 빠른 목록 ---------- */
+.apps-card{margin-top:13px}
+.appgrid{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+.appcard{
+  display:flex; align-items:center; gap:8px; min-width:0; padding:9px 9px; border-radius:15px;
+  background:#F7FAFF; border:1.5px solid #E7EDF9;
+}
+.appcard.on{border-color:var(--green-line); background:#F1FCF7}
+.ac-ico{
+  width:34px; height:34px; flex:0 0 auto; border-radius:11px; display:grid; place-items:center;
+  font-size:17px; box-shadow:inset 0 0 0 1px rgba(11,23,48,.06);
+}
+.ac-txt{min-width:0; display:flex; flex-direction:column; gap:1px}
+.ac-txt b{font-size:12.5px; font-weight:900; color:#16244A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ac-txt small{font-size:10.5px; font-weight:750; color:#6A7A98; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums}
+.appcard.on .ac-txt small{color:#0B7A54}
+.ac-dot{width:8px; height:8px; border-radius:50%; background:#C7D2E4; margin-left:auto; flex:0 0 auto}
+.appcard.on .ac-dot{background:#10B981; box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+
+/* ---------- 오늘의 참고 기록 ---------- */
+.ref-card{margin-top:13px}
+.refs{display:flex; flex-wrap:wrap; gap:7px}
+.ref{
+  display:inline-flex; align-items:center; gap:5px; padding:7px 11px; border-radius:999px;
+  background:#F3F7FF; border:1px solid #DEE8FA; font-size:12px; font-weight:800; color:#2B3D63;
+  max-width:100%; line-height:1.3;
+}
+.ref.good{background:#EAFBF3; border-color:#B7EBD3; color:#0B6B49}
+.ref.warn{background:#FFF7E6; border-color:#FFE3AE; color:#8A5400}
+
+footer{margin:20px 2px 0; text-align:center; font-size:11.5px; font-weight:700; color:#8997B2; line-height:1.7}
+footer b{color:#5B6C8C}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="back" href="./apps.html" aria-label="앱 모음으로">←</a>
+    <div class="top-t">
+      <span class="kicker">MOM LIVE · 실시간</span>
+      <h1>👀 엄마 라이브 보기</h1>
+      <p class="sub">윤진이가 공부 앱에서 무엇을 누르고 어디를 보는지 실시간으로 보여요</p>
+    </div>
+    <div class="conn connecting" id="conn"><i></i><span id="connTxt">연결 중…</span></div>
+  </header>
+
+  <section class="hero offline" id="hero" aria-live="polite">
+    <div class="hero-main">
+      <div class="hero-dot" id="heroDot" aria-hidden="true">⚪</div>
+      <div class="hero-txt">
+        <h2 id="heroTitle">⚪ 현재 오프라인</h2>
+        <p id="heroSub">아직 접속 기록이 없어요. 윤진이가 공부 앱을 열면 실시간으로 보여요.</p>
+      </div>
+    </div>
+    <div class="hero-chips" id="heroChips"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card phone-card" aria-label="지금 화면 미니어처">
+      <div class="card-head">
+        <h3>📱 지금 화면</h3>
+        <span class="mini-note" id="frameNote">대기 중</span>
+      </div>
+      <div class="phone-wrap">
+        <div class="phone dim" id="phone">
+          <div class="phone-screen" id="phoneScreen">
+            <div class="ps-top">
+              <span id="pbTime">--:--</span>
+              <span id="pbApp">대기</span>
+              <span class="pb-live" id="pbLive" aria-hidden="true">●</span>
+            </div>
+            <div class="ps-head">
+              <span class="ps-emoji" id="phEmoji" aria-hidden="true">👀</span>
+              <span class="ps-tt">
+                <b id="phApp">아직 접속 기록 없음</b>
+                <small id="phTitle">윤진이가 공부 앱을 열면 여기에 보여요</small>
+              </span>
+            </div>
+            <div class="ps-body" aria-hidden="true">
+              <div class="sk tile"></div>
+              <div class="sk line w92"></div>
+              <div class="sk line w78"></div>
+              <div class="sk line w60"></div>
+              <div class="sk tile small"></div>
+              <div class="sk line w44"></div>
+              <div class="sk line w78"></div>
+              <div class="sk tile small"></div>
+              <div class="sk line w60"></div>
+            </div>
+            <div class="ps-typing" id="typingChip" hidden>✍️ 입력 중…</div>
+            <div class="scrollbar" aria-hidden="true"><i id="scrollKnob"></i></div>
+            <div class="touch-layer" id="touchLayer" hidden aria-hidden="true">
+              <div class="ripple" id="ripple"></div>
+              <div class="tdot" id="tdot"></div>
+              <div class="tbubble" id="tbubble">화면을 눌렀어요</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="frame-foot">
+        <span class="pct" id="scrollTxt">스크롤 –</span>
+        <span class="safe">🔒 입력한 글자·비밀번호는 보내지 않아요</span>
+      </div>
+    </section>
+
+    <section class="card timeline-card" aria-label="최근 활동">
+      <div class="card-head">
+        <h3>🕒 최근 활동</h3>
+        <span class="count" id="evCount">0</span>
+      </div>
+      <ol class="timeline" id="timeline"></ol>
+      <div class="empty" id="evEmpty">아직 기록이 없어요.</div>
+    </section>
+  </div>
+
+  <section class="card apps-card" aria-label="공부 앱 빠른 목록">
+    <div class="card-head">
+      <h3>📚 공부 앱 빠른 목록</h3>
+      <span class="mini-note">5개 연동 · 마지막 접속</span>
+    </div>
+    <div class="appgrid" id="appGrid"></div>
+  </section>
+
+  <section class="card ref-card" aria-label="오늘의 참고 기록">
+    <div class="card-head">
+      <h3>📊 오늘의 참고 기록</h3>
+      <span class="mini-note">activity-log · study-key</span>
+    </div>
+    <div class="refs" id="refs"><span class="ref">불러오는 중…</span></div>
+  </section>
+
+  <footer>
+    <b>엄마 폰에서만 보는 비공개 화면</b>(검색 엔진에 안 보여요) · 윤진이 공부 앱 화면은 바뀌지 않아요
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ROOT = 'https://pokemon-quest-lim-default-rtdb.asia-southeast1.firebasedatabase.app/family-lim-7660';
+  var LIVE_URL = ROOT + '/momLive.json';
+  var ONLINE_MS = 20000;      /* 최근 20초 내 하트비트 + online:true → 공부 중 */
+  var TOUCH_KEEP_MS = 15000;  /* 터치 표시 유지 시간 */
+  var POLL_MS = 2000;
+
+  var APPS = [
+    { id: 'math-middle',  label: '중등 수학',     emoji: '🧮', color: '#2F6BFF', soft: '#E8EEFF' },
+    { id: 'math-high',    label: '고등 수학',     emoji: '📐', color: '#5B3FD8', soft: '#EFEAFF' },
+    { id: 'math',         label: '초등 오답노트', emoji: '✏️', color: '#C2660A', soft: '#FFF5E6' },
+    { id: 'daily-korean', label: '매일국어',      emoji: '📜', color: '#1E7A5B', soft: '#E7F5EE' },
+    { id: 'history',      label: '한국사',        emoji: '🏛️', color: '#B45309', soft: '#FDF0E1' }
+  ];
+  var APP_MAP = {};
+  APPS.forEach(function (a) { APP_MAP[a.id] = a; });
+
+  function $(id) { return document.getElementById(id); }
+
+  var connEl = $('conn'), connTxt = $('connTxt');
+  var heroEl = $('hero'), heroDot = $('heroDot'), heroTitle = $('heroTitle'), heroSub = $('heroSub'), heroChipsEl = $('heroChips');
+  var phoneEl = $('phone'), phoneScreen = $('phoneScreen'), pbTime = $('pbTime'), pbApp = $('pbApp');
+  var phEmoji = $('phEmoji'), phApp = $('phApp'), phTitle = $('phTitle'), typingChip = $('typingChip');
+  var scrollKnob = $('scrollKnob'), scrollTxt = $('scrollTxt'), frameNote = $('frameNote');
+  var touchLayer = $('touchLayer'), tdot = $('tdot'), ripple = $('ripple'), tbubble = $('tbubble');
+  var timelineEl = $('timeline'), evCount = $('evCount'), evEmpty = $('evEmpty');
+  var appGrid = $('appGrid'), refsEl = $('refs');
+
+  var state = null;
+  var refsData = null;
+  var refsLoading = false;
+  var lastRefsAt = 0;
+  var sse = null, sseFails = 0, pollTimer = 0, refreshTimer = 0, connMode = 'connecting';
+  var lastTouchTs = 0;
+
+  /* ---------------- 형식 도우미 ---------------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtHM(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function fmtClock(ts) { var d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
+  function dayDiff(ts) {
+    var d = new Date(ts), n = new Date();
+    var d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var n0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.round((n0 - d0) / 86400000);
+  }
+  function fmtDayTime(ts) {
+    var d = new Date(ts), dd = dayDiff(ts);
+    if (dd === 0) return '오늘 ' + fmtClock(ts);
+    if (dd === 1) return '어제 ' + fmtHM(ts);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + fmtHM(ts);
+  }
+  function ago(ts) {
+    var s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (s < 10) return '방금 전';
+    if (s < 60) return s + '초 전';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + '분 전';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + '시간 전';
+    return Math.floor(h / 24) + '일 전';
+  }
+  function durTxt(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    if (h > 0) return h + '시간 ' + m + '분';
+    if (m > 0) return m + '분 ' + sec + '초';
+    return sec + '초';
+  }
+  function minutesTxt(sec) {
+    sec = Number(sec) || 0;
+    if (sec < 60) return Math.round(sec) + '초';
+    return Math.round(sec / 60) + '분';
+  }
+  function appMeta(id) {
+    return APP_MAP[id] || { id: id || '', label: (id || '공부 앱'), emoji: '📱', color: '#2563EB', soft: '#E8F0FF' };
+  }
+
+  /* ---------------- 상태 읽기 ---------------- */
+  function getStatus() { return state && state.status && typeof state.status === 'object' ? state.status : null; }
+  function isOnline() {
+    var st = getStatus();
+    return !!(st && st.online === true && typeof st.ts === 'number' && (Date.now() - st.ts) <= ONLINE_MS);
+  }
+  function lastSeen() {
+    var best = null;
+    var st = getStatus();
+    if (st && typeof st.ts === 'number') {
+      best = { ts: st.ts, app: st.app, appLabel: st.appLabel || appMeta(st.app).label, title: st.title || '' };
+    }
+    var apps = state && state.apps;
+    if (apps && typeof apps === 'object') {
+      Object.keys(apps).forEach(function (id) {
+        var a = apps[id];
+        if (a && typeof a.ts === 'number' && (!best || a.ts > best.ts)) {
+          best = { ts: a.ts, app: id, appLabel: a.appLabel || appMeta(id).label, title: a.title || '' };
+        }
+      });
+    }
+    return best;
+  }
+
+  /* ---------------- 실시간 접속 배너 ---------------- */
+  function renderHero() {
+    var st = getStatus();
+    var on = isOnline();
+    heroEl.classList.toggle('online', on);
+    heroEl.classList.toggle('offline', !on);
+    heroDot.textContent = on ? '🟢' : '⚪';
+    var chips = [];
+    if (on) {
+      var lab1 = st.appLabel || appMeta(st.app).label;
+      var ttl1 = (st.title && st.title !== lab1) ? st.title : '홈 화면';
+      heroTitle.textContent = '🟢 윤진 공부 중!';
+      heroSub.textContent = lab1 + ' · ' + ttl1;
+      var since = Number(st.since) || Number(st.ts) || Date.now();
+      chips.push(['⏱', '공부 시간 ' + durTxt(Date.now() - since)]);
+      chips.push(['📱', lab1]);
+      if (ttl1 !== '홈 화면') chips.push(['📖', ttl1]);
+      if (st.typing) chips.push(['✍️', '입력 중…']);
+    } else {
+      heroTitle.textContent = '⚪ 현재 오프라인';
+      var last = lastSeen();
+      if (last && last.ts) {
+        heroSub.textContent = '마지막 접속: ' + fmtDayTime(last.ts) + ' · ' + last.appLabel + (last.title ? ' · ' + last.title : '');
+        chips.push(['🕘', ago(last.ts)]);
+        chips.push(['📱', last.appLabel]);
+      } else {
+        heroSub.textContent = '아직 접속 기록이 없어요. 윤진이가 공부 앱을 열면 실시간으로 보여요.';
+      }
+    }
+    heroChipsEl.textContent = '';
+    chips.forEach(function (c) {
+      var s = document.createElement('span'); s.className = 'chip';
+      var i = document.createElement('i'); i.textContent = c[0];
+      var b = document.createElement('b'); b.textContent = c[1];
+      s.appendChild(i); s.appendChild(b);
+      heroChipsEl.appendChild(s);
+    });
+  }
+
+  /* ---------------- 화면 미니어처 ---------------- */
+  function renderPhone() {
+    var st = getStatus();
+    var on = isOnline();
+    phoneEl.classList.toggle('live', on);
+    phoneEl.classList.toggle('dim', !st);
+    pbTime.textContent = fmtHM(Date.now());
+    if (st) {
+      var meta = appMeta(st.app);
+      pbApp.textContent = st.appLabel || meta.label;
+      phEmoji.textContent = meta.emoji;
+      phApp.textContent = st.appLabel || meta.label;
+      var labP = st.appLabel || meta.label;
+      phTitle.textContent = (st.title && st.title !== labP) ? st.title : (on ? '홈 화면' : '마지막 화면');
+      phoneScreen.style.setProperty('--appc', meta.color);
+      var pct = Math.max(0, Math.min(100, Number(st.scrollPct) || 0));
+      scrollKnob.style.top = (pct * 0.8) + '%';
+      scrollTxt.textContent = '스크롤 ' + pct + '%';
+      var w = Number(st.vw), h = Number(st.vh);
+      if (w > 0 && h > 0) {
+        var raw = w / h;
+        if (raw >= 0.42 && raw <= 1.15) phoneScreen.style.aspectRatio = w + ' / ' + h;
+        else phoneScreen.style.aspectRatio = String(Math.max(0.42, Math.min(1.15, raw)));
+      } else {
+        phoneScreen.style.aspectRatio = '360 / 800';
+      }
+    } else {
+      pbApp.textContent = '대기';
+      phEmoji.textContent = '👀';
+      phApp.textContent = '아직 접속 기록 없음';
+      phTitle.textContent = '윤진이가 공부 앱을 열면 여기에 보여요';
+      scrollKnob.style.top = '0%';
+      scrollTxt.textContent = '스크롤 –';
+      phoneScreen.style.setProperty('--appc', '#94A3B8');
+      phoneScreen.style.aspectRatio = '360 / 800';
+    }
+    typingChip.hidden = !(st && on && st.typing);
+    frameNote.textContent = on ? '🟢 실시간' : (st ? '마지막 화면' : '대기 중');
+  }
+
+  /* ---------------- 터치 포인터 + 리플 + 말풍선 ---------------- */
+  function renderTouch() {
+    var t = state && state.touch;
+    var fresh = !!(t && typeof t.ts === 'number' && (Date.now() - t.ts) <= TOUCH_KEEP_MS &&
+      isFinite(Number(t.x)) && isFinite(Number(t.y)));
+    touchLayer.hidden = !fresh;
+    if (!fresh) { lastTouchTs = 0; return; }
+    var x = Math.max(0, Math.min(100, Number(t.x)));
+    var y = Math.max(0, Math.min(100, Number(t.y)));
+    tdot.style.left = x + '%'; tdot.style.top = y + '%';
+    ripple.style.left = x + '%'; ripple.style.top = y + '%';
+    if (t.ts !== lastTouchTs) {
+      lastTouchTs = t.ts;
+      ripple.classList.remove('go');
+      void ripple.offsetWidth;
+      ripple.classList.add('go');
+    }
+    var lab = String(t.label || '').trim();
+    tbubble.textContent = lab ? ('방금 누른 것: "' + lab + '"') : '화면을 눌렀어요';
+    var bx = Math.max(24, Math.min(76, x));
+    tbubble.style.left = bx + '%';
+    tbubble.style.top = y + '%';
+    tbubble.classList.toggle('below', y < 32);
+  }
+
+  /* ---------------- 최근 활동 타임라인 (최신순 20개) ---------------- */
+  function renderTimeline() {
+    var evs = [];
+    if (state && Array.isArray(state.events)) evs = state.events.slice();
+    evs = evs.filter(function (e) { return e && typeof e.ts === 'number'; });
+    evs.sort(function (a, b) { return b.ts - a.ts; });
+    evs = evs.slice(0, 20);
+    evCount.textContent = String(evs.length);
+    timelineEl.textContent = '';
+    evEmpty.hidden = evs.length > 0;
+    var ICONS = { tap: '👆', quiz: '❓', nav: '➡️', input: '✍️', app: '📘', touch: '·' };
+    evs.forEach(function (e) {
+      var meta = appMeta(e.app);
+      var li = document.createElement('li'); li.className = 'ev';
+      var tm = document.createElement('time'); tm.textContent = fmtClock(e.ts);
+      var top = document.createElement('div'); top.className = 'ev-top';
+      var badge = document.createElement('span'); badge.className = 'ev-badge';
+      badge.textContent = e.appLabel || meta.label;
+      badge.style.color = meta.color; badge.style.background = meta.soft;
+      var icon = document.createElement('span'); icon.className = 'ev-ic'; icon.textContent = ICONS[e.type] || ICONS.tap;
+      top.appendChild(badge); top.appendChild(icon);
+      var body = document.createElement('div'); body.className = 'ev-body';
+      var lab = document.createElement('span'); lab.className = 'ev-label';
+      var text = String(e.label || '').trim();
+      if (!text) text = e.type === 'touch' ? '화면 터치' : (e.type === 'nav' ? '화면 이동' : (e.type === 'quiz' ? '선택' : '누름'));
+      lab.textContent = text;
+      body.appendChild(lab);
+      if (typeof e.x === 'number' && typeof e.y === 'number') {
+        var xy = document.createElement('small'); xy.className = 'ev-xy';
+        xy.textContent = '(' + Math.round(e.x) + '%, ' + Math.round(e.y) + '%)';
+        body.appendChild(xy);
+      }
+      li.appendChild(tm); li.appendChild(top); li.appendChild(body);
+      timelineEl.appendChild(li);
+    });
+  }
+
+  /* ---------------- 공부 앱 빠른 목록 ---------------- */
+  function buildApps() {
+    appGrid.textContent = '';
+    APPS.forEach(function (a) {
+      var d = document.createElement('div'); d.className = 'appcard'; d.id = 'app-' + a.id;
+      var ic = document.createElement('span'); ic.className = 'ac-ico'; ic.textContent = a.emoji;
+      ic.style.background = a.soft;
+      var tx = document.createElement('span'); tx.className = 'ac-txt';
+      var nm = document.createElement('b'); nm.textContent = a.label;
+      var sm = document.createElement('small'); sm.id = 'app-time-' + a.id; sm.textContent = '기록 없음';
+      tx.appendChild(nm); tx.appendChild(sm);
+      var dot = document.createElement('span'); dot.className = 'ac-dot';
+      d.appendChild(ic); d.appendChild(tx); d.appendChild(dot);
+      appGrid.appendChild(d);
+    });
+  }
+  function renderApps() {
+    var apps = (state && state.apps) || {};
+    APPS.forEach(function (a) {
+      var aState = apps && apps[a.id];
+      var card = $('app-' + a.id);
+      var timeEl = $('app-time-' + a.id);
+      if (!card || !timeEl) return;
+      var on = !!(aState && aState.online && typeof aState.ts === 'number' && (Date.now() - aState.ts) <= ONLINE_MS);
+      card.classList.toggle('on', on);
+      if (aState && typeof aState.ts === 'number') {
+        var d = dayDiff(aState.ts);
+        var when = d === 0 ? ('오늘 ' + fmtHM(aState.ts))
+          : d === 1 ? ('어제 ' + fmtHM(aState.ts))
+          : ((new Date(aState.ts).getMonth() + 1) + '/' + new Date(aState.ts).getDate() + ' ' + fmtHM(aState.ts));
+        if (on) timeEl.textContent = '🟢 지금 공부 중';
+        else timeEl.textContent = ago(aState.ts) + ' · ' + when;
+        timeEl.title = aState.title || '';
+      } else {
+        timeEl.textContent = '기록 없음';
+        timeEl.title = '';
+      }
+    });
+  }
+
+  /* ---------------- 오늘의 참고 기록 (activity-log · study-key) ---------------- */
+  function sumKid(obj) {
+    var game = 0, video = 0, items = 0;
+    if (!obj || typeof obj !== 'object') return { game: 0, video: 0, items: 0 };
+    Object.keys(obj).forEach(function (k) {
+      var s = obj[k];
+      if (!s || typeof s !== 'object') return;
+      var sec = Number(s.sec) || 0;
+      if (sec <= 0) return;
+      items++;
+      if (s.k === 'v') video += sec; else game += sec;
+    });
+    return { game: game, video: video, items: items };
+  }
+  function makeRef(text, cls) {
+    var s = document.createElement('span'); s.className = 'ref' + (cls ? ' ' + cls : ''); s.textContent = text; return s;
+  }
+  function renderRefs() {
+    refsEl.textContent = '';
+    if (!refsData) { refsEl.appendChild(makeRef('불러오는 중…')); return; }
+    var log = refsData.log || {};
+    var yj = sumKid(log.yunjin), hw = sumKid(log.hyungwon);
+    if (yj.items) {
+      refsEl.appendChild(makeRef('👧 윤진 오늘', 'good'));
+      refsEl.appendChild(makeRef('🎮 게임 ' + minutesTxt(yj.game), yj.game > 0 ? 'good' : ''));
+      refsEl.appendChild(makeRef('📺 영상 ' + minutesTxt(yj.video), yj.video > 0 ? 'good' : ''));
+    } else {
+      refsEl.appendChild(makeRef('👧 윤진 오늘 게임·영상 기록 없음'));
+    }
+    if (hw.items) refsEl.appendChild(makeRef('🐥 형원 게임 ' + minutesTxt(hw.game) + ' · 영상 ' + minutesTxt(hw.video)));
+    var key = refsData.key;
+    if (key && key.done) {
+      var srcMap = { math5: '수학 5문제', stage: '단계 클리어', vocab: '영단어 1세트', mom: '엄마 PIN', study: '공부 미션' };
+      refsEl.appendChild(makeRef('🔑 오늘 놀이 열쇠 완료 · ' + (srcMap[key.src] || '공부 미션'), 'good'));
+    } else {
+      refsEl.appendChild(makeRef('🔑 오늘 놀이 열쇠 아직'));
+    }
+    refsEl.appendChild(makeRef('📅 ' + refsData.date + ' 기준'));
+  }
+  function loadRefs() {
+    if (refsLoading || document.hidden) return;
+    refsLoading = true; lastRefsAt = Date.now();
+    var d = new Date();
+    var date = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    function getj(url) {
+      try {
+        return fetch(url, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    }
+    Promise.all([
+      getj(ROOT + '/activityLog/' + date + '.json'),
+      getj(ROOT + '/studyKey/' + date + '/yunjin.json')
+    ]).then(function (res) {
+      refsLoading = false;
+      refsData = { log: res[0], key: res[1], date: date };
+      renderRefs();
+    });
+  }
+
+  /* ---------------- 그리기 ---------------- */
+  function render() {
+    renderHero();
+    renderPhone();
+    renderTouch();
+    renderTimeline();
+    renderApps();
+  }
+
+  /* ---------------- 실시간 갱신: SSE + 2초 폴링 폴백 ---------------- */
+  function setConn(mode, txt) {
+    connMode = mode;
+    connEl.className = 'conn ' + mode;
+    connTxt.textContent = txt;
+  }
+  function fetchState() {
+    if (document.hidden) return Promise.resolve();
+    try {
+      return fetch(LIVE_URL + '?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) { state = (v && typeof v === 'object') ? v : null; render(); })
+        .catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+  function scheduleRefresh() {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(function () {
+      refreshTimer = 0;
+      fetchState();
+    }, 220);
+  }
+  function closeSSE() {
+    try { if (sse) { sse.close(); sse = null; } } catch (e) {}
+  }
+  function stopPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+  }
+  function startPolling() {
+    if (pollTimer) return;
+    setConn('connecting', '2초 자동 갱신');
+    pollTimer = setInterval(fetchState, POLL_MS);
+    fetchState();
+  }
+  function connect() {
+    closeSSE(); stopPolling(); sseFails = 0;
+    if (document.hidden) return;
+    if (!window.EventSource) { startPolling(); return; }
+    try {
+      sse = new EventSource(LIVE_URL);
+      setConn('connecting', '연결 중…');
+      sse.onopen = function () { sseFails = 0; setConn('live', '실시간 연결'); fetchState(); };
+      var onData = function () { scheduleRefresh(); };
+      sse.addEventListener('put', onData);
+      sse.addEventListener('patch', onData);
+      sse.addEventListener('keep-alive', function () { if (connMode !== 'live') setConn('live', '실시간 연결'); });
+      sse.onmessage = onData;
+      sse.onerror = function () {
+        sseFails++;
+        if (!sse || sse.readyState === 2 || sseFails >= 3) { closeSSE(); startPolling(); }
+        else setConn('connecting', '다시 연결 중…');
+      };
+    } catch (e) { startPolling(); }
+  }
+
+  /* ---------------- 시작 ---------------- */
+  function init() {
+    buildApps();
+    render();
+    fetchState();
+    connect();
+    loadRefs();
+
+    setInterval(function () {
+      if (document.hidden) return;
+      renderHero();
+      renderTouch();
+      renderPhone();
+      pbTime.textContent = fmtHM(Date.now());
+    }, 1000);
+
+    setInterval(function () {
+      if (!document.hidden && Date.now() - lastRefsAt > 60000) loadRefs();
+    }, 15000);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        closeSSE(); stopPolling();
+      } else {
+        fetchState(); connect();
+        if (Date.now() - lastRefsAt > 30000) loadRefs();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
