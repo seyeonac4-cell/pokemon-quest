@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v55';   /* v55: 2026-12-17 영단어 DAY 20 + 리딩 Key Words 세트 추가 */
+const CACHE_NAME = 'pickle-offline-games-v56';   /* v56: 2026-12-19 중학 수학 개념서·백지 테스트·개념연결 지도·진도 체크 (concept-data.js) 추가 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -83,6 +83,7 @@ const GAME_FILES = [
   './assets/ixl/ixl-icon-512.png',
   './assets/ixl/ixl-icon-512-maskable.png',
   './math-middle.html',
+  './concept-data.js',
   './manifest-math-middle.json',
   './assets/math-middle/math-middle-icon-180.png',
   './assets/math-middle/math-middle-icon-192.png',
