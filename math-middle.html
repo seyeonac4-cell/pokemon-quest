@@ -2515,6 +2515,36 @@ function unitStars(i){ var r = DB.units[unitKey(i)]; return r ? (r.stars||0) : 0
 function unitDone(i){ var r = DB.units[unitKey(i)]; return !!(r && r.cleared); }
 function totalStars(){ var t=0; UNITS.forEach(function(_,i){ t+=unitStars(i); }); return t; }
 
+/* ── 앱 안에서만 움직이는 뒤로가기 히스토리 (폰 뒤로가기·헤더 ← 공용) ──
+   루트(오늘의 개념카드 홈)는 d:0, 화면 전환마다 d+1인 항목을 쌓는다.
+   이 앱 밖(앱 모음 화면)으로 내보내는 코드는 여기 없다. */
+function mmNavScroll(){ var el = document.getElementById('scrHome'); return (el && !el.hidden) ? (el.scrollTop||0) : 0; }
+window.__mmNav = {
+  applying: false,
+  state: function(){ try{ var s = history.state; return (s && s.mm === 1 && s.r) ? s : null; }catch(e){ return null; } },
+  depth: function(){ var s = this.state(); return s ? (s.d||0) : 0; },
+  push: function(r, sc){
+    var s = this.state(), d = s ? (s.d||0) : 0;
+    try{
+      if(s){ s.sc = (typeof sc === 'number') ? sc : mmNavScroll(); history.replaceState(s, ''); }
+      history.pushState({ mm:1, d:d+1, r:r, sc:0 }, '');
+    }catch(e){}
+  },
+  replace: function(r){
+    var s = this.state(), d = s ? (s.d||0) : 0;
+    try{ history.replaceState({ mm:1, d:d, r:r, sc:(s && typeof s.sc === 'number') ? s.sc : 0 }, ''); }catch(e){}
+  },
+  resetRoot: function(r){ try{ history.replaceState({ mm:1, d:0, r:(r||{k:'concept'}), sc:0 }, ''); }catch(e){} },
+  scrollNow: mmNavScroll
+};
+window.addEventListener('popstate', function(ev){
+  var st = ev.state;
+  if(st && st.mm === 1 && st.r && window.__mmNav && typeof window.__mmNav.apply === 'function'){
+    window.__mmNav.applying = true;
+    try{ window.__mmNav.apply(st.r, st); }catch(e){} finally { window.__mmNav.applying = false; }
+  }
+});
+
 function go(name){
   scr = name;
   $('scrHome').hidden = name!=='home';
@@ -2525,6 +2555,7 @@ function go(name){
   if(name==='home') renderHome();
   window.scrollTo(0,0);
   var sc = $('scrHome'); if(sc) sc.scrollTop = 0;
+  if(window.__mmNav && window.__mmNav.update) window.__mmNav.update();
 }
 
 function renderHome(){
@@ -2617,6 +2648,8 @@ function renderHome(){
    6. 플레이
    ============================================================ */
 function startUnit(i){
+  var wasResult = (scr === 'result');
+  var prevScroll = ($('scrHome') && !$('scrHome').hidden) ? ($('scrHome').scrollTop || 0) : 0;
   P.unit = i; P.round = 0; P.misses = 0; P.locked = false;
   var u = UNITS[i], A = AREAS[u.area];
   $('playTitle').textContent = u.title;
@@ -2630,6 +2663,7 @@ function startUnit(i){
   document.querySelector('.app').style.setProperty('--ac', A.color);
   go('play');
   showIntroGate();
+  if(window.__mmNav && window.__mmNav.sync) window.__mmNav.sync(wasResult ? 'replace' : 'push', prevScroll);
 }
 /* 개념 먼저 → 「자, 이제 퀴즈를 시작해 보자!」 */
 function showIntroGate(){
@@ -2818,7 +2852,7 @@ function finishUnit(){
   $('rVid').hidden = (P.misses === 0);
   $('rNext').textContent = next<UNITS.length ? ('다음 단원: ' + UNITS[next].title + ' →') : '다음 단원';
   $('rNext').onclick = function(){ ac(); if(next<UNITS.length){ if(UNITS[next].g !== DB.grade){ DB.grade = UNITS[next].g; save(); } startUnit(next); } };
-  $('rHome').onclick = function(){ ac(); go('home'); };
+  $('rHome').onclick = function(){ ac(); if(window.__mmNav && window.__mmNav.leaveQuiz){ window.__mmNav.leaveQuiz(); } else { go('home'); } };
   renderResultWeak();
 }
 function renderResultWeak(){
@@ -3564,12 +3598,9 @@ function closePrint(){ $('printSheet').classList.remove('on'); document.body.sty
    ============================================================ */
 $('backBtn').addEventListener('click', function(){
   ac();
-  if(scr === 'home'){
-    if(window.__mc && window.__mc.back && window.__mc.back()) return;
-    location.href = './apps.html'; return;
-  }
-  if(scr === 'play'){ go('home'); return; }
-  go('home');
+  /* 헤더 ← 는 언제나 앱 안의 이전 화면으로만 돌아간다. 앱 모음으로 나가지 않는다. */
+  if(window.__mmNav && window.__mmNav.back){ window.__mmNav.back(); return; }
+  if(scr !== 'home'){ go('home'); return; }
 });
 Array.prototype.forEach.call(document.querySelectorAll('#gradeTabs button'), function(b){
   b.addEventListener('click', function(){ ac(); sfxTap(); DB.grade = Number(b.dataset.g); save(); P.filter='all'; renderHome(); });
@@ -3887,11 +3918,164 @@ function firstUnDoneOfUnit(u){
   return byId[u.ids[0]];
 }
 
+/* ───────── 앱 내 뒤로가기·히스토리 (헤더 ← · 폰 뒤로가기 공용) ───────── */
+var APPLYING = false;      /* popstate 등으로 화면을 되돌리는 중에는 히스토리를 다시 쌓지 않는다 */
+var listScroll = 0;        /* 개념 카드 상세를 열기 직전 목록 스크롤 위치 */
+function navState(){ try{ return (window.__mmNav && window.__mmNav.state) ? window.__mmNav.state() : null; }catch(e){ return null; } }
+function routeForCurrent(){
+  var ms = mainState();
+  if(ms && (ms.screen === 'play' || ms.screen === 'result')) return { k:'play', i: ms.unit };
+  if(S.view === 'concept'){
+    if(S.cardId && byId[S.cardId]) return { k:'card', cid:S.cardId, road:S.roadFrom ? 1 : 0, u:byId[S.cardId].u, g:S.cGrade };
+    if(S.roadFrom && S.cOpenUnit != null) return { k:'unit', u:S.cOpenUnit, g:S.cGrade };
+    return { k:'concept' };
+  }
+  return { k:'view', v:S.view };
+}
+function routeKey(r){
+  if(!r) return '';
+  return [r.k||'', r.v||'', r.cid||'', (r.u==null?'':r.u), (r.g==null?'':r.g), r.road?1:0, (r.i==null?'':r.i)].join('|');
+}
+function syncPush(mode, scOverride){
+  if(APPLYING) return;
+  if(window.__mmNav && window.__mmNav.applying) return;
+  if(!window.__mmNav) return;
+  var r = routeForCurrent();
+  var st = navState();
+  if(mode === 'replace'){
+    if(!st || routeKey(st.r) !== routeKey(r)) window.__mmNav.replace(r);
+    return;
+  }
+  if(st && routeKey(st.r) === routeKey(r)) return;
+  var ov = (r.k === 'card') ? listScroll : ((typeof scOverride === 'number') ? scOverride : undefined);
+  window.__mmNav.push(r, ov);
+}
+function isRootScreen(){
+  var ms = mainState();
+  if(ms && ms.screen && ms.screen !== 'home') return false;
+  return S.view === 'concept' && !S.cardId && !S.roadFrom;
+}
+function updateBackBtn(){
+  var b = $('backBtn'); if(!b) return;
+  var root = isRootScreen();
+  b.hidden = root;
+  b.setAttribute('aria-hidden', root ? 'true' : 'false');
+}
+function scrollUnitIntoView(i){
+  setTimeout(function(){
+    try{ var el=$('cList').querySelector('.ucard[data-u="'+i+'"]'); if(el && el.scrollIntoView) el.scrollIntoView({block:'start'}); }catch(e){}
+  }, 80);
+}
+function applyRouteInner(r){
+  if(!r || typeof r !== 'object') r = { k:'concept' };
+  var ms = mainState();
+  if(r.k === 'play'){
+    if(window.__mm && window.__mm.unit && typeof r.i === 'number') window.__mm.unit(r.i);
+    return;
+  }
+  if(ms && ms.screen !== 'home' && window.__mm && window.__mm.home) window.__mm.home();
+  if(r.k === 'view' && VIEWS.indexOf(r.v) >= 0){
+    S.cardId=0; S.roadFrom=false; save(); setView(r.v); return;
+  }
+  if(r.k === 'unit'){
+    var u = unitOf[r.u];
+    if(u){
+      S.roadFrom=true; S.cGrade=u.g; S.cQuery=''; S.cArea='all'; S.cOpenUnit=u.i; S.cardId=0; save();
+      setView('concept'); return;
+    }
+  }
+  if(r.k === 'card'){
+    var c = byId[r.cid];
+    if(c){
+      S.view='concept'; S.cardId=r.cid; S.cOpenUnit=c.u; S.roadFrom=!!r.road;
+      if(typeof r.g === 'number') S.cGrade=r.g;
+      save(); setView('concept'); return;
+    }
+  }
+  S.view='concept'; S.cardId=0; S.roadFrom=false; save(); setView('concept');
+}
+function applyRoute(r, st){
+  APPLYING = true;
+  if(window.__mmNav) window.__mmNav.applying = true;
+  try{ applyRouteInner(r); } finally {
+    APPLYING = false;
+    if(window.__mmNav) window.__mmNav.applying = false;
+  }
+  if(r && r.k === 'play'){ updateBackBtn(); return; }
+  if(st && typeof st.sc === 'number' && st.sc > 0){
+    setTimeout(function(){ var sc=$('scrHome'); if(sc && !sc.hidden) sc.scrollTop = st.sc; }, 60);
+  } else if(r && r.k === 'unit'){
+    scrollUnitIntoView(r.u);
+  }
+  updateBackBtn();
+}
+function goRoot(){
+  var st = navState();
+  var d = st ? (st.d || 0) : 0;
+  if(d > 0){ history.go(-d); return; }
+  APPLYING = true;
+  try{
+    var ms = mainState();
+    if(ms && ms.screen !== 'home' && window.__mm && window.__mm.home) window.__mm.home();
+    S.view='concept'; S.cardId=0; S.roadFrom=false; save(); setView('concept');
+  } finally { APPLYING = false; }
+  if(window.__mmNav) window.__mmNav.replace({ k:'concept' });
+  updateBackBtn();
+}
+/* 헤더 ← : 상세→직전 화면 / 로드맵에서 연 단원→로드맵 / 나머지 보조 화면·퀴즈→개념 카드 홈 / 홈은 제자리 */
+function navBack(){
+  var ms = mainState();
+  var st = navState();
+  var d = st ? (st.d || 0) : 0;
+  if(ms && ms.screen && ms.screen !== 'home'){ goRoot(); return true; }
+  if(S.view === 'concept' && S.cardId){
+    if(d > 0){ history.back(); return true; }
+    closeCard(); return true;
+  }
+  if(S.view === 'concept' && S.roadFrom){
+    if(d > 0){ history.back(); return true; }
+    S.roadFrom=false; save(); setView('roadmap'); syncPush(); return true;
+  }
+  if(S.view !== 'concept'){ goRoot(); return true; }
+  return false;
+}
+function leaveQuiz(){
+  var st = navState();
+  if(st && st.d > 0 && st.r && st.r.k === 'play'){ history.back(); return; }
+  APPLYING = true;
+  try{
+    if(window.__mm && window.__mm.home) window.__mm.home();
+    S.view='explore'; S.cardId=0; S.roadFrom=false; save(); setView('explore');
+  } finally { APPLYING = false; }
+  syncPush();
+}
+function initNav(){
+  var st = navState();
+  if(st && st.r){ applyRoute(st.r, st); return; }
+  APPLYING = true;
+  try{
+    /* 독립 앱 첫 화면은 언제나 오늘의 개념카드 홈(루트) */
+    S.view='concept'; S.cardId=0; S.roadFrom=false; S.cOpenUnit=null; save();
+    setView('concept');
+  } finally { APPLYING = false; }
+  if(window.__mmNav) window.__mmNav.resetRoot({ k:'concept' });
+  updateBackBtn();
+}
+if(window.__mmNav){
+  window.__mmNav.apply = applyRoute;
+  window.__mmNav.sync = syncPush;
+  window.__mmNav.back = navBack;
+  window.__mmNav.update = updateBackBtn;
+  window.__mmNav.leaveQuiz = leaveQuiz;
+  window.__mmNav.root = goRoot;
+}
+
 /* ───────── 보기 전환 ───────── */
 var VIEWS = ['explore','concept','blank','map','check','wrong','roadmap'];
 var VIEW_TITLE = { explore:'🧮 단원 탐험 · 문제 풀기', concept:'개념 카드', blank:'📝 백지 테스트', map:'🧭 개념연결 지도', check:'✅ 개념 진도 체크', wrong:'📕 오답노트', roadmap:'🗺️ 수학 로드맵' };
 function setView(v){
   if(VIEWS.indexOf(v)<0) v='concept';
+  var prevSc = ($('scrHome') && !$('scrHome').hidden) ? ($('scrHome').scrollTop || 0) : 0;
   S.view = v; save();
   var ids = { explore:'viewExplore', concept:'viewConcept', blank:'viewBlank', map:'viewMap', check:'viewCheck', wrong:'viewWrong', roadmap:'viewRoadmap' };
   VIEWS.forEach(function(x){ var el=$(ids[x]); if(el) el.hidden = (x!==v); });
@@ -3913,6 +4097,7 @@ function setView(v){
   refreshChrome();
   var bt=$('barTitle'); if(bt) bt.textContent = VIEW_TITLE[v] || '중학 수학 탐험';
   var sc=$('scrHome'); if(sc) sc.scrollTop = 0;
+  syncPush(undefined, prevSc);
 }
 function renderGradeBtns(el, cur, cb){
   if(!el) return;
@@ -3954,7 +4139,7 @@ function renderStats(){
     + '<div class="mmstat"><b>'+ans+'</b><small>푼 문제</small></div>'
     + '<div class="mmstat" data-go="wrong" role="button" tabindex="0"><b class="red">'+wr+'</b><small>오답노트</small></div>';
 }
-function refreshChrome(){ renderHero(); renderStats(); $('mmHeroWrap').hidden = !(S.view==='concept' && !S.cardId); $('mmStats').hidden = !(S.view==='concept'); }
+function refreshChrome(){ renderHero(); renderStats(); $('mmHeroWrap').hidden = !(S.view==='concept' && !S.cardId); $('mmStats').hidden = !(S.view==='concept'); updateBackBtn(); }
 
 /* ───────── 📖 개념 카드 (홈) ───────── */
 function chipHTML(id){
@@ -4050,11 +4235,19 @@ function renderUnitCards(){
 function scrollTop(){ var sc=$('scrHome'); if(sc) sc.scrollTop=0; }
 function openCard(id){
   if(!byId[id]) return;
+  listScroll = ($('scrHome') && $('scrHome').scrollTop) || 0;
   S.cardId=id; S.cOpenUnit=byId[id].u; save();
   if(S.view!=='concept') setView('concept'); else { renderConcept(); scrollTop(); }
   refreshChrome();
+  syncPush();
 }
-function closeCard(){ S.cardId=0; S.cOpenUnit=null; save(); renderConcept(); refreshChrome(); scrollTop(); }
+function closeCard(){
+  S.cardId=0; save(); renderConcept(); refreshChrome();
+  var sc=$('scrHome'); if(sc) sc.scrollTop = listScroll || 0;
+  var st = navState();
+  if(window.__mmNav && st && st.r && st.r.k === 'card'){ window.__mmNav.replace(routeForCurrent()); }
+  else syncPush();
+}
 function startBlankForCard(c){
   if(!c) return;
   var u=unitOf[c.u];
@@ -4151,7 +4344,7 @@ function openQuiz(c){
 }
 function bindConceptEvents(){
   var detail=$('cDetail');
-  $('roadBack').addEventListener('click', function(){ S.roadFrom=false; save(); setView('roadmap'); });
+  $('roadBack').addEventListener('click', function(){ if(!navBack()){ S.roadFrom=false; save(); setView('roadmap'); } });
   $('mmHeroWrap').addEventListener('click', function(ev){
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-hero]') : null; if(!b) return;
     var c=todayCard(), u=unitOf[c.u];
@@ -4190,7 +4383,7 @@ function bindConceptEvents(){
     var t=ev.target; if(!t || !t.closest) return;
     var c = S.cardId ? byId[S.cardId] : null; if(!c) return;
     var id = t.id;
-    if(id==='cBack'){ closeCard(); return; }
+    if(id==='cBack'){ if(!navBack()) closeCard(); return; }
     if(id==='cdModelBtn'){ var mb=$('cdModel'); if(!mb) return; var show=mb.hidden; mb.hidden=!show; t.setAttribute('aria-expanded', String(show)); t.textContent = show ? '모범 설명 접기' : '모범 설명 보기'; return; }
     if(id==='cdDone'){ setOn(c.i,'r',true,true); srsLearn(c.i); save(); renderCardDetail(c); refreshChrome(); return; }
     if(id==='cdTest'){ startBlankForCard(c); return; }
@@ -4612,13 +4805,7 @@ $('subNav').addEventListener('click', function(ev){
   var b = ev.target && ev.target.closest ? ev.target.closest('button[data-v]') : null; if(!b) return;
   S.roadFrom=false; S.cardId=0; save(); setView(b.dataset.v);
 });
-function mcBack(){
-  if(S.view==='home') return false;
-  if(S.cardId){ closeCard(); return true; }
-  if(S.view==='concept') return false;
-  if(S.view==='explore') return false;
-  setView('concept'); return true;
-}
+function mcBack(){ return navBack(); }
 window.__mc = {
   get view(){ return S.view; },
   setView: setView,
@@ -4634,7 +4821,9 @@ window.__mc = {
              bGrade:S.bGrade, bMode:S.bMode, bDueOnly:S.bDueOnly, pos:S.pos, chk:S.chk,
              known:S.known, again:S.again, againOnly:S.bAgainOnly, say:S.say, cp:S.cp,
              srs:SRS.cards, due:srsDueIds(), conceptStats:conceptStats(), unitsState:(function(){ var o={}; U.forEach(function(u){ o[u.i]=unitProg(u); }); return o; })(),
-             roadFrom:S.roadFrom, total:allStat(), errs:(window.__errs||[]).slice(0,8) };
+             roadFrom:S.roadFrom, total:allStat(), errs:(window.__errs||[]).slice(0,8),
+             nav:(function(){ try{ var st=history.state; return (st && st.mm===1) ? { d:st.d, r:st.r, sc:st.sc } : null; }catch(e){ return null; } })(),
+             backHidden: (function(){ var b=$('backBtn'); return !!(b && b.hidden); })() };
   },
   item: function(i){ return byId[i]; },
   units: function(){ return U; },
@@ -4643,7 +4832,7 @@ window.__mc = {
   openCount: function(){ return document.querySelectorAll('#cList .ucard').length; }
 };
 bindConceptEvents(); bindBlankEvents();
-setView(S.view || 'concept');
+initNav();
 })();
 </script>
 <script src="./pen-pad.js"></script>

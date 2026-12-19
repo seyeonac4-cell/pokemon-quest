@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v62';   /* v62: 2026-12-19 한국사 탐험(history.html·history-data.js·manifest-history.json·아이콘 4개) 추가 — 선사~현대 9개 시대 · 핵심 카드 54장 · 한자 훈·음 풀이 284개(1,177자) · 확인 퀴즈 189문항·오답노트 · 백지 테스트(SRS 2→4→7→14일, historyApp.srs.v1) · 클릭형 시대 로드맵 · 자체 제작 인라인 SVG 삽화 39개(시대 헤더 9 + 카드 30) (v61: 사진 정리기 photo-clean, v60: 중등 수학 v3) */
+const CACHE_NAME = 'pickle-offline-games-v63';   /* v63: 2026-12-19 중등 수학(math-middle) 뒤로가기·독립 앱 동선 수정 — 헤더 ←·폰 뒤로가기가 앱 모음으로 나가지 않고 앱 안 이전 화면(개념 카드 상세→직전 목록/로드맵, 보조 화면·퀴즈→개념 카드 홈)으로 복귀, 홈에서는 ← 숨김 (v62: 한국사 탐험(history.html·history-data.js·manifest-history.json·아이콘 4개) 추가 — 선사~현대 9개 시대 · 핵심 카드 54장 · 한자 훈·음 풀이 284개(1,177자) · 확인 퀴즈 189문항·오답노트 · 백지 테스트(SRS 2→4→7→14일, historyApp.srs.v1) · 클릭형 시대 로드맵 · 자체 제작 인라인 SVG 삽화 39개(시대 헤더 9 + 카드 30) (v61: 사진 정리기 photo-clean, v60: 중등 수학 v3) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
