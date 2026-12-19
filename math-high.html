@@ -32,7 +32,7 @@ addEventListener('unhandledrejection', function(e){ try{ __errs.push('rejection:
    고등 수학 (math-high.html)
    · 2022 개정 공통수학1 · 공통수학2 — 12단원 · 개념 카드 52장 · 확인 퀴즈 41문항
    · 첫 화면: 공통수학1 / 공통수학2 탭 → 영역 칩 → 자동 진도 요약 바 → 단원 카드
-   · 단원: 교과서형 개념 카드 흐름 (핵심 어휘 → 개념 설명 → 공식 → 실수 → 체크포인트
+   · 단원: 교과서형 개념 카드 흐름 (핵심 어휘 → 개념 설명 → 하나씩 넣어 보기 → 🚨 시험 필수 포인트 → 공식 → 실수 → 체크포인트
            → 모눈종이 예시 → 개념탐구 → 스스로 설명 → 개념 퀴즈 / 학습 완료 · 복습 예약 / 백지 테스트)
    ============================================================ */
 :root{
@@ -188,6 +188,21 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .mmcard.explore{background:var(--ylw); border-color:#F3E2A6}
 .mmcard.explore h3{color:#7C4A03}
 .exq{margin:0; font-size:14px; font-weight:500; color:#5B3B00; line-height:1.6}
+
+/* 하나씩 넣어 보기 — 대입 예시 (파랑) */
+.mmcard.substcard{background:#EEF5FF; border-color:#BFD5FF; box-shadow:0 2px 8px rgba(37,99,235,.08)}
+.mmcard.substcard h3{color:#1D4ED8}
+.substlist{margin:0; padding:0; list-style:none}
+.substlist li{position:relative; padding:3px 0; font-size:13.5px; font-weight:600; color:#1E3A8A; line-height:1.65; word-break:keep-all}
+.substlist li + li{margin-top:2px}
+
+/* 🚨 시험 필수 포인트 — 하이라이트 박스 (빨강·노랑) */
+.mmcard.examcard{background:linear-gradient(180deg,#FFF8E1 0%,#FFF1F0 100%); border:2px solid #FCA5A5; box-shadow:0 3px 12px rgba(220,38,38,.12)}
+.mmcard.examcard h3{color:#B91C1C; margin-bottom:7px}
+.examlist{margin:0; padding:0; list-style:none}
+.examlist li{position:relative; padding:5px 0 5px 22px; font-size:14px; font-weight:700; color:#7F1D1D; line-height:1.6; word-break:keep-all}
+.examlist li::before{content:"!"; position:absolute; left:0; top:7px; width:16px; height:16px; border-radius:50%; background:#DC2626; color:#fff; font-size:11px; font-weight:900; display:grid; place-items:center; line-height:1}
+.examlist li + li{margin-top:2px; border-top:1px dashed rgba(220,38,38,.22); padding-top:6px}
 
 /* 스스로 설명해 보기 */
 #cdSay{width:100%; min-height:96px; margin-top:8px; border-radius:12px; border:1.5px solid #DDE3EC; background:#F8FAFC; padding:11px 12px; font-size:14px; font-weight:500; line-height:1.6; color:var(--inkv); font-family:inherit; resize:vertical; -webkit-user-select:text; user-select:text}
@@ -675,6 +690,18 @@ function cardDetailHTML(u, c){
   var art = (c.art && ARTS[c.art]) ? ARTS[c.art]() : '';
   h += '<section class="mmcard"><h3>개념 설명</h3><p class="explain">' + mf(c.explain) + '</p>'
     + (art ? '<div class="mmart">' + art + '</div>' : '') + '</section>';
+
+  /* 2-1. 하나씩 넣어 보기 — 구체적 대입 예시 */
+  if((c.subst || []).length){
+    h += '<section class="mmcard substcard"><h3>하나씩 넣어 보기</h3><ul class="substlist">'
+      + c.subst.map(function(t){ return '<li>' + mf(t) + '</li>'; }).join('') + '</ul></section>';
+  }
+
+  /* 2-2. 🚨 시험 필수 포인트 — 하이라이트 박스 */
+  if((c.exam || []).length){
+    h += '<section class="mmcard examcard"><h3>🚨 시험 필수 포인트</h3><ul class="examlist">'
+      + c.exam.map(function(t){ return '<li>' + mf(t) + '</li>'; }).join('') + '</ul></section>';
+  }
 
   /* 3. 핵심 공식·정리 */
   h += '<section class="mmcard"><h3>핵심 공식·정리</h3><div class="fbox">' + fboxHTML(c.f) + '</div><div class="fdef">' + mf(c.d) + '</div></section>';
