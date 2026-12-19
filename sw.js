@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v77';   /* v77: 2026-12-20 🇰🇷 한국사 홈 헤더 제목 궁서체 36px·태극기 40×27px 더 크게 */
+const CACHE_NAME = 'pickle-offline-games-v78';   /* v78: 2026-12-20 🗑️ 사진 정리기 앱 삭제 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -112,13 +112,6 @@ const GAME_FILES = [
   './assets/mom-live/mom-live-icon-192.png',
   './assets/mom-live/mom-live-icon-512.png',
   './assets/mom-live/mom-live-icon-512-maskable.png',
-  /* 📸 사진 정리기 — 100% 기기 로컬 처리(사진 전송 없음), 스와이프 정리 */
-  './photo-clean.html',
-  './manifest-photo-clean.json',
-  './assets/photo-clean/photo-clean-icon-180.png',
-  './assets/photo-clean/photo-clean-icon-192.png',
-  './assets/photo-clean/photo-clean-icon-512.png',
-  './assets/photo-clean/photo-clean-icon-512-maskable.png',
   /* 📚 오늘의 학습 & 전자도서관 — 윤진·형원 시간표·진도·도장·운영 원칙·책장·교재 로드맵 (Firebase studyLibrary) */
   './study-library.html',
   './manifest-study-library.json',
