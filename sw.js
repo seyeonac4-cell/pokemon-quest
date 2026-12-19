@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v70';   /* v70: 2026-12-19 한국사(history.html·history-data.js) 홈런 스타일 스토리 수업 v2 — 도입 스토리·인물 말풍선·원인→사건→결과·OX/빈칸/순서/짝짓기 퀴즈·전체 연대표·삼국 비교 */
+const CACHE_NAME = 'pickle-offline-games-v71';   /* v71: 2026-12-20 한국사 앱 제목 통일 — apps.html 카드·manifest-history.json(name·short_name)·설치 이름을 '한국사'만으로 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -119,7 +119,7 @@ const GAME_FILES = [
   './assets/photo-clean/photo-clean-icon-192.png',
   './assets/photo-clean/photo-clean-icon-512.png',
   './assets/photo-clean/photo-clean-icon-512-maskable.png',
-  /* 🏛️ 한국사 탐험 — 선사~현대 9개 시대 · 카드 54장 · 자체 제작 SVG 삽화 39개 */
+  /* 🏛️ 한국사 — 선사~현대 9개 시대 · 카드 54장 · 자체 제작 SVG 삽화 39개 */
   './history.html',
   './history-data.js',
   './manifest-history.json',
