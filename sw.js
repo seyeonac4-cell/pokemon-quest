@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v67';   /* v67: 2026-12-19 👀 엄마 라이브 보기(mom-live.html + live-watch.js) — 공부 앱 5개 화면·터치·누른 버튼 실시간 송신 + 엄마 폰 뷰어 · sw 캐시 갱신 */
+const CACHE_NAME = 'pickle-offline-games-v68';   /* v68: 2026-12-19 공부 앱 매니페스트 id·scope를 각 HTML 경로로 분리(단독 설치 충돌 해결) + 매니페스트 링크 ?v=2 캐시 갱신 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
