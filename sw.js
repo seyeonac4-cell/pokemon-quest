@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v59';   /* v59: 2026-12-19 수학 오답노트(math.html·math-data.json) — 📕 오답노트 탭 첫 화면에 📊 약점·실수 요약(TOP 3·실수 포인트·막대 그래프) + 단원/사진 문제는 짧은 선택 목록→고른 1개 집중 풀이 + 들이와 무게 사진 오답 6문제는 접힘 아코디언 · 부등식 '자연수' 조건 강조 */
+const CACHE_NAME = 'pickle-offline-games-v60';   /* v60: 2026-12-19 중등 수학(math-middle.html·concept-data.js) v3 — 오늘의 개념카드·한자 훈음 풀이·교과서형 개념 카드(핵심 어휘·개념 설명·공식·실수·체크포인트·개념탐구·스스로 설명·모범 설명) · 2일 뒤 백지 테스트 복습 예약(SRS 2→4→7→14일, mathMiddle.srs.v1) · 로미 186개 개념 칩 지도(○◐✅ 진도 배지) · 초등→중1→중2→중3→고등 인터랙티브 수학 로드맵 · 첫 화면 네이비/화이트 리디자인 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
