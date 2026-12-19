@@ -10479,7 +10479,7 @@ function updateEnemies(dt) {
       });
     }
     if (G.piggy) continue;                       // 🎒 업혀 있는 동안엔 아빠가 지켜 줘요
-    var giantOn = cheatOn('giant') && !tourOn();
+    var giantOn = (cheatOn('giant') && !tourOn()) || tourGiantOn();
     if (p.z > e.z + (giantOn ? 2.0 : 0.62)) continue;              // 🦘 점프로 머리 위를 넘으면 안전 (왕 거인은 키가 커서 그냥 밟아요)
     if (Math.abs(p.z - e.z) > (giantOn ? 2.2 : 0.9)) continue;
     if (Math.hypot(p.x - e.px, p.y - e.py) > (giantOn ? 1.25 : 0.62)) continue;
@@ -10818,10 +10818,28 @@ var CHEATS = {
 };
 var CHEAT_IDS = ['carpet', 'skate', 'boots', 'shield', 'dash', 'giant'];
 var TOUR_ITEM = { id: 'tour', ic: '🚀', nm: '전 단계 슝슝 투어', price: 25, dur: 0, col: '#7c5cff',
-  desc: '1단계→13단계를 순서대로 슝슝! 투어 중엔 천하무적 자동 적용' };
-var TOUR_MODES = { 1: 'boots', 2: 'carpet', 3: 'skate', 4: 'carpet', 5: 'skate', 6: 'carpet', 7: 'carpet',
-  8: 'dash', 9: 'carpet', 10: 'boots', 11: 'carpet', 12: 'carpet', 13: 'dash' };
-var TOUR_MODE_TXT = { boots: '빅 점프로 쿵쿵쿵!', carpet: '마법 양탄자로 슝~', skate: '로켓 스케이트로 슝~', dash: '번개 대시로 슝~' };
+  desc: '1→13단계를 단계별 테마로 슝슝! 투어 중엔 천하무적 자동' };
+/* 🚀 전 단계 슝슝 투어 — 단계마다 계단·발판 느낌을 살린 테마!
+   1 마을 쿵쿵 · 2 함정 양탄자 · 3 무지개 타워 사뿐사뿐 · 4 왁뿌볼 통통 · 5 얼음 씽씽 ·
+   6 디저트 둥실 · 7 우주 번개 대시 · 8 관현악 도레미 · 9 사탕성 거인 쿵쿵 · 10 화산섬 거인 쿵쿵 ·
+   11 인어궁전 헤엄 · 12 구름 계단 통통 · 13 황금 피날레(천하무적 풀파워!) */
+var TOUR_THEMES = {
+  1: { mode: 'boots', hops: 5, cols: ['#7ee081', '#ffd24a', '#ffffff'], title: '🏘️ 1탄 마을', sub: '빅 점프로 쿵쿵쿵!', cap: '1탄 마을 쿵쿵쿵 통과!', sfx: 'thud' },
+  2: { mode: 'carpet', amp: 1.8, wiggle: 2.6, cols: ['#ff8a3d', '#ffe08a', '#c7a6ff'], title: '🌋 2탄 스릴 함정', sub: '마법 양탄자로 슥— 피해!', cap: '2탄 용암 위를 슝—!', sfx: 'whoosh' },
+  3: { mode: 'skate', wave: 1.4, cols: ['#ff6fa5', '#ffd24a', '#4ec5ff', '#7ee081'], title: '🌈 3탄 무지개 타워', sub: '로켓 스케이트로 사뿐사뿐~', cap: '3탄 무지개 계단 사뿐사뿐~', sfx: 'sparkle' },
+  4: { mode: 'boots', hops: 6, bouncy: true, cols: ['#ffb0d6', '#8fd4ff', '#c7a6ff'], title: '🫧 4탄 왁뿌볼 타워', sub: '말랑 구슬을 통통통!', cap: '4탄 왁뿌볼 통통통!', sfx: 'jelly' },
+  5: { mode: 'skate', wave: 1.6, cols: ['#bfe9ff', '#ffffff', '#8fd4ff'], title: '❄️ 5탄 얼음 왕국', sub: '얼음 위를 씽씽~!', cap: '5탄 얼음 왕국 씽씽~!', sfx: 'ice' },
+  6: { mode: 'carpet', amp: 2.2, wiggle: 3.2, cols: ['#ff9ad5', '#ffe27a', '#ffffff'], title: '🍬 6탄 디저트 하늘섬', sub: '양탄자로 둥실둥실~', cap: '6탄 디저트 하늘섬 둥실~', sfx: 'sparkle' },
+  7: { mode: 'dash', amp: 1.4, cols: ['#8fd4ff', '#fff27a', '#c7a6ff'], title: '🚀 7탄 우주 별빛', sub: '번개 스핀 대시로 휙—!', cap: '7탄 우주 별빛 번개 대시!', sfx: 'dash' },
+  8: { mode: 'boots', hops: 7, notes: true, cols: ['#ffe27a', '#ff9ad5', '#c7a6ff'], title: '🎻 8탄 관현악 연주회', sub: '음악 계단을 도레미~♪', cap: '8탄 음악 계단 도레미~♪', sfx: 'piano' },
+  9: { mode: 'giant', stomps: 5, cols: ['#ff7ab8', '#ffe27a', '#8fd4ff'], title: '🍭 9탄 마법 사탕성', sub: '왕 거인으로 쿵쿵쿵!', cap: '9탄 사탕성 쿵쿵쿵!', sfx: 'thud' },
+  10: { mode: 'giant', stomps: 5, lava: true, cols: ['#ff8a3d', '#ffe08a', '#ff5a3c'], title: '🦕 10탄 공룡 화산섬', sub: '거인으로 쿵쿵쿵!', cap: '10탄 화산섬 쿵쿵쿵!', sfx: 'thud' },
+  11: { mode: 'carpet', amp: 1.8, wiggle: 3.4, bubble: true, cols: ['#8fd4ff', '#bfe9ff', '#ffffff'], title: '🧜‍♀️ 11탄 인어궁전', sub: '양탄자로 헤엄헤엄~', cap: '11탄 인어궁전 헤엄헤엄~', sfx: 'sparkle' },
+  12: { mode: 'boots', hops: 6, bouncy: true, cols: ['#ff8fb8', '#ffe27a', '#8fd4ff', '#9ff0a8', '#c7a6ff'], title: '🌈 12탄 구름 레인보우', sub: '빅 점프로 통통통!', cap: '12탄 구름 계단 통통통!', sfx: 'chime' },
+  13: { mode: 'finale', amp: 2.4, cols: ['#ffd24a', '#fff6c9', '#ffffff'], title: '👑 13탄 황금 우주왕국', sub: '천하무적 풀파워 피날레!', cap: '13탄 황금 피날레! 전부 다~!', sfx: 'fanfare' }
+};
+function tourTheme() { return (G.tour && TOUR_THEMES[G.tour.n]) || TOUR_THEMES[1]; }
+function tourGiantOn() { return tourOn() && G.tour && (G.tour.mode === 'giant' || G.tour.mode === 'finale'); }
 var GIANT_SCALE = 2.7;
 
 function tourOn() { return !!(G.tour && G.tour.on); }
@@ -10830,7 +10848,7 @@ function cheatOn(id) {
   if (id === 'shield' && tourOn()) return true;    // 투어 중엔 천하무적 자동
   return !!((G.cheat && G.cheat[id]) > Date.now());
 }
-function giantScaleNow() { return tourOn() ? 1 : 1 + (GIANT_SCALE - 1) * (G.giantK || 0); }
+function giantScaleNow() { return 1 + (GIANT_SCALE - 1) * (G.giantK || 0); }
 function addShake(mag, t) { G.shakeMag = Math.max(G.shakeMag || 0, mag); G.shakeT = Math.max(G.shakeT || 0, t || 0.2); }
 
 /* 🛡️ 보호막이 떨어지려는 순간 위로 떠받쳐 줘요 */
@@ -11046,19 +11064,35 @@ function tourGotoStage(n) {
   else gotoStageN(n, true);
   G.paused = false;
 }
+function tourThemeSfx(n) {
+  var th = TOUR_THEMES[n]; if (!th) return;
+  if (th.sfx === 'thud') AU.thud(0.8);
+  else if (th.sfx === 'whoosh') AU.whoosh();
+  else if (th.sfx === 'sparkle') AU.sparkle();
+  else if (th.sfx === 'jelly') AU.jellyPop(1);
+  else if (th.sfx === 'ice') AU.iceStep();
+  else if (th.sfx === 'dash') AU.dashWhoosh();
+  else if (th.sfx === 'piano') { AU.piano(523.25); AU.piano(659.25); AU.piano(783.99); }
+  else if (th.sfx === 'chime') AU.chime();
+  else if (th.sfx === 'fanfare') AU.fanfare8();
+}
 function tourBeginStage(n) {
   var T = G.tour;
+  var th = TOUR_THEMES[n] || TOUR_THEMES[1];
   var from = { x: G.p.x, y: G.p.y, z: G.p.z };
   var goal = tourStageGoal(n);
   var to = { x: goal.x, y: goal.y, z: (goal.z || 0) };
   var dist = Math.hypot(to.x - from.x, to.y - from.y);
-  T.n = n; T.mode = TOUR_MODES[n] || 'carpet';
+  T.n = n; T.mode = th.mode;
   T.from = from; T.to = to; T.t = 0;
   T.dur = clamp(dist / 15, 2.0, 4.0);
   T.lastHop = 0; T.fxT = 0;
   var p = G.p;
   p.vx = 0; p.vy = 0; p.vz = 0; p.air = true; p.walkOff = false; p.squash = 0; p.groundZ = from.z;
   G.after.length = 0;
+  /* 💬 그 단계 느낌을 살린 짧은 말풍선 한마디 (예: 1탄 마을 통과!, 5탄 얼음 왕국 씽씽!) */
+  if (ME && ME.id) G.bubbles[ME.id] = { text: th.cap, ts: Date.now() };
+  tourThemeSfx(n);
   snapCamera(from.x, from.y, from.z);
   updateHint();
   updateGravBadge();
@@ -11067,13 +11101,14 @@ function startCheatTour() {
   try { if (gateState.g) closeGate(true); } catch (e) {}    // 열려 있던 타자 게이트를 먼저 닫아요
   closeAllSheets();
   G.frozen = null;
-  G.tour = { on: true, n: 0, t: 0, dur: 2, mode: 'carpet', from: null, to: null, lastHop: 0, fxT: 0 };
+  G.tour = { on: true, n: 0, t: 0, dur: 2, mode: 'boots', from: null, to: null, lastHop: 0, fxT: 0 };
   tourGotoStage(1);
   tourBeginStage(1);
   $('#actionPrompt').classList.remove('on');
   $('#portalPrompt').classList.remove('on');
   $('#tourStop').classList.add('on');
-  showTourBanner('🚀 전 단계 슝슝 투어 출발!', '1단계 · ' + (TOUR_MODE_TXT[G.tour.mode] || ''));
+  var th1 = TOUR_THEMES[1];
+  showTourBanner('🚀 전 단계 슝슝 투어 출발!', th1.title + ' · ' + th1.sub);
   AU.tourWhoosh(); AU.chime();
   spawnConfetti(70);
   updateCheatChips(true);
@@ -11083,7 +11118,8 @@ function tourNextStage() {
   var T = G.tour; if (!T || !T.on) return;
   if (T.n >= 13) { finishCheatTour(); return; }
   var prev = T.n, next = T.n + 1;
-  showTourBanner('🚀 ' + prev + '단계 → ' + next + '단계 슝~!', next + '단계 · ' + (TOUR_MODE_TXT[TOUR_MODES[next]] || ''));
+  var th = TOUR_THEMES[next] || TOUR_THEMES[1];
+  showTourBanner('🚀 ' + prev + '단계 → ' + next + '단계 슝~!', th.title + ' · ' + th.sub);
   AU.tourWhoosh();
   spawnConfetti(40);
   tourGotoStage(next);
@@ -11094,6 +11130,7 @@ function finishCheatTour() {
   var T = G.tour; if (!T || !T.on) return;
   var n = T.n, to = T.to || tourStageGoal(13);
   G.tour = null;
+  if (ME && ME.id) G.bubbles[ME.id] = null;
   $('#tourStop').classList.remove('on');
   showTourBanner('🎉 13단계까지 슝슝 투어 완주!', '이제 ' + (ME ? ME.name : '') + ' 차례! 자유롭게 놀아요');
   AU.win(); AU.fanfare8();
@@ -11111,6 +11148,7 @@ function stopCheatTour(silent) {
   var T = G.tour; if (!T || !T.on) return;
   var n = T.n;
   G.tour = null;
+  if (ME && ME.id) G.bubbles[ME.id] = null;
   $('#tourStop').classList.remove('on');
   $('#tourBanner').classList.remove('on');
   var st = tourStageStart(n);
@@ -11127,34 +11165,82 @@ function stopCheatTour(silent) {
   updateCheatChips(true);
 }
 
-/* 투어 1프레임 — 단계 시작점에서 목표까지 모드별로 슝슝! (updatePlayer 가 true 를 받으면 일반 물리 생략) */
+/* 투어 1프레임 — 단계 시작점에서 목표까지 단계별 테마로 슝슝! (updatePlayer 가 true 를 받으면 일반 물리 생략) */
 function updateTour(dt) {
   var T = G.tour; if (!T || !T.on) return false;
-  var p = G.p;
+  var p = G.p, th = TOUR_THEMES[T.n] || TOUR_THEMES[1];
   T.t += dt;
   var k = clamp(T.t / T.dur, 0, 1);
   var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   var x = lerp(T.from.x, T.to.x, e), y = lerp(T.from.y, T.to.y, e), z = lerp(T.from.z, T.to.z, e);
-  var arc = 0;
-  if (T.mode === 'carpet') arc = 2.8 * Math.sin(Math.PI * k) + Math.sin(G.t * 3.2) * 0.35 + 0.6;
-  else if (T.mode === 'dash') arc = 1.4 * Math.sin(Math.PI * k) + 0.7 + Math.sin(G.t * 20) * 0.12;
-  else if (T.mode === 'skate') arc = 0.25 + 0.55 * Math.abs(Math.sin(k * Math.PI * 4));
-  else if (T.mode === 'boots') {
-    var hops = 5, hk = k * hops;
-    arc = 3.2 * Math.abs(Math.sin(hk * Math.PI));
+  var ddx = T.to.x - T.from.x, ddy = T.to.y - T.from.y;
+  var dl = Math.hypot(ddx, ddy) || 1;
+  /* 계단 사뿐사뿐 · 함정 스르르 — 길에 수직으로 살랑살랑 흔들며 통과 */
+  if (th.wiggle) {
+    var lat = Math.sin(k * Math.PI * th.wiggle) * (th.amp || 1) * Math.sin(Math.PI * k);
+    x += (-ddy / dl) * lat; y += (ddx / dl) * lat;
+  }
+  var arc = 0, land = 0;
+  if (th.mode === 'boots') {
+    var hops = th.hops || 5, hk = k * hops;
+    arc = (th.bouncy ? 3.4 : 2.9) * Math.abs(Math.sin(hk * Math.PI));
     var hi = Math.floor(hk);
-    if (hi > (T.lastHop || 0)) { T.lastHop = hi; addShake(6, 0.18); spawnDust(x, y, z, 6); AU.thud(0.9); }
+    if (hi > (T.lastHop || 0) && hi < hops) { T.lastHop = hi; land = hi; }
+  } else if (th.mode === 'carpet') {
+    arc = (th.amp || 2.4) * Math.sin(Math.PI * k) + 0.6 + Math.sin(G.t * (th.wiggle || 3)) * 0.35;
+  } else if (th.mode === 'skate') {
+    arc = 0.25 + 0.5 * Math.abs(Math.sin(k * Math.PI * 4));
+  } else if (th.mode === 'dash') {
+    arc = 1.4 * Math.sin(Math.PI * k) + 0.7 + Math.sin(G.t * 20) * 0.1;
+  } else if (th.mode === 'giant') {
+    var stn = th.stomps || 4, sk = k * stn;
+    arc = 2.4 * Math.abs(Math.sin(sk * Math.PI));
+    var si = Math.floor(sk);
+    if (si > (T.lastHop || 0) && si < stn) { T.lastHop = si; land = si; }
+  } else if (th.mode === 'finale') {
+    arc = (th.amp || 2.6) * Math.sin(Math.PI * k) + 1.0 + Math.sin(G.t * 6) * 0.3;
   }
   p.x = x; p.y = y; p.z = z + arc;
   p.vx = 0; p.vy = 0; p.vz = 0; p.air = true; p.move = true; p.squash = 0;
-  p.walk += dt * ((T.mode === 'skate' || T.mode === 'dash') ? 22 : 10);
+  p.walk += dt * ((th.mode === 'skate' || th.mode === 'dash' || th.mode === 'finale') ? 22 : 10);
   p.face = ((T.to.x - T.from.x) - (T.to.y - T.from.y)) >= 0 ? 1 : -1;
   p.groundZ = z;
+  /* 착지 순간 — 단계마다 다른 쿵! 통! 도레미♪ */
+  if (land) {
+    if (th.mode === 'giant') {
+      addShake(8, 0.2); spawnDust(x, y, z, 8); AU.thud(1);
+      spawnSpark(x, y, z + 0.1, th.cols[0], 6);
+      G.parts.push({ k: 'heart', x: x, y: y, z: z + 0.4, vx: 0, vy: 0, vz: 1.2, life: 0.7, age: 0, ch: th.lava ? '🔥' : '🍬' });
+    } else if (th.notes) {
+      addShake(3, 0.12); spawnDust(x, y, z, 3);
+      AU.piano([523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66][land % 7]);
+      spawnNote(x, y, z + 0.6, pick(['🎵', '🎶', '♪']));
+    } else {
+      addShake(5, 0.16); spawnDust(x, y, z, 5); AU.thud(0.8);
+      if (th.bouncy) AU.jellyPop(0.9); else AU.land();
+      spawnSpark(x, y, z + 0.1, th.cols[0], 4);
+      G.parts.push({ k: 'heart', x: x, y: y, z: z + 0.4, vx: 0, vy: 0, vz: 1.1, life: 0.6, age: 0, ch: th.bouncy ? '🫧' : '💨' });
+    }
+  }
+  /* 지나가는 길 내내 단계 색깔의 반짝이 · 거품 · 불티 파티클 */
   T.fxT = (T.fxT || 0) - dt;
   if (T.fxT <= 0) {
     T.fxT = 0.05;
-    var col = T.mode === 'dash' ? pick(['#7fe4ff', '#fff27a', '#3fc6ff']) : (T.mode === 'skate' ? pick(['#ff7a9c', '#ffd24a', '#7ee081', '#4ec5ff']) : pick(['#c7a6ff', '#ffe27a', '#ffffff']));
-    spawnSpark(x, y, z + 0.15, col, T.mode === 'skate' ? 2 : 1);
+    var col = pick(th.cols);
+    if (th.mode === 'dash' || th.mode === 'finale' || th.mode === 'skate') {
+      spawnSpark(x, y, z + rnd(0.2, 0.9), col, 2);
+    } else if (th.mode === 'carpet') {
+      G.parts.push({ k: 'spark', x: x + rnd(-0.3, 0.3), y: y + rnd(-0.3, 0.3), z: z + rnd(-0.05, 0.15), vx: rnd(-0.3, 0.3), vy: rnd(-0.3, 0.3), vz: rnd(-0.5, -0.1), life: rnd(0.3, 0.55), age: 0, r: rnd(2.5, 4.2), c: col });
+      if (th.bubble) G.parts.push({ k: 'blob', x: x + rnd(-0.3, 0.3), y: y + rnd(-0.3, 0.3), z: z + rnd(0.4, 1.0), vx: rnd(-0.2, 0.2), vy: rnd(-0.2, 0.2), vz: rnd(0.5, 1.0), life: rnd(0.5, 0.8), age: 0, r: rnd(2.5, 4.5), c: col });
+    } else {
+      spawnSpark(x, y, z + 0.2, col, 1);
+    }
+    if (th.mode === 'giant' && th.lava && Math.random() < 0.5) {
+      G.parts.push({ k: 'spark', x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: z + 0.1, vx: rnd(-0.4, 0.4), vy: rnd(-0.4, 0.4), vz: rnd(1.0, 2.2), life: rnd(0.35, 0.6), age: 0, r: rnd(2.5, 4.5), c: pick(['#ff8a3d', '#ffd24a', '#ff5a3c']) });
+    }
+    if (th.mode === 'finale') {
+      G.parts.push({ k: 'spark', x: x + rnd(-0.5, 0.5), y: y + rnd(-0.5, 0.5), z: z + rnd(0.3, 1.2), vx: rnd(-0.4, 0.4), vy: rnd(-0.4, 0.4), vz: rnd(0.4, 1.0), life: rnd(0.4, 0.7), age: 0, r: rnd(3, 5), c: pick(['#ffd24a', '#fff6c9', '#ffffff', '#ff9ad5', '#8fd4ff']) });
+    }
   }
   if (T.t >= T.dur) tourNextStage();
   return true;
@@ -11171,10 +11257,10 @@ function updateCheats(dt) {
     }
   }
   if (G.shakeT > 0) { G.shakeT = Math.max(0, G.shakeT - dt); if (G.shakeT === 0) G.shakeMag = 0; }
-  var gTgt = (cheatOn('giant') && !tourOn()) ? 1 : 0;
+  var gTgt = (cheatOn('giant') && !tourOn()) || tourGiantOn() ? 1 : 0;
   G.giantK = approach(G.giantK || 0, gTgt, dt * (gTgt ? 2.2 : 2.8));
 
-  var dashFx = cheatOn('dash') || (tourOn() && G.tour && G.tour.mode === 'dash');
+  var dashFx = cheatOn('dash') || (tourOn() && G.tour && (G.tour.mode === 'dash' || G.tour.mode === 'finale'));
   G.cheatSparkT = (G.cheatSparkT || 0) - dt;
   if (G.cheatSparkT <= 0) {
     G.cheatSparkT = 0.045;
@@ -16413,7 +16499,10 @@ try {
         o.shake = +(G.shakeT || 0).toFixed(2);
         o.tour = G.tour ? {
           on: !!G.tour.on, n: G.tour.n, mode: G.tour.mode, t: +G.tour.t.toFixed(2), dur: +G.tour.dur.toFixed(2),
+          theme: (TOUR_THEMES[G.tour.n] || {}).title || '', cap: (TOUR_THEMES[G.tour.n] || {}).cap || '',
+          bubble: ((G.bubbles && G.bubbles[ME.id]) || {}).text || '',
           banner: G.lastTourBanner ? G.lastTourBanner.title : '',
+          bannerSub: G.lastTourBanner ? G.lastTourBanner.sub : '',
           bannerOn: $('#tourBanner') ? $('#tourBanner').classList.contains('on') : false,
           stopBtn: $('#tourStop') ? $('#tourStop').classList.contains('on') : false
         } : null;
