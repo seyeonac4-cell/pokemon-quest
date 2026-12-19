@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v68';   /* v68: 2026-12-19 공부 앱 매니페스트 id·scope를 각 HTML 경로로 분리(단독 설치 충돌 해결) + 매니페스트 링크 ?v=2 캐시 갱신 */
+const CACHE_NAME = 'pickle-offline-games-v69';   /* v69: 2026-12-19 웁스튜브 일일 20분 제한(oops-limit.js) — idol·oopstube 공용 스크립트 추가 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -328,6 +328,7 @@ const GAME_FILES = [
   './assets/kte/kte-icon-512-maskable.png',
   './study-key.js',
   './activity-log.js',
+  './oops-limit.js',
   './geometry-lab.html',
   './geometry-figs.js',
   './geometry-lab.js',
@@ -374,6 +375,7 @@ const CDN_FILES = [
 const NETWORK_FIRST_PATHS = {
   'shift-seyeon.html': 1, 'shift.html': 1, 'shift-sujin.html': 1,
   'oopstube.html': 1, 'oopstube-data.js': 1,
+  'oops-limit.js': 1,      /* 20분 제한 규칙이 바로 반영되도록: 온라인이면 항상 새 파일 */
   'lock-1300.js': 1        /* 잠금 해제가 바로 되도록: 온라인이면 항상 새 파일 */
 };
 

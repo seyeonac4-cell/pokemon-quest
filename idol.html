@@ -717,6 +717,8 @@ body{
 <script src="./read-aloud-data.js?v=3"></script>
 <script src="./read-aloud.js?v=4"></script>
 <script src="./activity-log.js"></script>
+<!-- 🚨 2026-12-19 웁스튜브 일일 20분 제한 + 매일국어·중등 수학 보너스 (idol·oopstube 공용) -->
+<script src="./oops-limit.js?v=1"></script>
 
 <script>
 (function () {
@@ -1496,6 +1498,7 @@ body{
   function useElapsed() { var e = usage.acc; if (useStart) e += (Date.now() - useStart) / 1000; return e; }
   function useFold() { if (!useStart) return; var now = Date.now(); usage.acc += (now - useStart) / 1000; useStart = now; usage.last = now; useSave(); }
   function usePaint() {
+    if (window.OopsLimit) return;   /* 2026-12-19: 화면 시간 칩은 oops-limit.js 가 쓴다 */
     var pill = $('usePill');
     if (!pill) return;
     var left = Math.max(0, Math.ceil(USE_LIMIT - useElapsed()));
@@ -1616,7 +1619,7 @@ body{
     askPin('보호자 확인', 'PIN 4자리를 입력해 주세요', function () {
       $('moTitle').textContent = '보호자 메뉴';
       $('moBody').innerHTML = '<p>윤진이 화면 시간을 관리해요.</p>'
-        + '<button class="menu-btn" type="button" data-act="p-usage">⏰ 화면 시간 처음부터<small>15분 사용 시간을 새로 시작해요</small></button>'
+        + '<button class="menu-btn" type="button" data-act="p-usage">⏰ 웁스튜브 오늘 시청 시간 보기<small>일일 한도 20분 + 매일국어·중등 수학 보너스(+10분씩)</small></button>'
         + '<div class="menu-note">보호자 PIN은 가족 대시보드와 같아요(기본 0000).</div>';
       $('moBtns').innerHTML = '<button type="button" id="moCancel">닫기</button>';
       mo.classList.add('show'); mo.setAttribute('aria-hidden', 'false');
@@ -1625,10 +1628,14 @@ body{
   }
   function parentAction(act) {
     if (act === 'p-usage') {
-      usage.acc = 0; useWarned = false; hideTimeUp(); useSave();
-      useStart = 0; useResume(); usePaint();
       closeMo();
-      toast('⏰ 화면 시간을 새로 시작했어요');
+      var st = (window.OopsLimit && window.OopsLimit.state) ? window.OopsLimit.state() : null;
+      if (st && st.loaded) {
+        var wm = Math.round(st.watchedSec / 60), lm = Math.round(st.limitSec / 60);
+        toast('오늘 웁스튜브 ' + wm + '분 시청 · 한도 ' + lm + '분 (' + (st.locked ? '초과' : Math.max(1, Math.ceil(st.remainSec / 60)) + '분 남음') + ')');
+      } else {
+        toast('오늘 시청 시간을 불러오는 중이에요');
+      }
     }
   }
   document.addEventListener('click', function (e) {
@@ -1658,7 +1665,7 @@ body{
   setTbh();
   window.addEventListener('resize', setTbh);
   window.addEventListener('orientationchange', function () { window.setTimeout(setTbh, 200); });
-  useBoot();
+  /* 2026-12-19: 웁스튜브 일일 20분 제한(oops-limit.js)으로 통합 — 기존 15분 로컬 화면시간 타이머는 끈다 */
   loadPin();
   load().catch(function (e) { fail(e && e.message); });
 })();
