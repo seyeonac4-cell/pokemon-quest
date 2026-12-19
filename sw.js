@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v65';   /* v65: 2026-12-19 중등 수학(math-middle) 홈 상단 설명 카드·보충영상 배너 제거 + 제목 '중등 수학'(주판 이모지 없음) + 전체 글꼴 Pretendard + 한자 획 선명하게(Noto Serif TC 600·크게·진한 색) */
+const CACHE_NAME = 'pickle-offline-games-v66';   /* v66: 2026-12-19 고등 수학(math-high.html + high-concept-data.js) 추가 — 공통수학1·2 12단원 52카드·확인 퀴즈 41문항 · 자동 ○◐✅ 진도 · Pretendard + 한자 획 선명 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -96,6 +96,14 @@ const GAME_FILES = [
   './assets/math-middle/math-middle-icon-192.png',
   './assets/math-middle/math-middle-icon-512.png',
   './assets/math-middle/math-middle-icon-512-maskable.png',
+  /* 📐 고등 수학 — 2022 개정 공통수학1·2 12단원 · 개념 카드 52장 · 확인 퀴즈 41문항 */
+  './math-high.html',
+  './high-concept-data.js',
+  './manifest-math-high.json',
+  './assets/math-high/math-high-icon-180.png',
+  './assets/math-high/math-high-icon-192.png',
+  './assets/math-high/math-high-icon-512.png',
+  './assets/math-high/math-high-icon-512-maskable.png',
   /* 📸 사진 정리기 — 100% 기기 로컬 처리(사진 전송 없음), 스와이프 정리 */
   './photo-clean.html',
   './manifest-photo-clean.json',
