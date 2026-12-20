@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v80';   /* v80: 2026-12-20 📐 5-1 오답 쌍둥이 35문항 수정(math-data.json·math.html 분수 표시) */
+const CACHE_NAME = 'pickle-offline-games-v81';   /* v81: 2026-12-21 📚 형원이 오알티(ORT) 순서대로 리딩 — Stage 1→1+→2~5 진짜 책 순서 + ⏮/◀ 이전 책/다음 책 ▶ · 별 스티커 진행률 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
