@@ -208,8 +208,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .hookQ{margin:10px 0 0; font-size:19px; font-weight:900; color:var(--nv); letter-spacing:-.03em; line-height:1.36}
 
 /* 삽화 */
-.cdart{margin:10px 0 0; border-radius:15px; overflow:hidden; border:1px solid var(--line3); background:#fff; box-shadow:0 2px 8px rgba(16,24,40,.06)}
+.cdart{margin:10px 0 0; border-radius:15px; overflow:hidden; border:1px solid #EADCC4; background:#F6EFE2; box-shadow:0 5px 16px rgba(150,100,40,.16), 0 2px 6px rgba(16,24,40,.06)}
 .cdart .artsvg{display:block; width:100%; height:auto}
+.cdart .artimg{display:block; width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; background:#F6EFE2}
 .cdart figcaption{padding:7px 11px 8px; font-size:11.5px; font-weight:700; color:#5B6475; background:#F8FAFC; border-top:1px solid var(--line3); line-height:1.45}
 
 /* 인물 말풍선 */
@@ -497,7 +498,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .lsHero .cdart{margin-top:0; border-radius:16px}
 .lsWhy{margin-top:8px; background:linear-gradient(160deg,var(--th-wash),#fff)}
 .lsWhy .whyLab{background:#fff; border:1px solid var(--th-mid)}
-.lsCat{color:#fff; border-radius:999px; padding:3px 9px; font-size:11.5px; font-weight:900; background:var(--th)}
+.lsCat{display:inline-flex; align-items:center; gap:4px; color:#fff; border-radius:999px; padding:2px 9px 2px 3px; font-size:11.5px; font-weight:900; background:var(--th)}
+.lsCat .lsCatE{display:inline-grid; place-items:center; width:18px; height:18px; border-radius:50%; background:rgba(255,255,255,.9); font-size:10.5px; line-height:1; box-shadow:0 1px 2px rgba(0,0,0,.14)}
 
 @media (max-width:380px){
   .tlEv .evYear{flex-basis:78px; font-size:12.5px}
@@ -731,14 +733,13 @@ function eraStats(ei){
 
 /* ───────── 삽화 ───────── */
 var artSeq = 0;
+function eraImgSrc(ei){ return './assets/history/era-' + (Number(ei) + 1) + '.webp'; }
 function artHTML(key, alt, cls, noCap){
-  var raw = ART2[key]; if(!raw) return '';
-  var uid = key + 'x' + (++artSeq);
-  var s = raw.split('id="' + key + '-').join('id="' + uid + '-').split('url(#' + key + '-').join('url(#' + uid + '-');
-  s = s.replace('<svg ', '<svg class="artsvg" role="img" aria-label="' + escAttr(alt || '') + '" ');
-  return '<figure class="' + (cls || 'cdart') + '">' + s + ((!noCap && alt) ? '<figcaption>' + esc(alt) + '</figcaption>' : '') + '</figure>';
+  var m = /^e(?:s|ra)?(\d+)$/.exec(String(key || ''));
+  var ei = m ? Number(m[1]) : 0;
+  return '<figure class="' + (cls || 'cdart') + ' artFig"><img class="artimg" src="' + eraImgSrc(ei) + '" alt="' + escAttr(alt || '') + '" width="960" height="600" decoding="async">' + ((!noCap && alt) ? '<figcaption>' + esc(alt) + '</figcaption>' : '') + '</figure>';
 }
-function effArt(c){ if(c.art && ART2[c.art]) return c.art; return 'es' + c.era; }
+function effArt(c){ return 'es' + c.era; }
 function effAlt(c){ if(c.artAlt) return c.artAlt; var e = eraOf[c.era]; return e ? (e.name + ' 대표 장면 — ' + ERA_ALT[e.i]) : ''; }
 
 /* ───────── 토스트 ───────── */
@@ -998,7 +999,7 @@ function renderLessonShell(){
   var h = '';
   h += '<div class="connBar" id="connBar"><span class="cbLab">← 앞 이야기에서 이어져요</span><span>' + esc(c.conn) + '</span></div>';
   var ck = catOf(c.i);
-  h += '<div class="lsMeta"><span class="lsEra" style="background:' + eraColor(e.i) + '">제' + (e.i + 1) + '시대 · ' + esc(e.name) + '</span><span class="lsCat">' + ck.e + ' ' + ck.k + '</span><span>' + c.i + '번 수업 · ' + esc(e.period) + '</span></div>';
+  h += '<div class="lsMeta"><span class="lsEra" style="background:' + eraColor(e.i) + '">제' + (e.i + 1) + '시대 · ' + esc(e.name) + '</span><span class="lsCat"><span class="lsCatE" aria-hidden="true">' + ck.e + '</span>' + ck.k + '</span><span>' + c.i + '번 수업 · ' + esc(e.period) + '</span></div>';
   h += '<h1 class="lsTitle" id="lsTitle">' + esc(c.name) + '</h1>';
   h += lessonStateBadge(c);
   h += '<div class="lsHero" id="lsHero">' + artHTML(effArt(c), effAlt(c), 'cdart', true) + '</div>';
