@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v81';   /* v81: 2026-12-21 📚 형원이 오알티(ORT) 순서대로 리딩 — Stage 1→1+→2~5 진짜 책 순서 + ⏮/◀ 이전 책/다음 책 ▶ · 별 스티커 진행률 */
+const CACHE_NAME = 'pickle-offline-games-v82';   /* v82: 2026-12-21 🏛️ 한국사 뮤즈(#116) 디자인 개편 — 오늘의 장면 카드·강물 연대표·9개 시대 색 테마·카테고리 4종(인물·사건·유물·생활)·수업 상단 대표 장면+왜 중요할까 */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -119,7 +119,7 @@ const GAME_FILES = [
   './assets/study-library/study-library-icon-192.png',
   './assets/study-library/study-library-icon-512.png',
   './assets/study-library/study-library-icon-512-maskable.png',
-  /* 🏛️ 한국사 — 선사~현대 9개 시대 · 카드 54장 · 자체 제작 SVG 삽화 39개 */
+  /* 🏛️ 한국사 — 선사~현대 9개 시대 · 카드 54장 · 자체 제작 SVG 삽화 39개 + 시대 대표 장면 9개 */
   './history.html',
   './history-data.js',
   './manifest-history.json',
