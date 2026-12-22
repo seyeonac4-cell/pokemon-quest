@@ -2,7 +2,7 @@
  * scope: ./dosol-schedule.html  (이 페이지 하나만 담당 — 가족 앱 sw.js 와 완전히 분리)
  * 캐시 이름도 'dosol-asan-*' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
  */
-const CACHE = 'dosol-asan-v1';
+const CACHE = 'dosol-asan-v2';
 const FILES = [
   './dosol-schedule.html',
   './dosol-schedule-data.json',
