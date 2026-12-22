@@ -98,6 +98,46 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   background:linear-gradient(180deg,#FFFBEA,#FFEBA8); color:#8A5300; border:2px solid #FFD34D; font-weight:900; font-size:15px;
   box-shadow:0 3px 0 #E7B928, 0 8px 14px rgba(180,130,10,.16)}
 
+/* ---------- 홈 히어로 간판 (assets/middle-math-hero.webp) ---------- */
+.hsub{display:none}
+.bar.hero{
+  position:relative; display:grid; grid-template-columns:1fr auto auto auto; grid-template-rows:auto auto auto;
+  align-items:center; column-gap:7px; row-gap:2px;
+  margin:calc(8px + var(--st)) 12px 0; padding:12px 12px 14px 16px; min-height:134px;
+  border-radius:24px; overflow:hidden; color:#fff;
+  background:#2E3BB8 url('./assets/middle-math-hero.webp') center/cover no-repeat;
+  box-shadow:0 14px 30px rgba(44,58,160,.32), 0 2px 0 rgba(255,255,255,.32) inset;
+  isolation:isolate;
+}
+.bar.hero::before{
+  content:''; position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(12,18,64,.10) 0%, rgba(12,18,64,.42) 100%),
+    linear-gradient(90deg, rgba(13,20,74,.62) 0%, rgba(16,24,86,.40) 42%, rgba(18,22,86,.06) 68%, rgba(24,18,82,.22) 100%);
+}
+.bar.hero>*{position:relative; z-index:1}
+.bar.hero .ttl{
+  grid-column:1 / -1; grid-row:2; align-self:end; min-width:0;
+  font-size:clamp(32px,9.2vw,38px); line-height:1.08; font-weight:900; letter-spacing:-.045em;
+  color:#fff; white-space:nowrap; overflow:visible; text-overflow:clip;
+  text-shadow:0 2px 2px rgba(12,16,64,.48), 0 6px 18px rgba(12,16,64,.58);
+}
+.bar.hero .hsub{
+  display:block; grid-column:1 / -1; grid-row:3; align-self:start;
+  font-size:12.5px; font-weight:800; letter-spacing:.03em; color:rgba(255,255,255,.94);
+  text-shadow:0 1px 4px rgba(12,16,64,.6);
+}
+.bar.hero #vidBtn{grid-column:2; grid-row:1}
+.bar.hero #printBtn{grid-column:3; grid-row:1}
+.bar.hero .starpill{grid-column:4; grid-row:1; height:42px; padding:0 13px; justify-content:center; font-size:15px}
+.bar.hero .ibtn, .bar.hero .starpill{
+  background:rgba(255,255,255,.20); border:1.5px solid rgba(255,255,255,.58); color:#fff;
+  box-shadow:0 4px 12px rgba(14,18,70,.22), inset 0 1px 0 rgba(255,255,255,.36);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); text-shadow:none;
+}
+.bar.hero .ibtn{width:42px; height:42px; font-size:20px}
+.bar.hero .ibtn:active, .bar.hero .starpill:active{transform:translateY(1px); background:rgba(255,255,255,.30)}
+
 .screen{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; padding:4px 12px calc(10px + var(--sb)); overflow:auto; -webkit-overflow-scrolling:touch}
 
 /* ---------- 홈 ---------- */
@@ -114,7 +154,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .gtab button[aria-pressed="true"]{background:linear-gradient(180deg,#fff,var(--gs)); border-color:var(--gc); color:#0F1738; box-shadow:0 4px 0 var(--gc); transform:translateY(-1px)}
 .gtab button[aria-pressed="true"] small{color:#2A3760}
 
-.chiptabs{display:flex; gap:6px; margin-top:9px; overflow-x:auto; padding-bottom:2px; flex:0 0 auto}
+.chiptabs{display:flex; gap:6px; margin-top:9px; overflow-x:auto; padding-bottom:2px; flex:0 0 auto;
+  scrollbar-width:none; -ms-overflow-style:none}
+.chiptabs::-webkit-scrollbar{display:none; width:0; height:0}
 .chip{flex:0 0 auto; height:34px; padding:0 12px; border-radius:999px; background:#fff; border:2px solid #E4E9F8;
   font-size:12.5px; font-weight:900; color:#41507A; box-shadow:0 2px 0 rgba(110,125,190,.12)}
 .chip[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#EAF0FF); border-color:#2F6BFF; color:#12245C}
@@ -577,9 +619,10 @@ body.pdfbody .app{display:none!important}
 <body>
 <div class="app" id="app">
 
-  <header class="bar">
+  <header class="bar hero" id="mmBar">
     <button class="back" id="backBtn" aria-label="뒤로" hidden>←</button>
     <div class="ttl" id="barTitle">중등 수학</div>
+    <div class="hsub" id="heroSub">중1 · 중2 · 중3</div>
     <button class="ibtn" id="vidBtn" aria-label="단원별 보충 영상" title="단원별 보충 영상">🎬</button>
     <button class="ibtn" id="printBtn" aria-label="30제 문제지 인쇄" title="30제 문제지">🖨️</button>
     <div class="starpill"><span aria-hidden="true">⭐</span><span id="starTotal">0</span></div>
@@ -2236,6 +2279,7 @@ function go(name){
   $('scrResult').hidden = name!=='result';
   $('barTitle').textContent = name==='home' ? '중등 수학'
     : name==='play' ? (UNITS[P.unit] ? UNITS[P.unit].title : '도전') : '결과';
+  var mmBar = $('mmBar'); if(mmBar) mmBar.classList.toggle('hero', name === 'home');
   if(name==='home') renderHome();
   window.scrollTo(0,0);
   var sc = $('scrHome'); if(sc) sc.scrollTop = 0;
