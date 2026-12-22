@@ -34,6 +34,12 @@
    테스트/디버그
      window.__WV.state() / toggle() / on() / off() / peers()
 
+   v1.6 (2026-12-22)
+     · 전체 화면 판(미니게임·시작 창·시트)이 열려 있으면 마이크 바가 맨 위 한 줄을
+       통째로 쓰고, 판 내용은 그 아래로 내려요 — 타이머·안내 문구를 절대 안 가려요.
+       바가 커지면(마이크 켜짐·가족 칩·상태) 예약 줄도 같이 늘어나요.
+     · 화면이 바뀌어도 다시 자리를 잡게 1.5초마다·바 크기가 변할 때 다시 배치
+     · 일반 화면에서 피하는 띠 범위를 화면 높이 42%까지 늘림
    v1.5 (2026-11-23)
      · 마이크 자리를 화면 아래 → 화면 위(HUD·안내 띠 바로 아래)로 옮김
        — 미니게임 방향 버튼(D-pad)·점프·행동 버튼을 가리지 않게
@@ -54,7 +60,7 @@
   'use strict';
   if (global.WorldVoice && global.WorldVoice.version) return;
 
-  var VERSION = '1.5';
+  var VERSION = '1.6';
   var PATH = 'family-lim-7660/worldVoice';
   var ROOM = 'main';
   var K_ACTIVE = 'lim_active_kid';
@@ -239,16 +245,20 @@
      아이들 미니게임의 방향 버튼(D-pad)·점프 버튼·행동 버튼 자리라서
      마이크가 방향 버튼을 가렸어요. 이제는 화면 위쪽 띠(HUD·안내 띠·
      미니게임 머리) 바로 아래 빈 곳에 앉혀요.
-       · 가로로 겹치는 띠만 피하고, 화면 높이의 30%를 넘어가면 멈춤
+       · 가로로 겹치는 띠만 피하고, 화면 높이의 42%를 넘어가면 멈춤
        · 화면을 통째로 덮는 판(캔버스 껍데기)은 장애물로 안 셈
-       · 마이크를 켜면 칩·상태가 "아래로" 자라서 위로는 안 올라감 */
+       · 마이크를 켜면 칩·상태가 "아래로" 자라서 위로는 안 올라감
+     전체 화면 판(미니게임·시작 창·시트)이 열려 있으면 달라요:
+       · 마이크 바가 맨 위 자기 한 줄을 쓰고(setBarTy(8)),
+       · 판의 padding-top 을 (바 아래 끝 + 12px)만큼 늘려서 내용을 그 아래로 내려요.
+       → 미니게임 타이머·안내 문구·캔버스가 어떤 화면 크기에서도 바와 겹치지 않아요. */
+  /* 화면에 붙어 있는 띠만 피해요. 걸어 다니며 지나가는 월드 표지판(.zone·[data-zone]·
+     #prompt)은 넣지 않아요 — 그걸 피하면 걷는 동안 바가 왔다 갔다 튀어요. */
   var CHROME_SEL = ['#hud', '.hud', 'header.top', '.topbar', '.top-bar',
                     '#topStack', '#zoneChip', '#liveChip', '#jukebox',
                     '#mchud', '#bossHud', '#escHud', '#raceHud',
                     '#hint', '#tipBar', '.tipbar', '#fairyBub', '#worldBar', '.worldbar',
-                    '.mhead', '.mgTop',
-                    /* 방 안에서 눌러 들어가는 자리(포털)·말걸기 창도 안 가리게 */
-                    '.zone', '[data-zone]', '[data-mzone]', '#prompt'];
+                    '.mhead', '.mgTop'];
   var barTy = null;
   function setBarTy(v) {
     barTy = v;
@@ -271,22 +281,88 @@
     }
     return null;
   }
+
+  /* 전체 화면 판(또는 .app 칸)에 맡겨 둔 윗줄 — 바가 지금 차지한 높이만큼 판 내용을 내려요 */
+  var dock = { root: null, base: 0, shift: 0 };
+  function barBandBottom() {
+    if (!el.bar) return 0;
+    var list = [el.toast, el.stat, el.chips, el.unmute, el.mic];   /* 화면 위→아래: mic → unmute → chips → stat → toast(잠깐 뜰 때만 높이 있음) */
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      if (!n) continue;
+      var cs = getComputedStyle(n);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      var r = n.getBoundingClientRect();
+      if (r.height < 2) continue;
+      return r.bottom;
+    }
+    return el.bar.getBoundingClientRect().top;
+  }
+  function releaseDock() {
+    var had = dock.shift > 0.5;
+    if (dock.root) {
+      try { if (dock.root.style.paddingTop) dock.root.style.paddingTop = ''; } catch (e) { }
+    }
+    dock.root = null; dock.base = 0; dock.shift = 0;
+    return had;
+  }
+  function dockDialog(root) {
+    if (dock.root !== root) {
+      releaseDock();
+      dock.root = root;
+      dock.base = parseFloat(getComputedStyle(root).paddingTop) || 0;
+      dock.shift = 0;
+    }
+    var target = Math.max(dock.base, Math.ceil(barBandBottom()) + 12);   /* 바 아래 끝 + 남는 틈(줄 사이 gap 포함) */
+    if (Math.abs(target - (dock.base + dock.shift)) < 0.5) return false;
+    dock.shift = target - dock.base;
+    root.style.paddingTop = target + 'px';
+    return true;
+  }
+  function fireResize() {
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+  }
+  /* 열린 판이 없을 때: 화면 전체를 세로 칸(.app)으로 채우고 머리·본문이 흐름대로
+     놓인 페이지(그로우 어 가든·드레스 투 임프레스)는 그 칸 맨 위에 마이크 바 줄을
+     내어줘요. 그러면 안내 말풍선·월드 표지판이 어디에 떠도 바와 겹칠 일이 없어요.
+     (블록 월드·3D 마을처럼 캔버스 위에 HUD 를 띄운 화면은 아래 CHROME_SEL 로 피해요) */
+  function pageColumn() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var list;
+    try { list = document.querySelectorAll('body > .app, body > #app'); } catch (e) { list = []; }
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i], cs = getComputedStyle(c);
+      if (cs.display !== 'flex' || cs.flexDirection !== 'column') continue;
+      if (cs.position === 'fixed' || cs.position === 'absolute') continue;
+      var r = c.getBoundingClientRect();
+      if (r.width < vw * 0.85 || r.height < vh * 0.9 || r.top > 2) continue;
+      var first = c.firstElementChild;
+      if (!first) continue;
+      var fcs = getComputedStyle(first);
+      if (fcs.position === 'absolute' || fcs.position === 'fixed') continue;   /* 겹쳐 띄운 HUD 면 제외 */
+      return c;
+    }
+    return null;
+  }
   function placeBar() {
     if (!el.bar) return;
     var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    var lim = Math.max(48, Math.min(vh * 0.30, 260));
-    var root = openDialog();
+    var root = openDialog() || pageColumn();
+    if (root) {
+      setBarTy(8);
+      if (dockDialog(root)) fireResize();   /* 판 높이가 바뀌면 캔버스도 새 크기로 다시 잡게 */
+      return;
+    }
+    if (releaseDock()) fireResize();
+    var lim = Math.max(48, Math.min(vh * 0.42, 320));
     var nodes = [];
     for (var k = 0; k < CHROME_SEL.length; k++) {
       var list;
       try { list = document.querySelectorAll(CHROME_SEL[k]); } catch (e) { list = []; }
-      for (var i = 0; i < list.length; i++) {
-        if (root && !root.contains(list[i])) continue;
-        nodes.push(list[i]);
-      }
+      for (var i = 0; i < list.length; i++) nodes.push(list[i]);
     }
     setBarTy(8);
-    for (var pass = 0; pass < 8; pass++) {
+    for (var pass = 0; pass < 10; pass++) {
       var r = el.bar.getBoundingClientRect();
       if (!r.width) return;
       var low = 0;
@@ -379,6 +455,13 @@
     placeBar();
     setTimeout(placeBar, 350);
     setTimeout(placeBar, 1200);
+    /* 마이크를 켜거나 가족 칩·상태가 붙어 바가 커지면 예약 줄도 다시 맞춰요 */
+    try {
+      if (global.ResizeObserver) {
+        var ro = new ResizeObserver(function () { placeSoon(30); });
+        ro.observe(bar);
+      }
+    } catch (e) { }
   }
 
   function toast(msg, ms) {
@@ -1866,6 +1949,11 @@
     S.timers.push(setInterval(function () { renderStat(); }, 1200));
     /* 기기 진단 — 무엇이 들리고 있는지 worldVoice/diag 에 남겨 둬요 */
     S.timers.push(setInterval(function () { try { pushDiag(); } catch (e) { } }, 10000));
+
+    /* 화면이 바뀌거나 안내 말풍선이 늦게 떠도 마이크 바가 겹치지 않게 다시 앉혀요 */
+    S.timers.push(setInterval(function () {
+      try { if (document.visibilityState !== 'hidden') placeBar(); } catch (e) { }
+    }, 1500));
 
     /* 하은이 대화처럼 마이크를 같이 쓰는 창이 열리면 안전하게 OFF */
     S.timers.push(setInterval(function () {
