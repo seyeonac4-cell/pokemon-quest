@@ -151,11 +151,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .vocab:first-of-type{border-top:0; padding-top:0}
 .vterm{display:inline-block; background:#EEF1F5; color:var(--nv); font-size:15.5px; font-weight:800; border-radius:9px; padding:5px 10px; line-height:1.3}
 .vterm small{font-family:'Noto Serif TC','Noto Serif KR','Noto Sans KR',serif; font-weight:600; color:#1E3A8A; font-size:15px; margin-left:5px; letter-spacing:.04em}
-.vhanja{margin-top:7px; font-size:13.5px; font-weight:500; color:#334155; background:#F2F6FF; border-radius:9px; padding:8px 10px; line-height:1.75; word-break:keep-all}
-.vhanja b{font-family:'Noto Serif TC','Noto Serif KR','Noto Sans KR',serif; color:#1E3A8A; font-weight:600; font-size:19px; letter-spacing:.04em; margin-right:6px; line-height:1.2; vertical-align:-2px}
-.vhanja .hc{white-space:nowrap}
-.vhanja .hc b{font-family:'Noto Serif TC','Noto Serif KR','Noto Sans KR',serif; font-size:20px; font-weight:600; margin:0 3px 0 0; color:#0F172A; letter-spacing:.04em; vertical-align:-2px}
-.vhanja .hsep{color:#94A3B8; margin:0 4px}
+.vhanja{display:flex; align-items:center; flex-wrap:wrap; gap:0 2px; margin-top:5px; font-size:12.5px; font-weight:500; color:#334155; background:#F2F6FF; border-radius:8px; padding:4px 9px; line-height:1.5; word-break:keep-all}
+.vhanja b{font-family:'Noto Serif TC','Noto Serif KR','Noto Sans KR',serif; color:#1E3A8A; font-weight:600; font-size:16px; letter-spacing:.04em; margin-right:5px; line-height:1.25; vertical-align:-1px}
+.vhanja .hc{white-space:nowrap; display:inline-flex; align-items:baseline}
+.vhanja .hc b{font-family:'Noto Serif TC','Noto Serif KR','Noto Sans KR',serif; font-size:17px; font-weight:600; margin:0 3px 0 0; color:#0F172A; letter-spacing:.04em; vertical-align:-1px}
+.vhanja .hsep{color:#94A3B8; margin:0 4px; align-self:center}
 .vmean{margin-top:5px; font-size:13.5px; font-weight:500; color:#475569; line-height:1.55}
 
 .explain{margin:0; font-size:14px; font-weight:500; color:#475569; line-height:1.72}
@@ -638,10 +638,12 @@ function renderCardTabs(u, curId){
 function vocabHTML(c){
   var h = '';
   (c.vocab || []).forEach(function(v){
+    var parts = (v.parts || []).filter(function(p){ return p && p.ch; });
+    var hj = String(v.hj || '').trim();
     h += '<div class="vocab">';
-    h += '<span class="vterm">' + mf(v.t) + (v.hj ? '<small>' + esc(v.hj) + '</small>' : '') + '</span>';
-    if(v.parts && v.parts.length){
-      h += '<div class="vhanja"><b>' + esc(v.hj || '') + '</b>' + v.parts.map(function(p){
+    h += '<span class="vterm">' + mf(v.t) + (hj ? '<small>' + esc(hj) + '</small>' : '') + '</span>';
+    if(parts.length){
+      h += '<div class="vhanja">' + (hj ? '<b>' + esc(hj) + '</b>' : '') + parts.map(function(p){
         return '<span class="hc"><b>' + esc(p.ch) + '</b>' + esc(p.hun) + ' ' + esc(p.eum) + '</span>';
       }).join('<span class="hsep">·</span>') + '</div>';
     }
@@ -680,7 +682,10 @@ function cardDetailHTML(u, c){
     + '<div class="cdbread">' + esc(tr ? tr.n : '') + ' · ' + esc(A.n) + ' · ' + esc(un.name) + '</div>'
     + '<div class="cdtitle">' + mf(c.n) + '</div>'
     + '<div class="cdbadge' + (st === 'done' ? ' on' : st === 'ing' ? ' ing' : '') + '">' + btxt + ' · ' + esc(A.n) + ' 영역</div>'
-    + '<div class="cdsub">' + (c.hj ? '한자 <span class="hjsub">' + esc(c.hj) + '</span> · ' : '') + esc(c.en || '') + '</div>'
+    + (function(){
+        var sub = (c.hj ? '한자 <span class="hjsub">' + esc(c.hj) + '</span>' : '') + (c.hj && c.en ? ' · ' : '') + esc(c.en || '');
+        return sub ? '<div class="cdsub">' + sub + '</div>' : '';
+      })()
     + '</div>';
 
   /* 1. 핵심 어휘 (+ 한자 훈·음 어원) */
