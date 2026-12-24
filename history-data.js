@@ -15,7 +15,7 @@ window.HISTORY_ART = {"axe":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\
 window.HISTORY.ebs = {
   "1": {"yt": "1sNzVwm9fNA", "ch": "EBS BOOK STORY", "title": "구석기 사람들은 왜 🏡집이❌없었을까?_포인트한국사EP01.구석기시대", "checked": "2026-12-24", "oembed": 200},
   "2": {"yt": "Ygx5iR2Y0ug", "ch": "EBS 키즈", "title": "똑똑 문화재 박사 - 2화 빗살무늬토기", "checked": "2026-12-24", "oembed": 200},
-  "3": {"yt": "KuLit6OmTyI", "ch": "EBSCulture (EBS 교양)", "title": "[문화유산 코리아] 세계에서 가장 큰 고인돌이 우리나라에! 고인돌", "checked": "2026-12-24", "oembed": 200},
+  "3": {"yt": "PTV9i6d_clk", "ch": "EBSi ", "title": "EBS [사회탐구] 한국사-청동기 시대의 생활양식과 환경은?", "checked": "2026-12-24", "oembed": 200},
   "4": {"yt": "PJg6aEOxWK0", "ch": "EBSi ", "title": "EBS [사회탐구] 한국사-철기 시대의 생활양식과 환경은?", "checked": "2026-12-24", "oembed": 200},
   "5": {"yt": "iK2e2OQP2Co", "ch": "EBS Learning", "title": "초등 스토리 한국사(1) - 01강 선사시대의 생활 모습 (1)", "checked": "2026-12-24", "oembed": 200},
   "6": {"yt": "yqqFMk42CCs", "ch": "EBSCulture (EBS 교양)", "title": "역사채널e - The history channel e_반구대 암각화_#001", "checked": "2026-12-24", "oembed": 200},
@@ -33,7 +33,7 @@ window.HISTORY.ebs = {
   "18": {"yt": "5fcXe8_DfxE", "ch": "EBS 키즈", "title": "[EBS놀이터] 역사가 술술📰｜삼국시대 이야기｜통일신라와 후삼국 이야기｜역사｜한국사｜2편 모아보기", "checked": "2026-12-24", "oembed": 200},
   "19": {"yt": "NSn-KjxkMec", "ch": "EBS BOOK STORY", "title": "신라는 어떻게 삼국을 통일할 수 있었을까?_포인트한국사 EP09. 신라의 삼국 통일", "checked": "2026-12-24", "oembed": 200},
   "20": {"yt": "YVsHXa03YAM", "ch": "EBS 키즈", "title": "역사가 술술 - 술술 풀리는 통일신라와 후삼국 이야기_#001", "checked": "2026-12-24", "oembed": 200},
-  "21": {"yt": "sUyb2Fxk31w", "ch": "EBSCulture (EBS 교양)", "title": "[문화유산 코리아] 세계 유일 인조석굴, 신라의 과학기술과 예술의 집대성", "checked": "2026-12-24", "oembed": 200},
+  "21": {"yt": "M7Nrz9kWaqE", "ch": "EBSDocumentary (EBS 다큐)", "title": "[골때리는 세계유산] 1995년 석굴암⦁불국사 (2)", "checked": "2026-12-24", "oembed": 200},
   "22": {"yt": "XDmz9zx9H0M", "ch": "EBS 키즈", "title": "[EBS놀이터] 역사가 술술📰｜대조영, 옛 고구려 땅에 발해를 세우다｜대조영, 옛 고구려 땅에 발해를 세우다｜역사｜한국사｜2편 모아보기", "checked": "2026-12-24", "oembed": 200},
   "23": {"yt": "vj7A2aKAwGE", "ch": "EBS BOOK STORY", "title": "신라와 발해의 𝑭𝑳𝑬𝑿한 문화 살펴보자!_포인트한국사 EP11.신라와 발해의 문화", "checked": "2026-12-24", "oembed": 200},
   "24": {"yt": "RSUcKiaF7dE", "ch": "EBS Learning", "title": "초등 사회 개념잡기 - 03강 통일신라,발해,왕건   _#001", "checked": "2026-12-24", "oembed": 200},
