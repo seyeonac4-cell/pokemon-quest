@@ -207,6 +207,17 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .stepEyebrow.s5{background:#7C3AED}
 .hookQ{margin:10px 0 0; font-size:19px; font-weight:900; color:var(--nv); letter-spacing:-.03em; line-height:1.36}
 
+/* EBS 영상 보기 버튼 (2026-12-24 · oembed HTTP 200 확인 영상) */
+.ebsBox{margin-top:11px}
+.ebsBtn{display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:52px; padding:10px 14px; border-radius:14px; background:linear-gradient(135deg,#0F766E,#0E8A7F); color:#fff; font-size:15.5px; font-weight:900; letter-spacing:-.02em; text-decoration:none; box-shadow:0 4px 12px rgba(15,118,110,.26); border:1px solid #0B5F58; -webkit-tap-highlight-color:transparent}
+.ebsBtn:active{transform:translateY(1px)}
+.ebsBtn .ebsPlay{font-size:13px; line-height:1}
+.ebsBtn .ebsOut{font-size:15px; line-height:1; opacity:.94}
+.ebsMeta{margin:7px 2px 0; display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; font-size:11.5px; font-weight:800; color:#445067; line-height:1.45; text-align:center}
+.ebsMeta .ebsCh{flex:0 0 auto; color:#0B5F58; font-weight:900; background:var(--teal2); border:1px solid #9BD5CB; border-radius:999px; padding:1px 8px; white-space:nowrap}
+.ebsMeta .ebsTitle{min-width:0; overflow-wrap:anywhere}
+.ebsHint{margin:5px 2px 0; font-size:11.5px; font-weight:700; color:#6B7689; line-height:1.5; text-align:center; letter-spacing:-.005em}
+
 /* 삽화 */
 .cdart{margin:10px 0 0; border-radius:15px; overflow:hidden; border:1px solid #EADCC4; background:#F6EFE2; box-shadow:0 5px 16px rgba(150,100,40,.16), 0 2px 6px rgba(16,24,40,.06)}
 .cdart .artsvg{display:block; width:100%; height:auto}
@@ -1041,12 +1052,25 @@ function renderStep(){
 }
 
 /* ① 도입 스토리 */
+/* EBS 유튜브 영상 버튼 — history-data.js 의 HISTORY.ebs (oembed HTTP 200 확인 완료) */
+function ebsHTML(c){
+  var e = (window.HISTORY && window.HISTORY.ebs) ? window.HISTORY.ebs[c.i] : null;
+  if(!e || !e.yt) return '';
+  var url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(e.yt);
+  return '<div class="ebsBox" id="ebsBox">'
+    + '<a class="ebsBtn" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="EBS 영상 보기 — ' + esc(e.ch) + ' · ' + esc(e.title) + ' (유튜브 새 창에서 열기)">'
+    + '<span class="ebsPlay" aria-hidden="true">▶</span><span>EBS 영상 보기</span><span class="ebsOut" aria-hidden="true">↗</span></a>'
+    + '<p class="ebsMeta"><span class="ebsCh">' + esc(e.ch) + '</span><span class="ebsTitle">' + esc(e.title) + '</span></p>'
+    + '<p class="ebsHint">보고 나서 뒤로가기를 눌러 줘. 유튜브 앱이 열렸다면 한국사 창으로 돌아와!</p>'
+    + '</div>';
+}
 function stepStoryHTML(){
   var c = byId[L.cid], e = eraOf[c.era];
   var bub = (c.hook && c.hook.bubbles) || [];
   var h = '<section class="lsCard" id="stepStory">'
     + '<span class="stepEyebrow">🎬 도입 스토리 · 이야기 열기</span>'
     + '<h2 class="hookQ">' + esc(c.hook.q) + '</h2>';
+  h += ebsHTML(c);
   if(c.storyOpen && c.storyOpen.length){
     h += '<div class="storyOpen">' + c.storyOpen.map(function(p){ return '<p>' + rich(p) + '</p>'; }).join('') + '</div>';
   }
