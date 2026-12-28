@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<!-- design: utility (Pro Utility — 생활 도구, DESIGN.md 4장) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="공부 지킴이">
+<meta name="description" content="공부를 멈추거나 자리를 비우면 알려 주는 기기 안 카메라 움직임 감지 웹앱. 영상은 저장·전송하지 않아요.">
+<title>📷 공부 지킴이</title>
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+window.__errs=[];
+addEventListener('error',function(e){try{__errs.push(String(e.message||(e.error&&e.error.message)||e.type)+' @'+(e.filename||'')+':'+(e.lineno||''))}catch(_){}});
+addEventListener('unhandledrejection',function(e){try{__errs.push('rejection: '+String(e.reason))}catch(_){}});
+</script>
+<style>
+:root{
+  --bg:#F5F7FA; --card:#FFFFFF; --ink:#101828; --ink2:#5A6473; --line:#E4E8EF;
+  --action:#0F766E; --action2:#1D4ED8; --warn:#B45309; --danger:#B42318; --ok:#067647;
+  --focus:#067647; --pause:#B45309; --alert:#B42318;
+  --ok-soft:#EAFBF3; --ok-line:#B7EBD4;
+  --stage:#0B1220; --stage-ink:#E5E7EB; --sw-off:#94A3B8;
+  --r-card:16px; --r-input:10px;
+  --shadow:0 1px 2px rgba(16,24,40,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1220; --card:#111A2B; --ink:#E8EDF5; --ink2:#9AA8BD; --line:#243149;
+    --action:#14B8A6; --action2:#60A5FA; --warn:#F59E0B; --danger:#F87171; --ok:#34D399;
+    --focus:#34D399; --pause:#FBBF24; --alert:#F87171;
+    --ok-soft:rgba(52,211,153,.12); --ok-line:rgba(52,211,153,.35);
+    --stage:#050A14; --stage-ink:#E5E7EB; --sw-off:#475569;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1220; --card:#111A2B; --ink:#E8EDF5; --ink2:#9AA8BD; --line:#243149;
+  --action:#14B8A6; --action2:#60A5FA; --warn:#F59E0B; --danger:#F87171; --ok:#34D399;
+  --focus:#34D399; --pause:#FBBF24; --alert:#F87171;
+  --ok-soft:rgba(52,211,153,.12); --ok-line:rgba(52,211,153,.35);
+  --stage:#050A14; --stage-ink:#E5E7EB; --sw-off:#475569;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  font-size:15px; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+[hidden]{display:none !important}
+h1,h2,p,ol,ul{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* 상단 요약 바 */
+.topbar{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:980px;margin:0 auto;min-height:58px;display:flex;align-items:center;gap:10px;padding:6px 14px;padding-top:calc(6px + env(safe-area-inset-top))}
+.tb-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.tb-logo{font-size:24px;line-height:1}
+.tb-title{font-size:18px;font-weight:800;line-height:1.2}
+.tb-sub{font-size:12.5px;font-weight:700;color:var(--ink2);line-height:1.3;margin-top:1px}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:18px;flex:none;display:flex;align-items:center;justify-content:center}
+
+.wrap{max-width:980px;margin:0 auto;padding:12px 14px 136px;display:grid;grid-template-columns:1fr;gap:12px}
+.col-main,.col-side{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (min-width:860px){
+  .wrap{grid-template-columns:1.04fr .96fr;align-items:start}
+}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);padding:14px;box-shadow:var(--shadow);min-width:0}
+.card-h{font-size:17px;font-weight:800;margin-bottom:8px}
+
+.privacy{display:flex;gap:8px;align-items:flex-start;background:var(--ok-soft);border:1px solid var(--ok-line);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700;line-height:1.45}
+
+/* 카메라 무대 */
+.stage{position:relative;aspect-ratio:4/3;background:var(--stage);border-radius:12px;overflow:hidden;border:2px solid transparent}
+.stage[data-state="alert"]{border-color:var(--alert);animation:stagePulse 1.1s ease-in-out infinite}
+@keyframes stagePulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}50%{box-shadow:0 0 0 5px rgba(248,113,113,.35)}}
+#cam{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+.stage[data-mode="off"] #cam,.stage[data-mode="off"] #roiBox,.stage[data-mode="off"] #countdown{display:none}
+.stage[data-mode="sim"] #cam{display:none}
+.cam-off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;text-align:center;color:#CBD5E1}
+.cam-off-ico{font-size:32px;line-height:1}
+.cam-off-t{font-size:14px;font-weight:600;line-height:1.45;color:#CBD5E1}
+.cam-off-sub{font-size:12.5px;color:#94A3B8}
+.cam-off .btn{margin-top:4px}
+.sim-stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding-bottom:8px;background:#101B2E;color:#CBD5E1}
+.sim-desk{display:flex;align-items:flex-end;gap:10px;font-size:44px;line-height:1}
+.sim-kid{display:inline-block;transform-origin:50% 90%}
+.sim-kid.moving{animation:wiggle .45s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:rotate(-7deg) translateY(0)}to{transform:rotate(7deg) translateY(-6px)}}
+
+.roi-box{position:absolute;border:2px dashed #34D399;background:rgba(52,211,153,.10);border-radius:8px;touch-action:none;cursor:move;z-index:3}
+.stage[data-state="idle"] .roi-box{border-color:#94A3B8;background:rgba(148,163,184,.08)}
+.stage[data-state="pause"] .roi-box{border-color:#FBBF24;background:rgba(251,191,36,.12)}
+.stage[data-state="alert"] .roi-box{border-color:#F87171;background:rgba(248,113,113,.16)}
+.roi-tag{position:absolute;left:5px;top:5px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:2px 7px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.roi-handle{position:absolute;right:-1px;bottom:-1px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;background:rgba(0,0,0,.42);border-radius:10px 0 8px 0;cursor:nwse-resize;touch-action:none;user-select:none}
+
+.status-badge{position:absolute;left:10px;top:10px;z-index:4;background:rgba(15,23,42,.80);color:#fff;padding:7px 12px;border-radius:999px;font-size:13.5px;font-weight:800;line-height:1.2;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-badge[data-st="focus"]{color:#6EE7B7}
+.status-badge[data-st="pause"]{color:#FDE68A}
+.status-badge[data-st="alert"]{color:#FCA5A5}
+
+.countdown{position:absolute;left:10px;bottom:10px;z-index:4;background:rgba(15,23,42,.88);color:#FDE68A;padding:8px 14px 9px;border-radius:12px;min-width:156px;text-align:center;font-size:14px;font-weight:800;line-height:1.2}
+.count-track{height:5px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:7px;overflow:hidden}
+.count-bar{height:100%;width:100%;border-radius:99px;background:#FBBF24;transition:width .45s linear}
+
+.cam-ctrl{display:flex;gap:8px;margin-top:12px}
+.cam-ctrl .btn{flex:1}
+.sim-row{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer}
+.sim-row .sw-t{font-size:14px;font-weight:700}
+.sim-row .sw-d{margin-left:auto;font-size:12px;font-weight:600;color:var(--ink2);text-align:right}
+
+.meter-row{display:flex;align-items:center;gap:10px;margin-top:6px}
+.meter-l{font-size:13px;font-weight:700;color:var(--ink2);flex:none}
+.meter{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter-bar{height:100%;width:0%;border-radius:99px;background:var(--action);transition:width .4s linear}
+.meter-bar[data-zone="off"]{background:var(--warn)}
+.meter-v{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;width:44px;text-align:right;flex:none}
+.meter-hint{font-size:12.5px;font-weight:600;color:var(--ink2);margin-top:4px}
+
+/* 알림 배너 */
+.alert-banner{background:var(--danger);color:#fff;border-radius:var(--r-card);padding:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ab-ico{font-size:26px;line-height:1}
+.ab-tx{flex:1;min-width:150px}
+.ab-tx b{display:block;font-size:18px;font-weight:900;line-height:1.25}
+.ab-tx p{font-size:13.5px;font-weight:600;opacity:.95;margin-top:2px}
+
+/* 통계 */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{padding:10px 6px;text-align:center}
+.stat-l{font-size:12px;font-weight:700;color:var(--ink2);line-height:1.3}
+.stat-v{font-size:clamp(17px,5.2vw,22px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:3px}
+
+/* 기록 */
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.card-head h2{font-size:17px;font-weight:800}
+.timeline{list-style:none;padding:0;max-height:260px;overflow-y:auto}
+.timeline li{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px;font-weight:600;line-height:1.4}
+.timeline li:last-child{border-bottom:none}
+.tl-time{flex:none;width:62px;font-size:12.5px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;padding-top:1px}
+.tl-dot{flex:none;width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--ink2)}
+.tl-dot.k-focus,.tl-dot.k-back{background:var(--focus)}
+.tl-dot.k-pause{background:var(--pause)}
+.tl-dot.k-alert,.tl-dot.k-realert{background:var(--alert)}
+.tl-dot.k-start,.tl-dot.k-resume{background:var(--action)}
+.tl-empty{font-size:13.5px;color:var(--ink2);line-height:1.5;padding:10px 0 4px}
+
+/* 버튼 · 입력 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-input);border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;line-height:1.2;text-align:center;transition:transform .08s ease}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn-primary{background:var(--action);border-color:var(--action);color:#fff}
+.btn-white{background:#fff;border-color:#fff;color:#B42318;font-weight:800}
+.btn-danger-outline{background:transparent;border-color:var(--danger);color:var(--danger)}
+.btn-ghost{background:transparent}
+.btn-sm{min-height:44px;padding:0 12px;font-size:14px}
+.btn.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+
+.inp{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:var(--r-input);padding:0 12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:600}
+select.inp{appearance:auto}
+.inp:focus-visible,.btn:focus-visible,.pill:focus-visible,.chip:focus-visible{outline:2px solid var(--action2);outline-offset:2px}
+.inp-row{display:flex;gap:8px;align-items:center}
+.inp-row .inp{flex:1;min-width:0}
+
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:999px;background:var(--sw-off);position:relative;flex:none;cursor:pointer;transition:background .15s;border:none;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw:checked{background:var(--action)}
+.sw:checked::after{left:25px}
+.sw:disabled{opacity:.4}
+.sw-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:700;cursor:pointer}
+.sw-row.sub{padding-left:16px;font-size:14px;font-weight:600;min-height:44px}
+.sw-row.static{cursor:default}
+.sw-row input:disabled + span{opacity:.55}
+
+.fld{padding:10px 0;border-top:1px solid var(--line)}
+.fld:first-of-type{border-top:none;padding-top:2px}
+.fld-l{display:block;font-size:13px;font-weight:800;color:var(--ink2);margin-bottom:6px}
+.fld-d{font-size:12.5px;font-weight:600;color:var(--ink2);line-height:1.45;margin-top:4px}
+.fld-d2{font-weight:600;color:var(--ink2);font-size:12px;margin-left:4px}
+
+.chips,.pills{display:flex;flex-wrap:wrap;gap:8px}
+.chip,.pill{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;line-height:1.1}
+.chip[aria-pressed="true"],.pill[aria-pressed="true"]{background:var(--action);border-color:var(--action);color:#fff}
+.pills .pill{flex:1 1 auto;min-width:64px;padding:0 10px}
+#childChips{margin-bottom:8px}
+#childChips .chip{flex:1 1 auto}
+
+.roi-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.roi-grid label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.roi-grid label span{float:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.roi-grid input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--action)}
+
+.push-status{font-size:13px;font-weight:700;line-height:1.45;margin-top:8px;min-height:0}
+.push-status[data-kind="ok"]{color:var(--ok)}
+.push-status[data-kind="err"]{color:var(--danger)}
+.push-status[data-kind="sending"]{color:var(--ink2)}
+
+.howto summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:800;cursor:pointer}
+.howto ol{padding-left:20px;font-size:14px;font-weight:600;line-height:1.6;color:var(--ink)}
+.howto li{margin:4px 0}
+
+/* 하단 고정 액션 바 */
+.bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.bottom-in{max-width:980px;margin:0 auto;display:flex;gap:10px}
+.bottom-in .btn{flex:1}
+
+/* 까만 화면 모드 */
+.blackout{position:fixed;inset:0;z-index:90;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;user-select:none}
+.bo-clock{font-size:54px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+.bo-status{font-size:18px;font-weight:800;color:#9CA3AF;text-align:center;padding:0 20px}
+.blackout[data-state="focus"] .bo-status{color:#34D399}
+.blackout[data-state="pause"] .bo-status{color:#FBBF24}
+.blackout[data-state="alert"] .bo-status{color:#F87171;animation:boBlink 1s steps(2,start) infinite}
+@keyframes boBlink{to{opacity:.35}}
+.bo-hint{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom));font-size:13px;font-weight:600;color:#6B7280;text-align:center;padding:0 20px}
+
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:95;background:rgba(15,23,42,.94);color:#fff;font-size:13.5px;font-weight:700;padding:10px 16px;border-radius:999px;max-width:calc(100vw - 32px);text-align:center;line-height:1.4}
+
+@media (prefers-reduced-motion: reduce){
+  .stage[data-state="alert"],.sim-kid.moving,.blackout[data-state="alert"] .bo-status{animation:none}
+  .meter-bar,.count-bar{transition:none}
+  .btn{transition:none}
+}
+</style>
+</head>
+<body data-state="idle">
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="tb-left">
+      <span class="tb-logo" aria-hidden="true">📷</span>
+      <div>
+        <h1 class="tb-title">공부 지킴이</h1>
+        <div class="tb-sub" id="topState">⚪ 시작 전</div>
+      </div>
+    </div>
+    <button type="button" class="icon-btn" id="themeBtn" aria-label="다크/라이트 모드 바꾸기">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="col-main">
+    <div class="privacy">🔒 영상은 어디에도 저장·전송되지 않아요! 기기 안에서 움직임 수치만 계산해요.</div>
+
+    <section class="card cam-card" aria-label="카메라 미리보기">
+      <div class="stage" id="stage" data-mode="off" data-state="idle">
+        <video id="cam" autoplay playsinline muted></video>
+        <div class="sim-stage" id="simStage" hidden>
+          <div class="sim-desk"><span class="sim-kid" id="simKid">👧</span><span>📖</span></div>
+        </div>
+        <div class="cam-off" id="camOff">
+          <div class="cam-off-ico" aria-hidden="true">📷</div>
+          <p class="cam-off-t">카메라를 켜면 기기 안에서만<br>공부하는 모습을 살펴봐요</p>
+          <button type="button" class="btn btn-primary" id="camOffBtn">📷 카메라 켜기</button>
+          <p class="cam-off-sub">카메라가 없어도 <b>체험 모드</b>로 먼저 둘러볼 수 있어요</p>
+        </div>
+        <div class="roi-box" id="roiBox" aria-label="공부 영역 박스 — 끌어서 옮기기">
+          <span class="roi-tag">공부 영역</span>
+          <span class="roi-handle" id="roiHandle" aria-label="공부 영역 크기 조절">⤡</span>
+        </div>
+        <div class="status-badge" id="statusBadge" data-st="idle">⚪ 시작 전</div>
+        <div class="countdown" id="countdown" hidden>
+          <span>⏳ <b id="countdownSec">15</b>초 뒤 알림</span>
+          <div class="count-track"><div class="count-bar" id="countBar"></div></div>
+        </div>
+      </div>
+      <div class="cam-ctrl">
+        <button type="button" class="btn btn-primary" id="camBtn">📷 카메라 켜기</button>
+        <button type="button" class="btn" id="flipBtn" disabled>🔄 전면↔후면</button>
+      </div>
+      <label class="sim-row">
+        <input type="checkbox" class="sw" id="simSwitch">
+        <span class="sw-t">🧪 체험/테스트 모드</span>
+        <span class="sw-d">카메라 없이 둘러보기</span>
+      </label>
+      <div class="meter-row">
+        <span class="meter-l">움직임</span>
+        <div class="meter" aria-hidden="true"><div class="meter-bar" id="motionBar" data-zone="on"></div></div>
+        <span class="meter-v" id="motionVal">—</span>
+      </div>
+      <div class="meter-hint" id="motionHint">멈춤 기준: 움직임 6 미만 (민감도 보통)</div>
+    </section>
+
+    <section class="alert-banner" id="alertBanner" role="alert" hidden>
+      <div class="ab-ico" aria-hidden="true">🔴</div>
+      <div class="ab-tx">
+        <b>공부 멈춤 / 자리 이탈!</b>
+        <p id="alertSub">공부가 멈췄어요.</p>
+      </div>
+      <button type="button" class="btn btn-white" id="alertResume">다시 공부 시작</button>
+    </section>
+
+    <section class="stats" aria-label="오늘 통계">
+      <div class="card stat"><div class="stat-l">오늘 집중 시간</div><div class="stat-v" id="statFocus">—</div></div>
+      <div class="card stat"><div class="stat-l">멈춤·이탈 횟수</div><div class="stat-v" id="statAlerts">—</div></div>
+      <div class="card stat"><div class="stat-l">집중률</div><div class="stat-v" id="statRate">—</div></div>
+    </section>
+
+    <section class="card log-card" aria-label="오늘의 기록">
+      <div class="card-head">
+        <h2>오늘의 기록</h2>
+        <button type="button" class="btn btn-sm btn-ghost" id="resetLogBtn">기록 초기화</button>
+      </div>
+      <ul class="timeline" id="timeline"></ul>
+    </section>
+  </div>
+
+  <div class="col-side">
+    <section class="card" aria-label="감지 기준 설정">
+      <h2 class="card-h">감지 기준</h2>
+      <div class="fld">
+        <label class="fld-l" for="childInput">아이 이름</label>
+        <div class="chips" id="childChips">
+          <button type="button" class="chip" data-child="윤진" aria-pressed="false">윤진</button>
+          <button type="button" class="chip" data-child="형원" aria-pressed="false">형원</button>
+          <button type="button" class="chip" data-child="윤진·형원" aria-pressed="false">윤진·형원</button>
+        </div>
+        <input type="text" id="childInput" class="inp" maxlength="20" placeholder="직접 입력 (예: 윤진·형원)" autocomplete="off">
+      </div>
+      <div class="fld">
+        <div class="fld-l" id="alarmLbl">멈춤/이탈 알람 기준 시간</div>
+        <div class="pills" id="alarmPills" role="group" aria-labelledby="alarmLbl">
+          <button type="button" class="pill" data-sec="15" aria-pressed="false">15초</button>
+          <button type="button" class="pill" data-sec="30" aria-pressed="false">30초</button>
+          <button type="button" class="pill" data-sec="60" aria-pressed="false">1분</button>
+          <button type="button" class="pill" data-sec="120" aria-pressed="false">2분</button>
+          <button type="button" class="pill" data-sec="180" aria-pressed="false">3분</button>
+          <button type="button" class="pill" data-sec="300" aria-pressed="false">5분</button>
+        </div>
+      </div>
+      <div class="fld">
+        <div class="fld-l" id="sensLbl">민감도</div>
+        <div class="pills" id="sensPills" role="group" aria-labelledby="sensLbl">
+          <button type="button" class="pill" data-sens="low" aria-pressed="false">낮음</button>
+          <button type="button" class="pill" data-sens="mid" aria-pressed="false">보통</button>
+          <button type="button" class="pill" data-sens="high" aria-pressed="false">높음</button>
+        </div>
+        <p class="fld-d">연필 움직임까지 잡으려면 ‘높음’을 골라요.</p>
+      </div>
+      <div class="fld">
+        <div class="fld-l" id="coolLbl">알람 재발송 쿨다운</div>
+        <div class="pills" id="coolPills" role="group" aria-labelledby="coolLbl">
+          <button type="button" class="pill" data-cool="60" aria-pressed="false">1분</button>
+          <button type="button" class="pill" data-cool="120" aria-pressed="false">2분</button>
+          <button type="button" class="pill" data-cool="180" aria-pressed="false">3분</button>
+          <button type="button" class="pill" data-cool="300" aria-pressed="false">5분</button>
+        </div>
+        <p class="fld-d">계속 멈춰 있으면 이 간격으로 다시 알려요.</p>
+      </div>
+      <div class="fld">
+        <div class="fld-l">공부 영역(ROI) <span class="fld-d2">점선 박스를 끌어서도 옮길 수 있어요</span></div>
+        <div class="roi-grid">
+          <label>좌우 위치 <span id="roiXv">15%</span><input type="range" id="roiX" min="0" max="90" step="1" value="15"></label>
+          <label>위아래 위치 <span id="roiYv">15%</span><input type="range" id="roiY" min="0" max="90" step="1" value="15"></label>
+          <label>박스 너비 <span id="roiWv">70%</span><input type="range" id="roiW" min="10" max="100" step="1" value="70"></label>
+          <label>박스 높이 <span id="roiHv">70%</span><input type="range" id="roiH" min="10" max="100" step="1" value="70"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="알람 설정">
+      <h2 class="card-h">알람</h2>
+      <div class="fld">
+        <label class="sw-row"><input type="checkbox" class="sw" id="soundSwitch"><span>① 현장 소리 알림</span></label>
+        <p class="fld-d">부드러운 딩동 소리로 알려 줘요.</p>
+        <label class="sw-row sub"><input type="checkbox" class="sw" id="voiceSwitch"><span>음성 안내도 함께</span></label>
+        <p class="fld-d">“잠깐! 공부 멈췄어, 다시 집중해 볼까?” (음성 지원 기기)</p>
+        <button type="button" class="btn btn-sm" id="soundTestBtn" style="margin-top:8px">🔔 소리 미리 듣기</button>
+      </div>
+      <div class="fld">
+        <label class="sw-row"><input type="checkbox" class="sw" id="pushSwitch"><span>② 엄마 폰 푸시 (ntfy)</span></label>
+        <p class="fld-d">엄마 폰의 ntfy 앱이 구독한 토픽으로 1초 만에 알림을 보내요.</p>
+        <label class="fld-l" for="ntfyTopic" style="margin-top:8px">ntfy 토픽</label>
+        <div class="inp-row">
+          <input type="text" id="ntfyTopic" class="inp" maxlength="60" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="button" class="btn btn-sm" id="copyTopicBtn">📋 복사</button>
+        </div>
+        <label class="fld-l" for="ntfyServer" style="margin-top:8px">ntfy 서버</label>
+        <select id="ntfyServer" class="inp">
+          <option value="https://ntfy.sh">ntfy.sh (기본)</option>
+          <option value="https://ntfy.envs.net">ntfy.envs.net (대체)</option>
+          <option value="https://ntfy.adminforge.de">ntfy.adminforge.de (대체)</option>
+          <option value="https://ntfy.hostux.net">ntfy.hostux.net (대체)</option>
+        </select>
+        <p class="fld-d">⚠️ ntfy.sh는 2026-12-16부터 다른 웹사이트에서 보내는 푸시를 막아요(403). ‘대체’ 서버를 고르면 받는 폰의 ntfy 앱에서도 같은 서버·토픽을 구독해야 받아요.</p>
+        <button type="button" class="btn btn-sm" id="testPushBtn" style="margin-top:8px">📨 테스트 푸시 보내기</button>
+        <div class="push-status" id="pushStatus" role="status" aria-live="polite"></div>
+      </div>
+      <div class="fld">
+        <div class="sw-row static"><span>③ 화면 경고 + 오늘의 기록</span></div>
+        <p class="fld-d">공부가 멈추면 빨간 경고와 진동이 함께 표시되고, 오늘 기록에 남아요.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-label="거치 편의">
+      <h2 class="card-h">거치 편의</h2>
+      <label class="sw-row"><input type="checkbox" class="sw" id="wakeSwitch"><span>화면 켜짐 유지</span></label>
+      <p class="fld-d" id="wakeNote">거치해 둔 동안 화면이 꺼지지 않게 해 줘요.</p>
+    </section>
+
+    <details class="card howto">
+      <summary>사용법 3단계</summary>
+      <ol>
+        <li>거치할 기기에서 <b>카메라 켜기</b>를 누르고 카메라 권한을 허용해요.</li>
+        <li>미리보기 위 점선 박스를 아이 책상·자리로 옮겨요.</li>
+        <li>알람 기준·민감도를 고르고 <b>까만 화면</b>으로 두면 준비 끝!</li>
+      </ol>
+    </details>
+  </div>
+</main>
+
+<div class="bottom-bar">
+  <div class="bottom-in">
+    <button type="button" class="btn" id="blackoutBtn">⚫ 까만 화면</button>
+    <button type="button" class="btn btn-primary" id="resumeBtn">▶ 다시 공부 시작</button>
+  </div>
+</div>
+
+<div class="blackout" id="blackout" role="dialog" aria-label="까만 화면 모드" hidden>
+  <div class="bo-clock" id="blackClock">--:--</div>
+  <div class="bo-status" id="blackStatus">⚪ 시작 전</div>
+  <div class="bo-hint" id="blackHint">화면을 누르면 돌아가요</div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 상수 ================= */
+  var KEYS = { set:'studyGuard.settings.v1', days:'studyGuard.days.v1', theme:'studyGuard.theme.v1' };
+  var NTFY_TOPIC_DEFAULT = 'pokemon-quest-lim-7660-k9x2';
+  var NTFY_SERVER_DEFAULT = 'https://ntfy.sh';
+  var SERVERS = [ 'https://ntfy.sh', 'https://ntfy.envs.net', 'https://ntfy.adminforge.de', 'https://ntfy.hostux.net' ];
+  var TOPIC_RE = /^[A-Za-z0-9_-]{3,60}$/;
+  var SENS = { low:{ thr:12 }, mid:{ thr:6 }, high:{ thr:2.5 } };
+  var SENS_KO = { low:'낮음', mid:'보통', high:'높음' };
+  var ALARM_SECS = [15,30,60,120,180,300];
+  var COOL_SECS = [60,120,180,300];
+  var TICK_MS = 500;
+  var VW = 160, VH = 120;
+  var DEFAULTS = {
+    child:'윤진', alarmSec:15, sens:'mid', cooldownSec:60,
+    roi:{ x:15, y:15, w:70, h:70 },
+    soundOn:true, voiceOn:true, pushOn:true,
+    ntfyTopic:NTFY_TOPIC_DEFAULT, ntfyServer:NTFY_SERVER_DEFAULT, wakeOn:false
+  };
+
+  /* ================= DOM ================= */
+  function $(id){ return document.getElementById(id); }
+  var stage=$('stage'), video=$('cam'), camOff=$('camOff'), camOffBtn=$('camOffBtn'), simStage=$('simStage'), simKid=$('simKid');
+  var roiBox=$('roiBox'), roiHandle=$('roiHandle');
+  var statusBadge=$('statusBadge'), countdown=$('countdown'), countdownSec=$('countdownSec'), countBar=$('countBar');
+  var camBtn=$('camBtn'), flipBtn=$('flipBtn'), simSwitch=$('simSwitch');
+  var motionBar=$('motionBar'), motionVal=$('motionVal'), motionHint=$('motionHint');
+  var alertBanner=$('alertBanner'), alertSub=$('alertSub'), alertResume=$('alertResume');
+  var statFocus=$('statFocus'), statAlerts=$('statAlerts'), statRate=$('statRate');
+  var timeline=$('timeline'), resetLogBtn=$('resetLogBtn');
+  var topState=$('topState'), themeBtn=$('themeBtn');
+  var childChips=$('childChips'), childInput=$('childInput');
+  var alarmPills=$('alarmPills'), sensPills=$('sensPills'), coolPills=$('coolPills');
+  var roiX=$('roiX'), roiY=$('roiY'), roiW=$('roiW'), roiH=$('roiH');
+  var roiXv=$('roiXv'), roiYv=$('roiYv'), roiWv=$('roiWv'), roiHv=$('roiHv');
+  var soundSwitch=$('soundSwitch'), voiceSwitch=$('voiceSwitch'), soundTestBtn=$('soundTestBtn');
+  var pushSwitch=$('pushSwitch'), ntfyTopic=$('ntfyTopic'), ntfyServer=$('ntfyServer'), copyTopicBtn=$('copyTopicBtn'), testPushBtn=$('testPushBtn'), pushStatus=$('pushStatus');
+  var wakeSwitch=$('wakeSwitch'), wakeNote=$('wakeNote');
+  var blackoutBtn=$('blackoutBtn'), resumeBtn=$('resumeBtn'), blackout=$('blackout'), blackClock=$('blackClock'), blackStatus=$('blackStatus'), blackHint=$('blackHint');
+  var toastEl=$('toast');
+
+  /* ================= 저장 ================= */
+  function loadSettings(){
+    var out = JSON.parse(JSON.stringify(DEFAULTS));
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEYS.set) || 'null');
+      if (raw && typeof raw === 'object'){
+        if (typeof raw.child === 'string' && raw.child.trim()) out.child = raw.child.trim().slice(0,20);
+        if (ALARM_SECS.indexOf(Number(raw.alarmSec)) >= 0) out.alarmSec = Number(raw.alarmSec);
+        if (raw.sens === 'low' || raw.sens === 'mid' || raw.sens === 'high') out.sens = raw.sens;
+        if (COOL_SECS.indexOf(Number(raw.cooldownSec)) >= 0) out.cooldownSec = Number(raw.cooldownSec);
+        if (raw.roi && typeof raw.roi === 'object'){
+          ['x','y','w','h'].forEach(function(k){ var v = Number(raw.roi[k]); if (isFinite(v)) out.roi[k] = Math.max(0, Math.min(100, v)); });
+          out.roi.w = Math.max(10, out.roi.w); out.roi.h = Math.max(10, out.roi.h);
+          out.roi.x = Math.min(out.roi.x, 100 - out.roi.w); out.roi.y = Math.min(out.roi.y, 100 - out.roi.h);
+        }
+        if (typeof raw.soundOn === 'boolean') out.soundOn = raw.soundOn;
+        if (typeof raw.voiceOn === 'boolean') out.voiceOn = raw.voiceOn;
+        if (typeof raw.pushOn === 'boolean') out.pushOn = raw.pushOn;
+        if (typeof raw.ntfyTopic === 'string' && raw.ntfyTopic.trim()) out.ntfyTopic = raw.ntfyTopic.trim().slice(0,60);
+        if (SERVERS.indexOf(raw.ntfyServer) >= 0) out.ntfyServer = raw.ntfyServer;
+        if (typeof raw.wakeOn === 'boolean') out.wakeOn = raw.wakeOn;
+      }
+    } catch(e){}
+    return out;
+  }
+  function saveSettings(){
+    try { localStorage.setItem(KEYS.set, JSON.stringify(S)); } catch(e){}
+  }
+  var saveSetT = null;
+  function saveSettingsDebounced(){
+    if (saveSetT) clearTimeout(saveSetT);
+    saveSetT = setTimeout(function(){ saveSetT = null; saveSettings(); }, 250);
+  }
+  function loadDays(){
+    try {
+      var raw = JSON.parse(localStorage.getItem(KEYS.days) || 'null');
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+    } catch(e){}
+    return {};
+  }
+  var dayCacheKey = '';
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function today(){
+    var k = todayKey();
+    if (!days[k] || typeof days[k] !== 'object') days[k] = { focusMs:0, awayMs:0, alerts:0, events:[] };
+    if (!Array.isArray(days[k].events)) days[k].events = [];
+    return days[k];
+  }
+  function saveDays(){
+    try {
+      var ks = Object.keys(days).sort();
+      while (ks.length > 21) { delete days[ks.shift()]; }
+      localStorage.setItem(KEYS.days, JSON.stringify(days));
+    } catch(e){}
+  }
+
+  /* ================= 상태 ================= */
+  var S = loadSettings();
+  var days = loadDays();
+  var state = 'idle';        // idle | focus | pause | alert
+  var running = false;
+  var simOn = false;
+  var camOn = false;
+  var facing = 'user';
+  var stream = null;
+  var tickTimer = null;
+  var lastTickAt = 0;
+  var stillSince = 0;        // 멈춤이 시작된 시각(ms). 0 = 없음
+  var lastAlertAt = 0;
+  var motion = null;         // 0~100
+  var prevGray = null;
+  var simT0 = 0;
+  var lastPush = null;
+  var dirty = 0;
+
+  /* ================= 유틸 ================= */
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function hhmmss(t){ var d = new Date(t); return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds()); }
+  function hhmm(t){ var d = new Date(t); return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+  function fmtSec(sec){ sec = Number(sec)||0; if (sec < 60) return sec + '초'; var m = Math.floor(sec/60), r = sec % 60; return r ? m + '분 ' + r + '초' : m + '분'; }
+  function fmtDur(ms){
+    var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    if (h > 0) return h + '시간 ' + m + '분';
+    if (m > 0) return m + '분 ' + sec + '초';
+    return sec + '초';
+  }
+  var toastT = null;
+  function toast(msg){
+    toastEl.textContent = msg; toastEl.hidden = false;
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function(){ toastEl.hidden = true; toastT = null; }, 2400);
+  }
+
+  /* ================= 로그 · 통계 렌더 ================= */
+  function logEvent(kind, msg){
+    var d = today();
+    d.events.push({ t: Date.now(), k: kind, msg: msg });
+    if (d.events.length > 200) d.events.splice(0, d.events.length - 200);
+    saveDays();
+    renderTimeline();
+    renderStats();
+  }
+  function renderTimeline(){
+    var d = today();
+    if (!d.events.length){
+      timeline.innerHTML = '<li class="tl-empty">아직 기록이 없어요. 카메라를 켜거나 체험 모드를 켜면 여기에 기록이 쌓여요.</li>';
+      return;
+    }
+    var h = '';
+    for (var i = d.events.length - 1; i >= 0; i--){
+      var ev = d.events[i];
+      h += '<li><span class="tl-time">' + hhmmss(ev.t) + '</span><span class="tl-dot k-' + esc(ev.k) + '"></span><span class="tl-msg">' + esc(ev.msg) + '</span></li>';
+    }
+    timeline.innerHTML = h;
+  }
+  function renderStats(){
+    var d = today();
+    var total = (d.focusMs || 0) + (d.awayMs || 0);
+    if (!total){
+      statFocus.textContent = '—'; statAlerts.textContent = '—'; statRate.textContent = '—';
+      return;
+    }
+    statFocus.textContent = fmtDur(d.focusMs || 0);
+    statAlerts.textContent = (d.alerts || 0) + '회';
+    statRate.textContent = Math.round((d.focusMs || 0) / total * 100) + '%';
+  }
+
+  /* ================= 상태 UI ================= */
+  var STATE_TXT = {
+    idle:  { badge:'⚪ 시작 전', top:'⚪ 시작 전', cls:'idle' },
+    focus: { badge:'🟢 공부 중', top:'🟢 공부 중', cls:'focus' },
+    pause: { badge:'🟡 잠깐 멈춤', top:'🟡 잠깐 멈춤 · 카운트다운', cls:'pause' },
+    alert: { badge:'🔴 공부 멈춤 / 자리 이탈!', top:'🔴 공부 멈춤 / 자리 이탈!', cls:'alert' }
+  };
+  function updateStatusUI(){
+    var m = STATE_TXT[state] || STATE_TXT.idle;
+    statusBadge.textContent = m.badge; statusBadge.dataset.st = m.cls;
+    topState.textContent = m.top;
+    stage.dataset.state = state;
+    document.body.dataset.state = state;
+    blackStatus.textContent = m.badge; blackStatus.dataset.st = m.cls;
+    blackout.dataset.state = state;
+    document.title = state === 'alert' ? '🔴 공부 멈춤! · 공부 지킴이' : '📷 공부 지킴이';
+    motionHint.textContent = '멈춤 기준: 움직임 ' + SENS[S.sens].thr + ' 미만 (민감도 ' + SENS_KO[S.sens] + ')';
+    blackHint.textContent = state === 'alert' ? '공부가 멈췄어요 — 화면을 눌러 돌아가고 ‘다시 공부 시작’을 눌러 주세요' : '화면을 누르면 돌아가요';
+  }
+  function renderStage(){
+    stage.dataset.mode = simOn ? 'sim' : (camOn ? 'cam' : 'off');
+    simStage.hidden = !simOn;
+    camOff.hidden = simOn || camOn;
+    flipBtn.disabled = !camOn;
+    camBtn.textContent = camOn ? '⏹ 카메라 끄기' : '📷 카메라 켜기';
+    camBtn.classList.toggle('btn-primary', !camOn);
+    camBtn.classList.toggle('btn-danger-outline', camOn);
+    camOffBtn.hidden = camOn || simOn;
+  }
+  function updateMotionUI(){
+    var thr = SENS[S.sens].thr;
+    if (!running || motion === null){
+      motionVal.textContent = '—';
+      motionBar.style.width = '0%';
+      simKid.classList.remove('moving');
+      return;
+    }
+    motionVal.textContent = Number(motion).toFixed(1);
+    motionBar.style.width = Math.max(2, Math.min(100, motion)) + '%';
+    motionBar.dataset.zone = motion >= thr ? 'on' : 'off';
+    simKid.classList.toggle('moving', simOn && motion >= thr);
+  }
+  function updateCountdown(now){
+    if (state === 'pause' && running){
+      var limitMs = S.alarmSec * 1000;
+      var left = Math.max(0, limitMs - (now - stillSince));
+      countdown.hidden = false;
+      countdownSec.textContent = Math.ceil(left / 1000);
+      countBar.style.width = Math.max(0, Math.min(100, left / limitMs * 100)) + '%';
+    } else {
+      countdown.hidden = true;
+    }
+  }
+  function showAlertBanner(){
+    alertSub.textContent = S.child + ' 공부가 ' + fmtSec(S.alarmSec) + ' 넘게 멈춰 있어요. 돌아왔는지 확인해 주세요!';
+    alertBanner.hidden = false;
+  }
+  function hideAlertBanner(){ alertBanner.hidden = true; }
+
+  /* ================= 소리 · 음성 ================= */
+  var audioCtx = null;
+  function ensureAudio(){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+      return audioCtx;
+    } catch(e){ return null; }
+  }
+  function tone(ctx, freq, start, dur, vol){
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(start); o.stop(start + dur + 0.06);
+  }
+  function playDingDong(times){
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var t0 = ctx.currentTime + 0.03;
+      for (var i = 0; i < times; i++){
+        tone(ctx, 659.25, t0 + i * 0.9, 0.32, 0.20);          // 미(E5)
+        tone(ctx, 523.25, t0 + i * 0.9 + 0.32, 0.62, 0.20);   // 도(C5)
+      }
+    } catch(e){}
+  }
+  function speak(text){
+    if (!('speechSynthesis' in window)) return false;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = 1; u.pitch = 1.05;
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch(e){ return false; }
+  }
+
+  /* ================= ntfy 푸시 ================= */
+  function b64utf8(s){
+    var bytes = new TextEncoder().encode(s), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  function rfc2047(s){ return '=?UTF-8?B?' + b64utf8(s) + '?='; }
+  function setPushStatus(kind, msg){
+    pushStatus.dataset.kind = kind || '';
+    pushStatus.textContent = msg || '';
+  }
+  function sendNtfy(kind, isTest){
+    var topic = String(S.ntfyTopic || '').trim();
+    var server = String(S.ntfyServer || '').trim().replace(/\/+$/, '');
+    if (!TOPIC_RE.test(topic)){ setPushStatus('err', '토픽은 영문·숫자·-·_ 3~60자로 입력해 주세요.'); return Promise.resolve(false); }
+    if (!/^https:\/\/[A-Za-z0-9.-]+$/.test(server)){ setPushStatus('err', '서버 주소가 올바르지 않아요.'); return Promise.resolve(false); }
+    var now = Date.now();
+    var titleKo = isTest ? '📷 공부 지킴이 테스트 알림'
+                : (kind === 'realert' ? '🔴 아직 공부 멈춤!' : '🔴 공부 멈춤 / 자리 이탈!');
+    var body;
+    if (isTest) body = S.child + ' · 공부 지킴이 테스트 알림이에요. 잘 도착했어요! (' + hhmm(now) + ')';
+    else if (kind === 'realert') body = S.child + ' 공부가 아직 멈춰 있어요. (' + fmtSec(S.alarmSec) + ' 이상 경과 · ' + hhmm(now) + ')';
+    else body = S.child + ' 공부가 ' + fmtSec(S.alarmSec) + ' 넘게 멈춰 있어요! 자리 이탈인지 확인해 주세요. (' + hhmm(now) + ')';
+    var url = server + '/' + encodeURIComponent(topic);
+    var headers = { 'Title': rfc2047(titleKo), 'Priority': '4', 'Tags': 'rotating_light,books' };
+    lastPush = { url:url, method:'POST', headers:headers, title:titleKo, body:body, at:now, status:'pending' };
+    setPushStatus('sending', '푸시 보내는 중…');
+    return fetch(url, { method:'POST', mode:'cors', cache:'no-store', headers:headers, body:body })
+      .then(function(res){
+        lastPush.status = res.status;
+        if (res.ok){ lastPush.ok = true; setPushStatus('ok', '✅ 푸시를 보냈어요 (' + server.replace(/^https:\/\//,'') + ')'); return true; }
+        lastPush.ok = false;
+        var host = server.replace(/^https:\/\//,'');
+        if (res.status === 403 && host === 'ntfy.sh'){
+          setPushStatus('err', '⚠️ ntfy.sh가 2026-12-16부터 다른 웹사이트에서 보내는 푸시를 막았어요(403). 받는 폰이 구독한 ‘대체’ 서버를 고르거나 서버 중계가 필요해요.');
+        } else {
+          setPushStatus('err', '⚠️ 푸시 전송 실패 (HTTP ' + res.status + ')');
+        }
+        return false;
+      })
+      .catch(function(){
+        lastPush.ok = false; lastPush.status = 'network-error';
+        setPushStatus('err', '⚠️ 푸시 전송 실패 — 네트워크 또는 서버 차단을 확인해 주세요.');
+        return false;
+      });
+  }
+
+  /* ================= 알람 3종 ================= */
+  function fireAlarms(kind){
+    var alertText = kind === 'realert'
+      ? ('아직 공부가 멈춰 있어! ' + S.child + '야, 돌아와 줘!')
+      : '잠깐! 공부 멈췄어, 다시 집중해 볼까?';
+    if (S.soundOn){
+      playDingDong(kind === 'realert' ? 1 : 2);
+      if (S.voiceOn) speak(alertText);
+    }
+    try { if (navigator.vibrate) navigator.vibrate(kind === 'realert' ? [200,100,200] : [250,120,250,120,350]); } catch(e){}
+    if (S.pushOn) sendNtfy(kind, false);
+  }
+
+  /* ================= 상태 기계 ================= */
+  function startSession(){
+    if (running) return;
+    running = true;
+    state = 'focus';
+    stillSince = 0;
+    prevGray = null;
+    motion = null;
+    lastTickAt = Date.now();
+    if (simOn) simT0 = Date.now();
+    logEvent('start', '감지 시작 · ' + S.child + (simOn ? ' (체험 모드)' : ''));
+    updateStatusUI();
+    updateMotionUI();
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(tick, TICK_MS);
+  }
+  function stopSession(){
+    if (!running) return;
+    running = false;
+    state = 'idle';
+    stillSince = 0;
+    motion = null;
+    if (tickTimer){ clearInterval(tickTimer); tickTimer = null; }
+    hideAlertBanner();
+    logEvent('stop', '감지 중지');
+    saveDays();
+    updateStatusUI();
+    updateMotionUI();
+    countdown.hidden = true;
+  }
+  function syncSession(){
+    var should = camOn || simOn;
+    if (should && !running) startSession();
+    else if (!should && running) stopSession();
+  }
+  function enterAlert(now){
+    state = 'alert';
+    lastAlertAt = now;
+    countdown.hidden = true;
+    today().alerts = (today().alerts || 0) + 1;
+    logEvent('alert', '공부 멈춤 / 자리 이탈! (' + S.child + ' · ' + fmtSec(S.alarmSec) + ' 멈춤)');
+    showAlertBanner();
+    fireAlarms('alert');
+    updateStatusUI();
+  }
+  function backToFocus(kind, msg){
+    state = 'focus';
+    stillSince = 0;
+    hideAlertBanner();
+    logEvent(kind, msg);
+    updateStatusUI();
+  }
+  function processMotion(m, now){
+    var thr = SENS[S.sens].thr;
+    if (state === 'focus'){
+      if (m < thr){
+        if (!stillSince) stillSince = now;
+        if (now - stillSince >= 900){
+          state = 'pause';
+          logEvent('pause', '멈춤 감지 — 카운트다운 시작 (' + fmtSec(S.alarmSec) + ')');
+          updateStatusUI();
+        }
+      } else {
+        stillSince = 0;
+      }
+    } else if (state === 'pause'){
+      if (m >= thr){
+        backToFocus('back', '복귀 — 다시 공부 중!');
+      } else if (stillSince && now - stillSince >= S.alarmSec * 1000){
+        enterAlert(now);
+      }
+    } else if (state === 'alert'){
+      if (m >= thr){
+        backToFocus('back', '복귀 — 다시 공부 중!');
+      } else if (now - lastAlertAt >= S.cooldownSec * 1000){
+        lastAlertAt = now;
+        logEvent('realert', '재알림 — 아직 공부가 멈춰 있어요');
+        fireAlarms('realert');
+      }
+    }
+  }
+  function simMotion(now){
+    var limitMs = S.alarmSec * 1000;
+    var focusMs = 4000;
+    var quietMs = limitMs + 4500;
+    var cycle = focusMs + quietMs;
+    var e = (now - simT0) % cycle;
+    if (e < 0) e += cycle;
+    if (e < focusMs) return Math.round((45 + 25 * Math.sin(e / 450)) * 10) / 10;   // 20~70
+    return Math.round((1 + Math.abs(Math.sin(e / 700)) * 1.2) * 10) / 10;          // 1~2.2 (모든 민감도 기준 미만)
+  }
+
+  /* ================= 카메라 프레임 차이 ================= */
+  var diffCanvas = document.createElement('canvas');
+  diffCanvas.width = VW; diffCanvas.height = VH;
+  var diffCtx = diffCanvas.getContext('2d', { willReadFrequently: true });
+  function readMotion(vid, roi){
+    if (!vid || vid.readyState < 2 || !vid.videoWidth) return null;
+    try {
+      diffCtx.drawImage(vid, 0, 0, VW, VH);
+      var x0 = Math.max(0, Math.min(VW - 2, Math.round(roi.x / 100 * VW)));
+      var y0 = Math.max(0, Math.min(VH - 2, Math.round(roi.y / 100 * VH)));
+      var w = Math.max(2, Math.min(VW - x0, Math.round(roi.w / 100 * VW)));
+      var h = Math.max(2, Math.min(VH - y0, Math.round(roi.h / 100 * VH)));
+      var img = diffCtx.getImageData(x0, y0, w, h);
+      var d = img.data, n = w * h;
+      var gray = new Float32Array(n);
+      for (var i = 0, p = 0; i < n; i++, p += 4){
+        gray[i] = 0.299 * d[p] + 0.587 * d[p+1] + 0.114 * d[p+2];
+      }
+      var out = null;
+      if (prevGray && prevGray.length === n){
+        var sum = 0;
+        for (var j = 0; j < n; j++){
+          var df = Math.abs(gray[j] - prevGray[j]);
+          if (df > 6) sum += df - 6;    // 센서 미세 잡음 무시
+        }
+        var mean = sum / n;
+        out = Math.min(100, Math.round(mean * 40) / 10);   // mean×4, 소수 1자리
+      }
+      prevGray = gray;
+      return out;
+    } catch(e){ return null; }
+  }
+
+  /* ================= 틱 ================= */
+  function tick(){
+    var now = Date.now();
+    var dt = lastTickAt ? Math.min(2000, Math.max(0, now - lastTickAt)) : 0;
+    lastTickAt = now;
+    if (!running) return;
+    var k = todayKey();
+    if (k !== dayCacheKey){
+      dayCacheKey = k;
+      saveDays();
+      renderTimeline(); renderStats();
+    }
+    var m = null;
+    if (simOn) m = simMotion(now);
+    else if (camOn) m = readMotion(video, S.roi);
+    var d = today();
+    if (state === 'focus') d.focusMs = (d.focusMs || 0) + dt;
+    else if (state === 'pause' || state === 'alert') d.awayMs = (d.awayMs || 0) + dt;
+    if (m !== null){
+      motion = m;
+      processMotion(m, now);
+    }
+    updateMotionUI();
+    updateCountdown(now);
+    renderStats();
+    dirty++;
+    if (dirty >= 6){ dirty = 0; saveDays(); }
+  }
+
+  /* ================= 다시 공부 시작 ================= */
+  function resumeStudy(fromBanner){
+    if (!running){
+      toast('먼저 카메라를 켜거나 체험 모드를 켜 주세요');
+      return;
+    }
+    if (state === 'alert' || state === 'pause'){
+      backToFocus('resume', '다시 공부 시작!');
+      if (simOn) simT0 = Date.now();
+    } else {
+      if (simOn){ simT0 = Date.now(); }
+      toast('이미 공부 중이에요');
+    }
+    if (fromBanner) hideAlertBanner();
+  }
+
+  /* ================= 카메라 ================= */
+  function camErrorText(err){
+    var name = (err && err.name) || '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') return '카메라 권한이 거부됐어요. 주소창의 자물쇠/카메라 아이콘에서 허용으로 바꾼 뒤 다시 눌러 주세요.';
+    if (name === 'NotFoundError' || name === 'OverconstrainedError') return '이 기기에서 카메라를 찾지 못했어요. 체험 모드로 먼저 둘러볼 수 있어요.';
+    if (name === 'NotReadableError') return '다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.';
+    return '카메라를 켜지 못했어요. 권한을 확인하거나 체험 모드를 써 보세요.';
+  }
+  function stopStream(){
+    if (stream){ try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} stream = null; }
+    try { video.srcObject = null; } catch(e){}
+  }
+  var camBusy = false;
+  function openCamera(mode){
+    if (camBusy) return Promise.resolve(false);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      camOff.querySelector('.cam-off-t').innerHTML = '이 브라우저는 카메라를 지원하지 않아요.<br>체험 모드로 먼저 둘러볼 수 있어요.';
+      return Promise.resolve(false);
+    }
+    camBusy = true;
+    var p = camOff.querySelector('.cam-off-t');
+    var oldT = p.innerHTML;
+    p.textContent = '카메라 준비 중…';
+    return navigator.mediaDevices.getUserMedia({ video:{ facingMode:mode || facing, width:{ ideal:640 }, height:{ ideal:480 } }, audio:false })
+      .then(function(st){
+        camBusy = false;
+        stopStream();
+        stream = st;
+        video.srcObject = st;
+        var playing = video.play();
+        return Promise.resolve(playing).catch(function(){}).then(function(){
+          camOn = true;
+          prevGray = null;
+          renderStage();
+          syncSession();
+          return true;
+        });
+      })
+      .catch(function(err){
+        camBusy = false;
+        p.innerHTML = oldT;
+        stopStream();
+        camOn = false;
+        renderStage();
+        syncSession();
+        toast(camErrorText(err));
+        camOff.querySelector('.cam-off-sub').textContent = camErrorText(err);
+        return false;
+      });
+  }
+  function closeCamera(){
+    stopStream();
+    camOn = false;
+    renderStage();
+    syncSession();
+    camOff.querySelector('.cam-off-sub').innerHTML = '카메라가 없어도 <b>체험 모드</b>로 먼저 둘러볼 수 있어요';
+    camOff.querySelector('.cam-off-t').innerHTML = '카메라를 켜면 기기 안에서만<br>공부하는 모습을 살펴봐요';
+  }
+
+  /* ================= 체험 모드 ================= */
+  function setSim(on){
+    simOn = !!on;
+    simSwitch.checked = simOn;
+    if (simOn){
+      if (camOn) closeCamera();
+      prevGray = null;
+      simT0 = Date.now();
+      if (running && state !== 'focus'){
+        state = 'focus'; stillSince = 0; hideAlertBanner(); updateStatusUI();
+      }
+    }
+    renderStage();
+    syncSession();
+    if (simOn) { ensureAudio(); }  // 사용자 조작 직후 오디오 준비
+  }
+
+  /* ================= ROI ================= */
+  function renderROI(){
+    var r = S.roi;
+    roiBox.style.left = r.x + '%';
+    roiBox.style.top = r.y + '%';
+    roiBox.style.width = r.w + '%';
+    roiBox.style.height = r.h + '%';
+    roiX.value = r.x; roiY.value = r.y; roiW.value = r.w; roiH.value = r.h;
+    roiXv.textContent = Math.round(r.x) + '%';
+    roiYv.textContent = Math.round(r.y) + '%';
+    roiWv.textContent = Math.round(r.w) + '%';
+    roiHv.textContent = Math.round(r.h) + '%';
+  }
+  var dragInfo = null;
+  roiBox.addEventListener('pointerdown', function(e){
+    if (!(camOn || simOn)) return;
+    var rect = stage.getBoundingClientRect();
+    dragInfo = { handle: e.target === roiHandle || (roiHandle.contains && roiHandle.contains(e.target)), sx:e.clientX, sy:e.clientY, r0:{ x:S.roi.x, y:S.roi.y, w:S.roi.w, h:S.roi.h }, rw:rect.width || 1, rh:rect.height || 1 };
+    try { roiBox.setPointerCapture(e.pointerId); } catch(err){}
+    e.preventDefault(); e.stopPropagation();
+  });
+  roiBox.addEventListener('pointermove', function(e){
+    if (!dragInfo) return;
+    var dx = (e.clientX - dragInfo.sx) / dragInfo.rw * 100;
+    var dy = (e.clientY - dragInfo.sy) / dragInfo.rh * 100;
+    var r0 = dragInfo.r0;
+    if (dragInfo.handle){
+      S.roi.w = Math.round(Math.max(10, Math.min(100 - r0.x, r0.w + dx)));
+      S.roi.h = Math.round(Math.max(10, Math.min(100 - r0.y, r0.h + dy)));
+    } else {
+      S.roi.x = Math.round(Math.max(0, Math.min(100 - r0.w, r0.x + dx)));
+      S.roi.y = Math.round(Math.max(0, Math.min(100 - r0.h, r0.y + dy)));
+    }
+    renderROI();
+    e.preventDefault();
+  });
+  function endRoiDrag(){
+    if (!dragInfo) return;
+    dragInfo = null;
+    saveSettings();
+  }
+  roiBox.addEventListener('pointerup', endRoiDrag);
+  roiBox.addEventListener('pointercancel', endRoiDrag);
+
+  /* ================= 설정 UI 바인딩 ================= */
+  function setGroup(pillsEl, attr, value){
+    Array.prototype.forEach.call(pillsEl.querySelectorAll('button[' + attr + ']'), function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute(attr) === String(value)));
+    });
+  }
+  function renderSettingsUI(){
+    childInput.value = S.child;
+    Array.prototype.forEach.call(childChips.querySelectorAll('.chip'), function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.child === S.child));
+    });
+    setGroup(alarmPills, 'data-sec', S.alarmSec);
+    setGroup(sensPills, 'data-sens', S.sens);
+    setGroup(coolPills, 'data-cool', S.cooldownSec);
+    soundSwitch.checked = S.soundOn;
+    voiceSwitch.checked = S.voiceOn;
+    pushSwitch.checked = S.pushOn;
+    wakeSwitch.checked = S.wakeOn;
+    ntfyTopic.value = S.ntfyTopic;
+    ntfyServer.value = S.ntfyServer;
+    renderROI();
+    updateStatusUI();
+  }
+  childChips.addEventListener('click', function(e){
+    var b = e.target.closest('.chip[data-child]');
+    if (!b) return;
+    S.child = b.dataset.child;
+    childInput.value = S.child;
+    renderSettingsUI();
+    saveSettings();
+    toast('아이: ' + S.child);
+  });
+  childInput.addEventListener('input', function(){
+    var v = childInput.value.trim().slice(0,20);
+    S.child = v || '우리 아이';
+    Array.prototype.forEach.call(childChips.querySelectorAll('.chip'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.child === S.child)); });
+    saveSettingsDebounced();
+  });
+  alarmPills.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-sec]');
+    if (!b) return;
+    S.alarmSec = Number(b.dataset.sec);
+    setGroup(alarmPills, 'data-sec', S.alarmSec);
+    saveSettings();
+    updateStatusUI();
+  });
+  sensPills.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-sens]');
+    if (!b) return;
+    S.sens = b.dataset.sens;
+    setGroup(sensPills, 'data-sens', S.sens);
+    saveSettings();
+    updateStatusUI();
+    updateMotionUI();
+  });
+  coolPills.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-cool]');
+    if (!b) return;
+    S.cooldownSec = Number(b.dataset.cool);
+    setGroup(coolPills, 'data-cool', S.cooldownSec);
+    saveSettings();
+  });
+  function bindRoiSlider(el, key){
+    el.addEventListener('input', function(){
+      var v = Math.round(Number(el.value) || 0), r = S.roi;
+      if (key === 'x') r.x = Math.max(0, Math.min(v, 100 - r.w));
+      if (key === 'y') r.y = Math.max(0, Math.min(v, 100 - r.h));
+      if (key === 'w') r.w = Math.max(10, Math.min(v, 100 - r.x));
+      if (key === 'h') r.h = Math.max(10, Math.min(v, 100 - r.y));
+      renderROI();
+      saveSettingsDebounced();
+    });
+  }
+  bindRoiSlider(roiX, 'x'); bindRoiSlider(roiY, 'y'); bindRoiSlider(roiW, 'w'); bindRoiSlider(roiH, 'h');
+
+  soundSwitch.addEventListener('change', function(){
+    S.soundOn = soundSwitch.checked;
+    saveSettings();
+    if (S.soundOn) ensureAudio();
+  });
+  voiceSwitch.addEventListener('change', function(){ S.voiceOn = voiceSwitch.checked; saveSettings(); });
+  pushSwitch.addEventListener('change', function(){ S.pushOn = pushSwitch.checked; saveSettings(); });
+  ntfyTopic.addEventListener('input', function(){
+    S.ntfyTopic = ntfyTopic.value.trim();
+    saveSettingsDebounced();
+    if (!TOPIC_RE.test(S.ntfyTopic)) setPushStatus('err', '토픽은 영문·숫자·-·_ 3~60자로 입력해 주세요.');
+    else if (pushStatus.dataset.kind === 'err') setPushStatus('', '');
+  });
+  ntfyServer.addEventListener('change', function(){
+    S.ntfyServer = ntfyServer.value;
+    saveSettings();
+    setPushStatus('', '');
+  });
+  testPushBtn.addEventListener('click', function(){
+    ensureAudio();
+    sendNtfy('test', true);
+  });
+  soundTestBtn.addEventListener('click', function(){
+    ensureAudio();
+    playDingDong(1);
+    if (S.voiceOn) speak('잠깐! 공부 멈췄어, 다시 집중해 볼까?');
+    toast('🔔 소리 미리 듣기');
+  });
+  copyTopicBtn.addEventListener('click', function(){
+    var v = ntfyTopic.value.trim();
+    if (!v) return;
+    var done = function(ok){ toast(ok ? ('토픽을 복사했어요: ' + v) : '복사가 안 됐어요 — 토픽 칸을 길게 눌러 직접 복사해 주세요'); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(v).then(function(){ done(true); }, function(){
+        try { ntfyTopic.focus(); ntfyTopic.select(); done(document.execCommand('copy')); } catch(e){ done(false); }
+      });
+    } else {
+      try { ntfyTopic.focus(); ntfyTopic.select(); done(document.execCommand('copy')); } catch(e){ done(false); }
+    }
+  });
+
+  /* ================= 화면 켜짐 유지 ================= */
+  var wakeLock = null;
+  function wakeSupported(){ return typeof navigator !== 'undefined' && 'wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function'; }
+  function updateWakeLock(){
+    if (!S.wakeOn){
+      if (wakeLock){ try { wakeLock.release(); } catch(e){} wakeLock = null; }
+      if (wakeSupported()) wakeNote.textContent = '거치해 둔 동안 화면이 꺼지지 않게 해 줘요.';
+      return Promise.resolve();
+    }
+    if (!wakeSupported()){
+      S.wakeOn = false; wakeSwitch.checked = false; saveSettings();
+      wakeNote.textContent = '이 브라우저는 화면 켜짐 유지를 지원하지 않아요. 기기 설정에서 화면 꺼짐 시간을 늘려 주세요.';
+      return Promise.resolve();
+    }
+    try {
+      if (wakeLock && !wakeLock.released) return Promise.resolve();
+      return navigator.wakeLock.request('screen').then(function(lock){
+        wakeLock = lock;
+        wakeNote.textContent = '켜 둠 — 화면이 꺼지지 않아요.';
+        lock.addEventListener('release', function(){ if (wakeLock === lock) wakeLock = null; });
+      }).catch(function(){
+        wakeNote.textContent = '화면 켜짐 유지를 지금은 켤 수 없어요. 탭이 화면에 보일 때 다시 시도해요.';
+      });
+    } catch(e){ return Promise.resolve(); }
+  }
+  wakeSwitch.addEventListener('change', function(){
+    S.wakeOn = wakeSwitch.checked;
+    saveSettings();
+    updateWakeLock();
+  });
+
+  /* ================= 까만 화면 ================= */
+  function updateClock(){
+    var d = new Date();
+    blackClock.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function openBlackout(){
+    updateClock();
+    blackout.hidden = false;
+  }
+  function closeBlackout(){ blackout.hidden = true; }
+  blackoutBtn.addEventListener('click', openBlackout);
+  blackout.addEventListener('click', closeBlackout);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !blackout.hidden) closeBlackout(); });
+  setInterval(updateClock, 1000);
+
+  /* ================= 테마 ================= */
+  function effectiveDark(){
+    var t = null;
+    try { t = localStorage.getItem(KEYS.theme); } catch(e){}
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){ return false; }
+  }
+  function applyTheme(){
+    var t = null;
+    try { t = localStorage.getItem(KEYS.theme); } catch(e){}
+    if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+    else document.documentElement.removeAttribute('data-theme');
+    var dark = effectiveDark();
+    themeBtn.textContent = dark ? '☀️' : '🌙';
+    themeBtn.setAttribute('aria-label', dark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기');
+  }
+  themeBtn.addEventListener('click', function(){
+    var next = effectiveDark() ? 'light' : 'dark';
+    try { localStorage.setItem(KEYS.theme, next); } catch(e){}
+    applyTheme();
+  });
+
+  /* ================= 기록 초기화 (두 번 눌러 확인) ================= */
+  var resetArmed = false, resetTimer = null;
+  function resetArmedOff(){
+    resetArmed = false;
+    resetLogBtn.textContent = '기록 초기화';
+    resetLogBtn.classList.remove('armed');
+  }
+  resetLogBtn.addEventListener('click', function(){
+    if (!resetArmed){
+      resetArmed = true;
+      resetLogBtn.textContent = '정말 지울까요? 한 번 더';
+      resetLogBtn.classList.add('armed');
+      resetTimer = setTimeout(resetArmedOff, 3000);
+      return;
+    }
+    if (resetTimer) clearTimeout(resetTimer);
+    resetArmedOff();
+    days[todayKey()] = { focusMs:0, awayMs:0, alerts:0, events:[] };
+    saveDays();
+    renderStats();
+    renderTimeline();
+    toast('오늘 기록을 지웠어요');
+  });
+
+  /* ================= 이벤트 바인딩 ================= */
+  camBtn.addEventListener('click', function(){
+    if (camOn) { closeCamera(); return; }
+    if (simOn) setSim(false);
+    ensureAudio();
+    openCamera(facing);
+  });
+  camOffBtn.addEventListener('click', function(){
+    if (simOn) setSim(false);
+    ensureAudio();
+    openCamera(facing);
+  });
+  flipBtn.addEventListener('click', function(){
+    if (!camOn) return;
+    facing = facing === 'user' ? 'environment' : 'user';
+    openCamera(facing).then(function(ok){ if (ok) toast(facing === 'user' ? '전면 카메라' : '후면 카메라'); });
+  });
+  simSwitch.addEventListener('change', function(){ setSim(simSwitch.checked); });
+  alertResume.addEventListener('click', function(){ resumeStudy(true); });
+  resumeBtn.addEventListener('click', function(){ resumeStudy(false); });
+
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible'){
+      lastTickAt = Date.now();
+      if (S.wakeOn) updateWakeLock();
+    } else {
+      saveDays();
+      saveSettings();
+    }
+  });
+  window.addEventListener('beforeunload', function(){ saveDays(); saveSettings(); });
+
+  /* ================= 시작 ================= */
+  dayCacheKey = todayKey();
+  renderSettingsUI();
+  renderStage();
+  renderTimeline();
+  renderStats();
+  updateMotionUI();
+  applyTheme();
+  if (S.wakeOn) updateWakeLock();
+  if (!wakeSupported()){
+    wakeSwitch.disabled = true;
+    wakeNote.textContent = '이 브라우저는 화면 켜짐 유지를 지원하지 않아요. 기기 설정에서 화면 꺼짐 시간을 늘려 주세요.';
+  }
+
+  /* 디버그 (검증용) */
+  window.__sgDebug = function(){
+    return {
+      state: state, running: running, simOn: simOn, camOn: camOn, motion: motion,
+      lastPush: lastPush, settings: JSON.parse(JSON.stringify(S)), today: JSON.parse(JSON.stringify(today())),
+      wakeSupported: wakeSupported(), errs: (window.__errs || []).slice()
+    };
+  };
+})();
+</script>
+</body>
+</html>
