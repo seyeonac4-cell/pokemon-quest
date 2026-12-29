@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v90';   /* v90: 2026-12-24 📚 한국사 EBS 영상 보기 버튼(history.html·history-data.js) — oembed HTTP 200 확인 영상 54개 */
+const CACHE_NAME = 'pickle-offline-games-v91';   /* v91: 2026-12-29 🧪 슬라임·스퀴시 slime-asmr.html(하트·크런치 슬라임·키캡·크런치 말랑이 + 실녹음 slime-audio 15개) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -368,7 +368,10 @@ const LOCK_PAGES = [
   'bungeoppang.html', 'burger.html', 'tanghulu.html', 'fashion-codi.html',
   'block-world.html', 'grow-garden.html', 'dress-up.html', 'world-3d.html',
   'kart-race.html', 'piano.html', 'cube.html', 'teenieping.html', 'vr.html',
-  'lookalike.html', 'family-look.html', 'oopstube.html', 'idol.html'
+  'lookalike.html', 'family-look.html', 'oopstube.html', 'idol.html',
+  /* 🧪 슬라임·스퀴시 ASMR — 하트·크런치 슬라임 + 키캡 클리커 + 크런치 말랑이 + 실녹음 CC0 오디오 15개 */
+  './slime-asmr.html', './assets/slime/slime-icon-180.png', './assets/slime/slime-icon-192.png', './assets/slime/slime-icon-512.png', './assets/slime/slime-icon-512-maskable.png', './slime-audio/bubble1.mp3', './slime-audio/bubble2.mp3',
+  './slime-audio/crunch-candy.mp3', './slime-audio/crunch-chew.mp3', './slime-audio/crunch-crack.mp3', './slime-audio/crunch-crisp.mp3', './slime-audio/key-enter.mp3', './slime-audio/key-mech.mp3', './slime-audio/key-tap1.mp3', './slime-audio/slime-gooey.mp3', './slime-audio/slime-impact.mp3', './slime-audio/slime-splat.mp3', './slime-audio/slime-squish1.mp3', './slime-audio/slime-squish2.mp3', './slime-audio/slime-stretch.mp3'
 ];
 
 /* 🧱 게임이 CDN에서 불러오는 것들 중 '없으면 화면이 못 열리는' 것만 미리 담는다
