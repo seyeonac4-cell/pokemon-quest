@@ -28,3 +28,9 @@
 | ding-sparkle.mp3 | ShiningRinging | 759840 | NoisyRedFox | CC0 | 0.65s | 정답 반짝임 |
 | ding-shine.mp3 | Shine Chime (0~0.9s 자름) | 879797 | Qvantor | CC0 | 0.90s | 정답 상승 아르페지오 겹침 |
 | ding-burst.mp3 | Sparkle Burst (0~1.0s 자름) | 880771 | Qvantor | CC0 | 1.00s | 정답 반짝 폭발 |
+| hammer-pop.mp3 | 뽁! 뿅망치 소리 — pop1.wav(622151) + Bubble Pop(253956) + bubble pop out(254892) 겹침 | 622151·253956·254892 | Mapcatisy · Mafon2 · tsidilin | CC0 | 0.26s | 🔨 뿅망치 휘두르기 "뽁!" |
+| wax-crunch.mp3 | Crack and Crunch (0.86~1.28s 자름) | 422623 | Aurelon | CC0 | 0.42s | 4탄 왁스 키캡 · 쿠키벽 부수기 |
+| pillow-soft.mp3 | qKey.wav(421583) 키캡 소리를 낮게 늘인 부드러운 폭신 소리 | 421583 | UberBosser | CC0 | 0.34s | 12탄 푹신 구름 키캡 |
+| bubble-rise.mp3 | bubble pop out(254892) + Bubble Pop(253956) 연속 물방울 | 254892·253956 | tsidilin · Mafon2 | CC0 | 0.43s | 11탄 거품 기둥 · 물속 |
+| gooey-splat.mp3 | Gooey Squish (0~0.45s 자름) | 269482 | editor_adp | CC0 | 0.45s | 9탄 끈적 설탕물 |
+| candy-crack.mp3 | Hard Candy / Bone Crunch (0.04~0.59s 자름) | 392883 | clif_creates | CC0 | 0.55s | 9탄 굳음 · 쿠키/황금벽 부수기 |
