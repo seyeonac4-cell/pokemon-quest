@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v94';   /* v94: 2026-12-30 ⌨️ 키보드 대탈출 — 속도 10.2·키캡 축소·넓은 무대·문 자동 문제·밝은 데리링 정답음(ding 4개) */ /* v93: ⌨️ 윤진·형원 키보드 대탈출 duck-keyboard-escape.html(3D 키캡 오비·가족 아바타·2022 초등수학 1~6학년·실녹음 CC0 duck-audio 19개·PWA 매니페스트/아이콘) */
+const CACHE_NAME = 'pickle-offline-games-v95';   /* v95: 2026-12-30 ⌨️ 키보드 대탈출 13탄 리뉴얼 — 블록월드 1~13탄 테마 대형 지그재그 탐험 맵·퀘스트 스위치/보석/지름길·정답 즉시 닫힘·문 즉시 통과+다음 구역 버튼 */ /* v94: 속도 10.2·키캡 축소·넓은 무대·문 자동 문제·밝은 데리링 정답음(ding 4개) */ /* v93: ⌨️ 윤진·형원 키보드 대탈출 duck-keyboard-escape.html(3D 키캡 오비·가족 아바타·2022 초등수학 1~6학년·실녹음 CC0 duck-audio 19개·PWA 매니페스트/아이콘) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
