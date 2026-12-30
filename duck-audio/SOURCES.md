@@ -24,3 +24,7 @@
 | tap.mp3 | pop1.wav | 622151 | Mapcatisy | CC0 | 0.19s | 버튼·오답 탭 |
 | coin.mp3 | Retro, Coin 06.wav | 515736 | LilMati | CC0 | 0.44s | 상점 구매·코인 |
 | unlock.mp3 | Achievement Unlocked (0~1.8s 자름) | 878604 | Qvantor | CC0 | 1.80s | 문 열림·모험 시작 |
+| ding-bell.mp3 | Level Up Bells (0~1.5s 자름) | 878595 | Qvantor | CC0 | 1.50s | 정답 "데리링~" 상승 벨 |
+| ding-sparkle.mp3 | ShiningRinging | 759840 | NoisyRedFox | CC0 | 0.65s | 정답 반짝임 |
+| ding-shine.mp3 | Shine Chime (0~0.9s 자름) | 879797 | Qvantor | CC0 | 0.90s | 정답 상승 아르페지오 겹침 |
+| ding-burst.mp3 | Sparkle Burst (0~1.0s 자름) | 880771 | Qvantor | CC0 | 1.00s | 정답 반짝 폭발 |

@@ -156,6 +156,8 @@ h1,h2,h3,h4,.disp{font-family:var(--font);letter-spacing:-.01em}
 #touchUI{display:none;position:fixed;inset:0;z-index:6;pointer-events:none}
 body.touch #touchUI{display:block}
 body.touch .ctrlHint{display:none}
+body.touch #stageHint{display:none}
+body.touch .hudTC{top:calc(172px + var(--tb))}
 #joy{position:absolute;left:16px;bottom:calc(92px + var(--bb));width:132px;height:132px;border-radius:50%;
   background:rgba(255,255,255,.34);border:3px solid rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(10,24,54,.22);pointer-events:auto;touch-action:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;
@@ -445,7 +447,7 @@ body.touch .stageCard .sname{font-size:16px}
         <span class="xp" id="xpText">0 / 60 XP</span>
       </div>
       <div class="bar"><i id="xpBar"></i></div>
-      <div class="nxt"><span>다음 레벨 속도 <b id="spdNext">+0.10</b></span><span id="speedText">걸음 7.6</span></div>
+      <div class="nxt"><span>다음 레벨 속도 <b id="spdNext">+0.12</b></span><span id="speedText">걸음 10.2</span></div>
     </div>
     <div class="ctrlHint"><kbd>WASD</kbd> 이동 <kbd>Space</kbd> 점프 <kbd>Shift</kbd> 돌진 <kbd>Q</kbd> 멈춤 <kbd>E</kbd> 수학 <kbd>B</kbd> 공방 <kbd>R</kbd> 리스폰</div>
   </div>
@@ -1360,7 +1362,7 @@ const AudioMgr = (function () {
   const BASE = './duck-audio/';
   const ALL = ['key-cream1', 'key-cream2', 'key-cream3', 'key-thock1', 'key-thock2', 'key-thock3',
     'key-clack1', 'key-clack2', 'key-clack3', 'key-clack4', 'key-space', 'key-space2',
-    'jump', 'chime', 'levelup', 'pop', 'tap', 'coin', 'unlock'];
+    'jump', 'chime', 'levelup', 'pop', 'tap', 'coin', 'unlock', 'ding-bell', 'ding-sparkle', 'ding-shine', 'ding-burst'];
   const pools = {}, idx = {}, log = [];
   let on = true;
   function ensure(name) {
@@ -1410,6 +1412,15 @@ function playKeycap() {
   AudioMgr.play(f, { rate: 0.93 + Math.random() * 0.14, vol: 0.9 });
 }
 function playSound(name, opt) { AudioMgr.play(name, opt || {}); }
+/* ✨ 정답 "데리링~" — 실녹음 CC0 벨·반짝임을 상승 아르페지오로 겹쳐 재생 (밝고 신나는 보상음) */
+function playCorrectChime() {
+  playSound('ding-bell', { rate: 1.06, vol: 0.95 });
+  playSound('ding-sparkle', { rate: 1.10, vol: 0.65 });
+  setTimeout(function () { playSound('ding-shine', { rate: 1.20, vol: 0.55 }); }, 95);
+  setTimeout(function () { playSound('ding-shine', { rate: 1.50, vol: 0.55 }); }, 180);
+  setTimeout(function () { playSound('ding-shine', { rate: 1.90, vol: 0.55 }); }, 265);
+  setTimeout(function () { playSound('ding-burst', { rate: 1.28, vol: 0.5 }); }, 240);
+}
 
 /* ---------- 토스트 ---------- */
 function toast(msg, cls, ms) {
@@ -1511,7 +1522,7 @@ function setText(id, txt) {
   const el = document.getElementById(id); if (el) el.textContent = txt;
 }
 function xpNeed(level) { return 60 + (level - 1) * 45; }
-function walkSpeed(level) { return 7.6 + Math.min(2.6, (level - 1) * 0.10); }
+function walkSpeed(level) { return 10.2 + Math.min(3.0, (level - 1) * 0.12); }
 function updateCoinUI(v) {
   const t = (v == null ? '···' : String(v));
   setText('coinVal', t); setText('wsCoin', t);
@@ -1527,7 +1538,7 @@ function updateHUD(force) {
   setText('wsBattery', String(p.batteries));
   setText('wsTrophy', String(p.trophies));
   setText('speedText', '걸음 ' + walkSpeed(lv).toFixed(1));
-  setText('spdNext', '+' + Math.min(0.10, Math.max(0, 10.2 - walkSpeed(lv))).toFixed(2));
+  setText('spdNext', '+' + Math.min(0.12, Math.max(0, 13.2 - walkSpeed(lv))).toFixed(2));
   const xb = $('#xpBar'); if (xb) xb.style.width = clamp(p.xp / need * 100, 0, 100) + '%';
   const sb = $('#stageBar'), sp = $('#stagePct'), sn = $('#stageNo'), st = $('#stageName'), stag = $('#stageTag');
   if (typeof P !== 'undefined' && typeof stageOfZ === 'function') {
@@ -1640,6 +1651,7 @@ function updatePickCount() {
 
 /* ---------- 수학 모달 ---------- */
 let mathOpen = false, mathProblem = null, mathAnswered = false, mathGate = -1;
+let gateAutoCd = 0, gateAutoHold = false, gateUnlockedInModal = false;
 function renderMath() {
   if (!mathProblem) return;
   const M = window.DuckMath; const u = M.UNIT_MAP[mathProblem.unitId] || { g: mathProblem.grade, title: mathProblem.unitTitle };
@@ -1667,6 +1679,8 @@ function openMath(gateIdx) {
   if (workshopOpen) closeWorkshop();
   if (pickerOpen) closePicker();
   mathGate = (typeof gateIdx === 'number') ? gateIdx : -1;
+  gateUnlockedInModal = false;
+  if (mathGate >= 0) gateAutoHold = true;
   mathProblem = pickProblem();
   mathOpen = true; mathAnswered = false;
   renderMath();
@@ -1675,6 +1689,10 @@ function openMath(gateIdx) {
   window.__dkMathOpen = true;
 }
 function closeMath() {
+  /* 문 앞에서 문제를 안 풀고 닫았으면 2.5초 뒤(또는 한 칸 뒤로 물러나면) 다시 자동으로 열려요 */
+  if (mathGate >= 0 && mathGate === curProfile().cleared && !gateUnlockedInModal) {
+    gateAutoCd = 2.5; gateAutoHold = true;
+  }
   mathOpen = false; mathGate = -1; mathProblem = null;
   $('#mathModal').classList.remove('open');
   window.__dkMathOpen = false;
@@ -1698,14 +1716,14 @@ function answerMath(i) {
     let unlockedGate = false;
     if (mathGate >= 0 && mathGate === p.cleared && p.cleared < STAGES) {
       p.trophies += 2; earnCoins(2, 'gate'); p.cleared = Math.min(STAGES, p.cleared + 1);
-      unlockedGate = true; extra = ' 문을 열었어요! ♜ +2 · 🪙 +2';
+      unlockedGate = true; gateUnlockedInModal = true; extra = ' 문을 열었어요! ♜ +2 · 🪙 +2';
       updateGateVisual(mathGate);
       playSound('unlock', { vol: 0.9 });
       toast('🚪 문이 열렸어요! 다음 구역으로 달려요!', 'green', 2600);
     }
     feed.className = 'mFeed ok';
     feed.innerHTML = '<b>정답! 🎉</b> 🔋 훈련 배터리 +1 · ♜ 트로피 +1' + extra + '<span class="sol">풀이: ' + (mathProblem.explain || '') + '</span>';
-    playSound('chime', { vol: 0.85 });
+    playCorrectChime();
     const done = $('#mDone'); done.hidden = false;
     done.textContent = unlockedGate ? '문 열고 계속하기 ▶' : '계속하기 ▶';
     $('#mAgain').hidden = true;
@@ -2504,7 +2522,7 @@ function tryFreeze() {
 function animateAvatar(dt, moving, real) {
   if (!avatar || !avatarParts) return;
   const parts = avatarParts;
-  if (moving) P.walkPhase += dt * 10.5;
+  if (moving) P.walkPhase += dt * 14.5;
   const sw = moving ? Math.sin(P.walkPhase) * 0.78 : 0;
   const k = Math.min(1, dt * 14);
   if (parts.armL) parts.armL.rotation.x = lerp(parts.armL.rotation.x, sw, k);
@@ -2524,7 +2542,7 @@ function animateAvatar(dt, moving, real) {
     let d = P.yawTarget - P.yaw;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
-    P.yaw += d * Math.min(1, dt * 12);
+    P.yaw += d * Math.min(1, dt * 18);
   }
   avatar.rotation.y = P.yaw;
   if (parts.head) parts.head.rotation.z = moving ? Math.sin(P.walkPhase * 0.5) * 0.035 : Math.sin(nowMs() / 760) * 0.022;
@@ -2642,7 +2660,7 @@ function step(dt) {
   P.dashCd = Math.max(0, P.dashCd - dt);
   if (P.dashT > 0) P.dashT = Math.max(0, P.dashT - dt);
   let sp = walkSpeed(p.level);
-  if (P.dashT > 0) sp *= 1.75;
+  if (P.dashT > 0) sp *= 1.5;
   if (moving) {
     P.x += mx * sp * dt; P.z += mz * sp * dt;
     P.yawTarget = Math.atan2(mx, mz);
@@ -2659,12 +2677,12 @@ function step(dt) {
   if (jumpBuf > 0) jumpBuf -= dt;
   if (jumpBuf > 0) {
     if (P.onGround) {
-      P.vy = 9.4; P.onGround = false; P.jumpsUsed = 1; jumpBuf = 0;
+      P.vy = 10.8; P.onGround = false; P.jumpsUsed = 1; jumpBuf = 0;
       if (P.key) { triggerPress(P.key); }
       playSound('key-space', { rate: 0.95 + Math.random() * 0.1, vol: 0.7 });
       playSound('jump', { rate: 1.0 + Math.random() * 0.06, vol: 0.55 });
     } else if (hasUp('djump') && P.jumpsUsed < 2) {
-      P.vy = 8.7; P.jumpsUsed = 2; jumpBuf = 0;
+      P.vy = 10.0; P.jumpsUsed = 2; jumpBuf = 0;
       playSound('key-space', { rate: 1.1, vol: 0.65 });
       playSound('jump', { rate: 1.18, vol: 0.5 });
     }
@@ -2676,7 +2694,7 @@ function step(dt) {
     else { P.onGround = false; P.vy = 0; P.key = null; }
   }
   if (!P.onGround) {
-    P.vy -= 24 * dt;
+    P.vy -= 31 * dt;
     P.y += P.vy * dt;
     const gy = gk ? KEY_TOP + gk.dy + gk.waveOff : -Infinity;
     if (gk && P.vy <= 0 && P.y <= gy) {
@@ -2705,6 +2723,14 @@ function step(dt) {
     P.key = null;
   }
   curStage = stageOfZ(P.z);
+  /* 🔒 잠긴 문에 닿으면 수학 문제가 '바로' 자동으로 떠요 (닫으면 2.5초 뒤 또는 한 칸 뒤로 가면 다시) */
+  if (lockedGate >= 0) {
+    const gz = gateZ(lockedGate);
+    if (gateAutoCd > 0) gateAutoCd = Math.max(0, gateAutoCd - dt);
+    if (gateAutoHold && (P.z > gz + 3.8 || gateAutoCd <= 0)) gateAutoHold = false;
+    const atG = stageOfZ(P.z) === lockedGate && P.z <= gz + 2.7;
+    if (atG && !mathOpen && !gateAutoHold) openMath(lockedGate);
+  }
   /* 문 앞에서는 이름표를 살짝 숨겨 문 안내판이 잘 보이게 */
   if (avatarParts && avatarParts.nameTag) {
     const gi2 = gateIndexAtPlayer();
