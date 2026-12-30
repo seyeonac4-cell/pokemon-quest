@@ -33,7 +33,7 @@
   var KIDS = { yunjin: 1, hyungwon: 1 };
   var ADULTS = { mom: 1, dad: 1 };
 
-  /* 파일 이름 → 게임 id·이름 (게임 오락실 18종 + 티니핑) */
+  /* 파일 이름 → 게임 id·이름 (게임 오락실 19종 + 티니핑) */
   var PAGES = {
     'marble.html':       { id: 'marble',       name: '세계여행 부루마블' },
     'duo-arcade.html':   { id: 'duo-arcade',   name: '2인용 마주보기 오락실' },
@@ -47,6 +47,7 @@
     'burger.html':       { id: 'burger',       name: '햄버거 타이쿤' },
     'tanghulu.html':     { id: 'tanghulu',     name: '탕후루 달인' },
     'fashion-codi.html': { id: 'fashion-codi', name: '패션 코디 & 쇼핑' },
+    'nail-salon.html':   { id: 'nail-salon',   name: '네일아트 샵' },
     'kart-race.html':    { id: 'kart-race',    name: '피클 카트 월드' },
     'piano.html':        { id: 'piano',        name: '터치 피아노' },
     'block-world.html':  { id: 'block-world',  name: '블록 월드' },

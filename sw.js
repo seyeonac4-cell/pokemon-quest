@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v91';   /* v91: 2026-12-29 🧪 슬라임·스퀴시 slime-asmr.html(하트·크런치 슬라임·키캡·크런치 말랑이 + 실녹음 slime-audio 15개) */
+const CACHE_NAME = 'pickle-offline-games-v92';   /* v92: 2026-12-30 💅 네일아트 샵 nail-salon.html(손톱 5모양·16색 젤 페인팅·파츠 12종·UV 램프·손님 주문 5종·갤러리 + 실녹음 CC0 nail-audio 8개) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -347,6 +347,21 @@ const GAME_FILES = [
   './assets/geometry/geometry-icon-192.png',
   './assets/geometry/geometry-icon-512.png',
   './assets/geometry/geometry-icon-512-maskable.png',
+  /* 💅 네일아트 샵 — 손톱 5모양·16색 젤 페인팅·파츠 12종·UV 램프·손님 주문 5종·내 네일 갤러리 + 실녹음 CC0 오디오 8개 */
+  './nail-salon.html',
+  './manifest-nail.json',
+  './assets/nail/nail-icon-180.png',
+  './assets/nail/nail-icon-192.png',
+  './assets/nail/nail-icon-512.png',
+  './assets/nail/nail-icon-512-maskable.png',
+  './nail-audio/brush.mp3',
+  './nail-audio/nail-file.mp3',
+  './nail-audio/pop.mp3',
+  './nail-audio/spray.mp3',
+  './nail-audio/chime.mp3',
+  './nail-audio/sparkle.mp3',
+  './nail-audio/click.mp3',
+  './nail-audio/coin.mp3',
   /* 근무표 — 온라인이면 항상 새 파일(네트워크 우선), 오프라인이면 마지막으로 본 화면 */
   './shift-seyeon.html',
   './shift.html',
@@ -367,7 +382,7 @@ const LOCK_PAGES = [
   'snake.html', 'pacman.html', 'memory-match.html', 'suika.html', 'pinball.html',
   'bungeoppang.html', 'burger.html', 'tanghulu.html', 'fashion-codi.html',
   'block-world.html', 'grow-garden.html', 'dress-up.html', 'world-3d.html',
-  'kart-race.html', 'piano.html', 'cube.html', 'teenieping.html', 'vr.html',
+  'kart-race.html', 'piano.html', 'cube.html', 'teenieping.html', 'vr.html', 'nail-salon.html',
   'lookalike.html', 'family-look.html', 'oopstube.html', 'idol.html',
   /* 🧪 슬라임·스퀴시 ASMR — 하트·크런치 슬라임 + 키캡 클리커 + 크런치 말랑이 + 실녹음 CC0 오디오 15개 */
   './slime-asmr.html', './assets/slime/slime-icon-180.png', './assets/slime/slime-icon-192.png', './assets/slime/slime-icon-512.png', './assets/slime/slime-icon-512-maskable.png', './slime-audio/bubble1.mp3', './slime-audio/bubble2.mp3',
