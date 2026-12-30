@@ -26,7 +26,7 @@
  * 설치가 '크롬 로고 붙은 바로가기'로 되는지는 매니페스트(id·start_url·scope·icons·display)와
  * Chrome 메뉴에서 '앱 설치'를 골랐는지가 결정한다. 자세한 안내는 apps.html 하단 참고.
  */
-const CACHE_NAME = 'pickle-offline-games-v92';   /* v92: 2026-12-30 💅 네일아트 샵 nail-salon.html(손톱 5모양·16색 젤 페인팅·파츠 12종·UV 램프·손님 주문 5종·갤러리 + 실녹음 CC0 nail-audio 8개) */
+const CACHE_NAME = 'pickle-offline-games-v93';   /* v93: 2026-12-30 ⌨️ 윤진·형원 키보드 대탈출 duck-keyboard-escape.html(3D 키캡 오비·가족 아바타·2022 초등수학 1~6학년·실녹음 CC0 duck-audio 19개·PWA 매니페스트/아이콘) */
 const CDN_CACHE = 'pickle-offline-cdn-v1';
 
 /* 오프라인 플레이에 필요한 파일만 (게임 HTML·물리엔진·매니페스트·아이콘) */
@@ -362,6 +362,32 @@ const GAME_FILES = [
   './nail-audio/sparkle.mp3',
   './nail-audio/click.mp3',
   './nail-audio/coin.mp3',
+  /* ⌨️ 키보드 대탈출 — 3D 키캡 오비 + 실녹음 CC0 기계식 키캡 소리 + PWA 아이콘/매니페스트 */
+  './duck-keyboard-escape.html',
+  './manifest-keyboard.json',
+  './assets/keyboard/keyboard-icon-180.png',
+  './assets/keyboard/keyboard-icon-192.png',
+  './assets/keyboard/keyboard-icon-512.png',
+  './assets/keyboard/keyboard-icon-512-maskable.png',
+  './duck-audio/key-cream1.mp3',
+  './duck-audio/key-cream2.mp3',
+  './duck-audio/key-cream3.mp3',
+  './duck-audio/key-thock1.mp3',
+  './duck-audio/key-thock2.mp3',
+  './duck-audio/key-thock3.mp3',
+  './duck-audio/key-clack1.mp3',
+  './duck-audio/key-clack2.mp3',
+  './duck-audio/key-clack3.mp3',
+  './duck-audio/key-clack4.mp3',
+  './duck-audio/key-space.mp3',
+  './duck-audio/key-space2.mp3',
+  './duck-audio/jump.mp3',
+  './duck-audio/chime.mp3',
+  './duck-audio/levelup.mp3',
+  './duck-audio/pop.mp3',
+  './duck-audio/tap.mp3',
+  './duck-audio/coin.mp3',
+  './duck-audio/unlock.mp3',
   /* 근무표 — 온라인이면 항상 새 파일(네트워크 우선), 오프라인이면 마지막으로 본 화면 */
   './shift-seyeon.html',
   './shift.html',
@@ -382,7 +408,7 @@ const LOCK_PAGES = [
   'snake.html', 'pacman.html', 'memory-match.html', 'suika.html', 'pinball.html',
   'bungeoppang.html', 'burger.html', 'tanghulu.html', 'fashion-codi.html',
   'block-world.html', 'grow-garden.html', 'dress-up.html', 'world-3d.html',
-  'kart-race.html', 'piano.html', 'cube.html', 'teenieping.html', 'vr.html', 'nail-salon.html',
+  'kart-race.html', 'piano.html', 'cube.html', 'teenieping.html', 'vr.html', 'nail-salon.html', 'duck-keyboard-escape.html',
   'lookalike.html', 'family-look.html', 'oopstube.html', 'idol.html',
   /* 🧪 슬라임·스퀴시 ASMR — 하트·크런치 슬라임 + 키캡 클리커 + 크런치 말랑이 + 실녹음 CC0 오디오 15개 */
   './slime-asmr.html', './assets/slime/slime-icon-180.png', './assets/slime/slime-icon-192.png', './assets/slime/slime-icon-512.png', './assets/slime/slime-icon-512-maskable.png', './slime-audio/bubble1.mp3', './slime-audio/bubble2.mp3',
