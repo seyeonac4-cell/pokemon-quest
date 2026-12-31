@@ -232,6 +232,28 @@ body.touch .stageCard .sname{font-size:16px}
 .pickSummary{margin-top:11px;padding:10px 13px;border-radius:14px;background:#F4F8FF;border:2px solid var(--line);font-weight:800;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pickSummary b{color:var(--ink)}
 
+/* ---------- 🎓 입장 전 수학 문제 단계 선택 (초1~초6 · 자동) ---------- */
+.gradePickBox{margin:0 0 12px;padding:9px 11px 9px;border-radius:18px;background:linear-gradient(180deg,#F7FBFF,#EEF5FF);border:2.5px solid #A9C4E8}
+.gpTitle{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;font-family:var(--font);font-size:15.5px;color:var(--ink);margin-bottom:6px;line-height:1.15}
+.gpTitle .gpNow{margin-left:auto;display:inline-flex;align-items:center;background:#FFE9A8;border:2px solid #E0A100;color:#5C3D00;border-radius:99px;padding:3px 11px;font-family:var(--font);font-size:14.5px;white-space:nowrap}
+.gpTitle .gpNote{flex:1 1 auto;min-width:0;font-family:var(--fontb);font-size:11px;font-weight:800;color:var(--ink2);word-break:keep-all}
+.gradePick{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.gradePick button{font-family:var(--font);font-size:15px;min-height:42px;border-radius:12px;border:2.5px solid var(--line);background:#fff;color:var(--ink);padding:3px 1px;line-height:1.08;min-width:0}
+.gradePick button span{display:block;font-family:var(--fontb);font-size:10px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.gradePick button[aria-pressed="true"]{background:#FFF6D6;border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,184,0,.3)}
+.gradePick button[aria-pressed="true"] span{color:#7A5200}
+.gradePick button:active{transform:translateY(2px)}
+.gradePick button:focus-visible{outline:3px solid #2F8CFF;outline-offset:2px}
+@media (max-width:560px){
+  .gradePickBox{padding:8px 10px 8px;margin-bottom:10px}
+  .gpTitle{font-size:15px;margin-bottom:5px}
+  .gpTitle .gpNote{flex-basis:100%;font-size:10.5px}
+  .gpTitle .gpNow{font-size:13.5px;padding:2px 9px}
+  .gradePick{gap:4px}
+  .gradePick button{min-height:38px;font-size:13.5px;border-width:2px;padding:2px 0}
+  .gradePick button span{font-size:9px}
+}
+
 /* ---------- 문제 고르기 ---------- */
 #picker .sheet{width:min(900px,100%)}
 .pickTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -761,6 +783,11 @@ body.touch #nextStageBtn.on{left:auto;right:12px;top:calc(102px + var(--tb));tra
     <div class="stageStripBox">
       <div class="ssTitle">🌍 1~13탄 바로 가기 <small>좋아하는 테마로 바로 달려가요!</small></div>
       <div class="stageStrip" id="stageStrip" role="group" aria-label="1~13탄 바로 가기"></div>
+    </div>
+
+    <div class="gradePickBox" id="gradePickBox">
+      <div class="gpTitle">🎓 수학 문제 단계 <span class="gpNow" id="gradeNow" aria-live="polite">지금: 초3 · 자동</span><small class="gpNote">자동=캐릭터 추천 · 잠긴 문·수학·바로 풀기 모두 이 단계!</small></div>
+      <div class="gradePick" id="gradePick" role="group" aria-label="수학 문제 단계 선택"></div>
     </div>
 
     <div class="bigBtns">
@@ -1615,6 +1642,50 @@ const UPS = [
 ];
 function findItem(list, id) { for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }
 
+/* ---------- 🎓 수학 문제 단계(입장 전 선택) — 초1~초6 + 자동(캐릭터 추천) ---------- */
+const GRADE_OPTS = [
+  { id: '1', label: '초1', sub: '1학년', grades: [1] },
+  { id: '2', label: '초2', sub: '2학년', grades: [2] },
+  { id: '3', label: '초3', sub: '3학년', grades: [3] },
+  { id: '4', label: '초4', sub: '4학년', grades: [4] },
+  { id: '5', label: '초5', sub: '5학년', grades: [5] },
+  { id: '6', label: '초6', sub: '6학년', grades: [6] },
+  { id: 'auto', label: '자동', sub: '추천', grades: null }
+];
+/* 자동 = 캐릭터마다 추천 학년: 형원(7살) 초1 · 윤진(초3) 초3 · 엄마·아빠 초5~6 */
+const AUTO_GRADES = { yunjin: [3], hyungwon: [1], mom: [5, 6], dad: [5, 6] };
+function autoGrades(who) { return AUTO_GRADES[who] || [3]; }
+function gradesLabel(gs) {
+  gs = gs.slice().sort(function (a, b) { return a - b; });
+  if (!gs.length) return '없음';
+  if (gs.length === 1) return '초' + gs[0];
+  let seq = true; for (let i = 1; i < gs.length; i++) if (gs[i] !== gs[i - 1] + 1) seq = false;
+  return seq ? ('초' + gs[0] + '~' + gs[gs.length - 1]) : gs.map(function (g) { return '초' + g; }).join('·');
+}
+function unitsOfGrades(gs) {
+  const M = window.DuckMath; if (!M) return [];
+  return M.UNITS.filter(function (u) { return gs.indexOf(u.g) >= 0; }).map(function (u) { return u.id; });
+}
+function gradeModeNow() {
+  const mode = store && store.picker ? store.picker.mode : '';
+  if (mode === 'auto') return 'auto';
+  if (mode && /^[1-6]$/.test(mode)) return mode;
+  return 'custom';
+}
+function gradeSelSame(sel, ids) {
+  if ((sel || []).length !== ids.length) return false;
+  for (let i = 0; i < ids.length; i++) if (sel.indexOf(ids[i]) < 0) return false;
+  return true;
+}
+function modeFromSel(sel) {
+  for (let i = 0; i < GRADE_OPTS.length; i++) {
+    const o = GRADE_OPTS[i]; if (!o.grades) continue;
+    if (gradeSelSame(sel, unitsOfGrades(o.grades))) return o.id;
+  }
+  return 'custom';
+}
+function syncModeFromSel() { store.picker.mode = modeFromSel(store.picker.sel || []); return store.picker.mode; }
+
 /* ---------- 저장소 ---------- */
 const LS_KEY = 'lim:duckKeyboard:v1';
 function defaultProfile() {
@@ -1627,9 +1698,10 @@ function defaultProfile() {
 }
 function defaultPicker() {
   const M = window.DuckMath;
+  const gs = autoGrades('yunjin');
   let sel = [];
-  if (M) sel = M.UNITS.filter(u => u.g === 2 || u.g === 3).map(u => u.id);
-  return { sel: sel, rules: { 3: { reduce: true, mixed: false }, 4: { reduce: true, mixed: false }, 5: { reduce: true, mixed: false }, 6: { reduce: true, mixed: false } } };
+  if (M) sel = M.UNITS.filter(u => gs.indexOf(u.g) >= 0).map(u => u.id);
+  return { mode: 'auto', sel: sel, rules: { 3: { reduce: true, mixed: false }, 4: { reduce: true, mixed: false }, 5: { reduce: true, mixed: false }, 6: { reduce: true, mixed: false } } };
 }
 function freshStore() {
   return { v: 1, current: 'yunjin', sound: true, profiles: { yunjin: defaultProfile(), hyungwon: defaultProfile(), mom: defaultProfile(), dad: defaultProfile() }, picker: defaultPicker() };
@@ -1669,6 +1741,17 @@ function loadStore() {
       const M = window.DuckMath;
       const sel = Array.isArray(raw.picker.sel) ? raw.picker.sel.filter(id => !M || M.UNIT_MAP[id]) : s.picker.sel;
       s.picker.sel = sel;
+      let mode = '';
+      if (raw.picker.mode === 'auto' || raw.picker.mode === 'custom' || /^[1-6]$/.test(String(raw.picker.mode || ''))) mode = String(raw.picker.mode);
+      if (!mode) {
+        /* 이전 버전 저장소(mode 없음): 고른 단원을 보고 알맞은 단계로 이어받아요 */
+        if (!sel.length) mode = 'auto';
+        else if (M && sel.length === M.UNITS.filter(function (u) { return u.g === 2 || u.g === 3; }).length && sel.every(function (id) { const u = M.UNIT_MAP[id]; return u && (u.g === 2 || u.g === 3); })) mode = 'auto';   /* 옛 기본값(초2~3 전체)은 자동(캐릭터 추천)으로 */
+        else mode = modeFromSel(sel);
+      }
+      s.picker.mode = mode;
+      if (mode === 'auto') s.picker.sel = unitsOfGrades(autoGrades(s.current));
+      else if (/^[1-6]$/.test(mode)) s.picker.sel = unitsOfGrades([Number(mode)]);
       if (raw.picker.rules && typeof raw.picker.rules === 'object') {
         [3, 4, 5, 6].forEach(function (g) {
           const r = raw.picker.rules[g]; if (r && typeof r === 'object') s.picker.rules[g] = { reduce: r.reduce !== false, mixed: !!r.mixed };
@@ -1941,8 +2024,7 @@ function selectedUnits() {
   const M = window.DuckMath; if (!M) return [];
   let sel = (store.picker.sel || []).filter(function (id) { return !!M.UNIT_MAP[id]; });
   if (!sel.length) {
-    const g = store.current === 'yunjin' ? 3 : (store.current === 'hyungwon' ? 2 : 3);
-    sel = M.UNITS.filter(u => u.g === g).map(u => u.id);
+    sel = unitsOfGrades(autoGrades(store.current));
   }
   return sel;
 }
@@ -2004,6 +2086,61 @@ function updatePickCount() {
     let n = 0; boxes.forEach(function (b) { if (b.checked) n++; });
     const gs = $('.gsum', card); if (gs) gs.textContent = n + ' / ' + boxes.length + ' 선택';
   });
+  if (typeof renderGradePick === 'function') renderGradePick();
+}
+
+/* ---------- 🎓 수학 문제 단계(입장 전 선택) ---------- */
+function gradeNowInfo() {
+  const mode = gradeModeNow();
+  if (mode === 'auto') {
+    const lab = gradesLabel(autoGrades(store.current));
+    return { mode: 'auto', label: lab, text: '지금: ' + lab + ' · 자동' };
+  }
+  if (mode === 'custom') {
+    const n = (store.picker.sel || []).filter(function (id) { return window.DuckMath && window.DuckMath.UNIT_MAP[id]; }).length;
+    return { mode: 'custom', label: '내가 고른 단원 ' + n + '개', text: '지금: 내가 고른 단원 ' + n + '개' };
+  }
+  return { mode: mode, label: '초' + mode, text: '지금: 초' + mode };
+}
+function renderGradePick() {
+  const box = $('#gradePick'); if (!box) return;
+  const cur = gradeModeNow();
+  let html = '';
+  GRADE_OPTS.forEach(function (o) {
+    let sub = o.sub;
+    if (o.id === 'auto') sub = '추천';
+    const tip = o.id === 'auto' ? (CHARS[store.current].name + ' 추천 · ' + gradesLabel(autoGrades(store.current))) : (o.sub + ' 문제');
+    html += '<button type="button" data-gmode="' + o.id + '" aria-pressed="' + (cur === o.id ? 'true' : 'false') + '" title="' + tip + '">' + o.label + '<span>' + sub + '</span></button>';
+  });
+  box.innerHTML = html;
+  const gi = gradeNowInfo();
+  const now = $('#gradeNow'); if (now) now.textContent = gi.text;
+}
+function setGradeMode(mode) {
+  const M = window.DuckMath; if (!M) return;
+  if (mode === 'auto') {
+    store.picker.mode = 'auto';
+    store.picker.sel = unitsOfGrades(autoGrades(store.current));
+  } else if (/^[1-6]$/.test(mode)) {
+    store.picker.mode = mode;
+    store.picker.sel = unitsOfGrades([Number(mode)]);
+  } else return;
+  saveStore();
+  updatePickCount();
+  const gi = gradeNowInfo();
+  toast('🎓 수학 문제 단계: ' + gi.label + (mode === 'auto' ? ' (자동 · ' + CHARS[store.current].name + ' 추천)' : '') + ' 문제로 바꿨어요!', 'gold', 1800);
+  AudioMgr.play('pop', { rate: 1.12, vol: 0.6 });
+}
+function ensurePickerReady() {
+  const M = window.DuckMath; if (!M) return;
+  const mode = gradeModeNow();
+  if (mode === 'auto') { store.picker.sel = unitsOfGrades(autoGrades(store.current)); return; }
+  if (mode !== 'custom') { store.picker.sel = unitsOfGrades([Number(mode)]); return; }
+  const valid = (store.picker.sel || []).filter(function (id) { return !!M.UNIT_MAP[id]; });
+  if (!valid.length) {
+    store.picker.mode = 'auto';
+    store.picker.sel = unitsOfGrades(autoGrades(store.current));
+  }
 }
 
 /* ---------- 수학 모달 ---------- */
@@ -4171,8 +4308,7 @@ function markStrip(s) {
 function jumpToStage(s) {
   s = clamp(Number(s) | 0, 0, STAGES - 1);
   if (!playing) {
-    const M = window.DuckMath;
-    if (M && !(store.picker.sel || []).filter(function (id) { return M.UNIT_MAP[id]; }).length) store.picker.sel = defaultPicker().sel;
+    ensurePickerReady();
     playing = true;
     try { localStorage.setItem('lim_active_kid', store.current); } catch (e) { }
     rebuildAvatar(); updateAllGates();
@@ -4232,10 +4368,7 @@ function closePicker() {
   updateHUD();
 }
 function startAdventure() {
-  const M = window.DuckMath;
-  if (M && !(store.picker.sel || []).filter(function (id) { return M.UNIT_MAP[id]; }).length) {
-    store.picker.sel = defaultPicker().sel;
-  }
+  ensurePickerReady();
   const wasPlaying = playing;
   pickerOpen = false; $('#picker').classList.remove('open');
   playing = true; menuOpen = false;
@@ -4285,9 +4418,14 @@ function setChar(who) {
     yjOnStageEnter(st);
     camTarget.x = 0; camTarget.y = KEY_TOP + 1.5; camTarget.z = P.z - 0.4;
   }
+  if (store.picker.mode === 'auto') {
+    store.picker.sel = unitsOfGrades(autoGrades(who));
+    saveStore();
+    if (typeof updatePickCount === 'function') updatePickCount();
+  }
   if (workshopOpen) renderWorkshop();
   updateHUD();
-  toast(CHARS[who].emoji + ' ' + CHARS[who].name + '(으)로 바꿨어요!', 'gold');
+  toast(CHARS[who].emoji + ' ' + CHARS[who].name + '(으)로 바꿨어요!' + (store.picker.mode === 'auto' ? ' · 🎓 ' + gradesLabel(autoGrades(who)) + ' 문제' : ''), 'gold');
   AudioMgr.play('pop', { rate: 1.15, vol: 0.7 });
 }
 function blockWorldUrl() { return 'block-world.html?who=' + encodeURIComponent(store.current); }
@@ -4400,6 +4538,10 @@ function bindUI() {
   $('#btnGiantMenu').addEventListener('click', toggleGiant);
   $('#btnQuickMath').addEventListener('click', function () { openMath(-1); });
   $('#btnPicker').addEventListener('click', openPicker);
+  $('#gradePick').addEventListener('click', function (e) {
+    const b = e.target.closest && e.target.closest('button[data-gmode]');
+    if (b) setGradeMode(b.dataset.gmode);
+  });
   $('#btnWorkshopMenu').addEventListener('click', openWorkshop);
   $('#btnSound').addEventListener('click', toggleSound);
   $('#btnSoundMenu').addEventListener('click', toggleSound);
@@ -4423,10 +4565,10 @@ function bindUI() {
   $('#pickBack').addEventListener('click', closePicker);
   $('#pickAll').addEventListener('click', function () {
     store.picker.sel = window.DuckMath.UNITS.map(function (u) { return u.id; });
-    saveStore(); renderPicker();
+    syncModeFromSel(); saveStore(); renderPicker();
   });
   $('#pickNone').addEventListener('click', function () {
-    store.picker.sel = []; saveStore(); renderPicker();
+    store.picker.sel = []; syncModeFromSel(); saveStore(); renderPicker();
   });
   $('#pickApply').addEventListener('click', function () {
     if (!(store.picker.sel || []).length) { toast('문제를 하나 이상 골라 주세요! 📚', 'red'); return; }
@@ -4440,14 +4582,14 @@ function bindUI() {
       const set = {}; (store.picker.sel || []).forEach(function (id) { set[id] = 1; });
       ids.forEach(function (id) { set[id] = 1; });
       store.picker.sel = Object.keys(set).filter(function (id) { return !!window.DuckMath.UNIT_MAP[id]; });
-      saveStore(); renderPicker(); return;
+      syncModeFromSel(); saveStore(); renderPicker(); return;
     }
     const none = e.target.closest && e.target.closest('[data-none]');
     if (none) {
       const g = Number(none.dataset.none);
       const ids = window.DuckMath.UNITS.filter(function (u) { return u.g === g; }).map(function (u) { return u.id; });
       store.picker.sel = (store.picker.sel || []).filter(function (id) { return ids.indexOf(id) < 0; });
-      saveStore(); renderPicker(); return;
+      syncModeFromSel(); saveStore(); renderPicker(); return;
     }
     const head = e.target.closest && e.target.closest('.gradeHead');
     if (head && !(e.target.closest('[data-all]') || e.target.closest('[data-none]'))) {
@@ -4465,6 +4607,7 @@ function bindUI() {
       if (t.checked && i < 0) sel.push(id);
       if (!t.checked && i >= 0) sel.splice(i, 1);
       store.picker.sel = sel;
+      syncModeFromSel();
       const cell = t.closest('.unitCell'); if (cell) cell.classList.toggle('on', t.checked);
       saveStore(); updatePickCount();
     } else if (t.matches('input[data-rule]')) {
@@ -4705,7 +4848,7 @@ window.__dk = {
   test: TEST,
   state: function () {
     const p = curProfile();
-    return { who: store.current, level: p.level, xp: p.xp, batteries: p.batteries, trophies: p.trophies, solved: p.solved, cleared: p.cleared, hat: p.hat, color: p.color, trail: p.trail, pack: p.pack, ups: p.owned.ups.slice(), owned: JSON.parse(JSON.stringify(p.owned)), selCount: (store.picker.sel || []).length, sel: (store.picker.sel || []).slice(), rules: JSON.parse(JSON.stringify(store.picker.rules || {})), sound: store.sound, playing: playing, menuOpen: menuOpen, mathOpen: mathOpen, workshopOpen: workshopOpen, pickerOpen: pickerOpen, opened: (p.opened || []).slice(), quests: JSON.parse(JSON.stringify(p.quests || {})), gems: (p.gems || []).slice(), curStage: curStage };
+    return { who: store.current, level: p.level, xp: p.xp, batteries: p.batteries, trophies: p.trophies, solved: p.solved, cleared: p.cleared, hat: p.hat, color: p.color, trail: p.trail, pack: p.pack, ups: p.owned.ups.slice(), owned: JSON.parse(JSON.stringify(p.owned)), selCount: (store.picker.sel || []).length, sel: (store.picker.sel || []).slice(), pickMode: gradeModeNow(), gradeNow: (document.getElementById('gradeNow') || {}).textContent || '', rules: JSON.parse(JSON.stringify(store.picker.rules || {})), sound: store.sound, playing: playing, menuOpen: menuOpen, mathOpen: mathOpen, workshopOpen: workshopOpen, pickerOpen: pickerOpen, opened: (p.opened || []).slice(), quests: JSON.parse(JSON.stringify(p.quests || {})), gems: (p.gems || []).slice(), curStage: curStage };
   },
   player: function () { return { x: P.x, y: P.y, z: P.z, vx: P.vx, vz: P.vz, vy: P.vy, onGround: P.onGround, stage: stageOfZ(P.z), curStage: curStage, cleared: curProfile().cleared, freezeT: P.freezeT, buffT: JSON.parse(JSON.stringify(P.buffT || {})), checkpoint: P.checkpoint, yaw: P.yaw }; },
   keysInfo: function () {
@@ -4756,7 +4899,7 @@ window.__dk = {
   correctIndex: function () { return mathProblem ? mathProblem.ai : -1; },
   problem: function () { return mathProblem ? { q: mathProblem.q, ans: mathProblem.ans, choices: mathProblem.choices.slice(), unit: mathProblem.unitId, grade: mathProblem.grade } : null; },
   closeMath: closeMath, againMath: againMath,
-  openWorkshop: openWorkshop, closeWorkshop: closeWorkshop, setChar: setChar, buyOrEquip: buyOrEquip,
+  openWorkshop: openWorkshop, closeWorkshop: closeWorkshop, setChar: setChar, buyOrEquip: buyOrEquip, setGradeMode: function (m) { setGradeMode(m); return gradeNowInfo(); }, gradeNowInfo: gradeNowInfo,
   grant: function (b, t) { curProfile().batteries += (b || 0); curProfile().trophies += (t || 0); saveStore(); updateHUD(); if (workshopOpen) renderWorkshop(); },
   setBuff: function (id, sec) { if (P.buffT && id in P.buffT) { P.buffT[id] = Math.max(0, Number(sec) || 0); if (id === 'freeze') P.freezeT = P.buffT[id]; } updateHUD(); },
   teleport: function (x, z) {
