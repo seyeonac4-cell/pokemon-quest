@@ -1111,13 +1111,20 @@ function renderStatus(){
   const st = d.stats || {};
   const qs = st.quote_source || 'cnbc';
   const smode = st.source_mode || '';
-  let btxt = qs === 'toss' ? 'Toss 실시간' : (smode === 'yahoo' ? 'Yahoo' : 'CNBC 실시간');
-  if (qs !== 'toss' && st.toss_ready) btxt += ' (폴백)';
-  sb.textContent = btxt;
-  sb.className = 'src-badge show' + (qs === 'toss' ? ' toss' : (st.toss_ready ? ' fallback' : ''));
-  sb.title = qs === 'toss' ? '토스증권 Open API 실시간 시세(체결 시각)' : (st.toss_ready ? '토스 연결 실패로 대체 시세로 동작 중' : 'PC 서버에 토스 자격증명이 없어 대체 시세(CNBC/Yahoo)로 동작 중');
   const ageNow = dataAgeSec() || 0;
   const staleNow = isStaleData();
+  let btxt = qs === 'toss' ? 'Toss 실시간' : (smode === 'yahoo' ? 'Yahoo' : 'CNBC 실시간');
+  if (qs !== 'toss' && st.toss_ready) btxt += ' (폴백)';
+  if (staleNow) {
+    /* 지연 시세를 '실시간'처럼 보이게 두지 않는다 — 배지도 지연으로 바꾼다 */
+    sb.textContent = btxt.replace(' 실시간', '') + ' · 지연';
+    sb.className = 'src-badge show fallback';
+    sb.title = '시세가 60초 이상 지연돼 실시간으로 표시하지 않아요';
+  } else {
+    sb.textContent = btxt;
+    sb.className = 'src-badge show' + (qs === 'toss' ? ' toss' : (st.toss_ready ? ' fallback' : ''));
+    sb.title = qs === 'toss' ? '토스증권 Open API 실시간 시세(체결 시각)' : (st.toss_ready ? '토스 연결 실패로 대체 시세로 동작 중' : 'PC 서버에 토스 자격증명이 없어 대체 시세(CNBC/Yahoo)로 동작 중');
+  }
   let txt = (d.session_label || '—') + ' · 환율 ' + nf.format(Math.round(fx.usdkrw || 0)) + '원' + (fx.stale ? '(캐시)' : '');
   if (staleNow) txt = (d.session_label || '—') + ' · ' + (d.block_reason || '시세 지연 — 세력 포착·신호 차단');
   else if (S.refreshing) txt = (d.session_label || '—') + ' · 갱신 중…';
