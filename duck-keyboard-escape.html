@@ -786,7 +786,7 @@ body.touch #nextStageBtn.on{left:auto;right:12px;top:calc(102px + var(--tb));tra
     </div>
 
     <div class="gradePickBox" id="gradePickBox">
-      <div class="gpTitle">🎓 수학 문제 단계 <span class="gpNow" id="gradeNow" aria-live="polite">매번 새로 골라요 · 지금: 초3 · 자동</span><small class="gpNote">게임을 껐다 켜면(새로고침) 늘 자동(캐릭터 추천)으로 새로 시작 · 잠긴 문·수학·바로 풀기 모두 이 단계!</small></div>
+      <div class="gpTitle">🎓 수학 문제 단계 <span class="gpNow" id="gradeNow" aria-live="polite">매번 퀘스트·단계 초기화 · 지금: 초3 · 자동</span><small class="gpNote">매 실행 퀘스트·문·단계 새로 시작 · 코인·장비는 그대로!</small></div>
       <div class="gradePick" id="gradePick" role="group" aria-label="수학 문제 단계 선택"></div>
     </div>
 
@@ -1717,12 +1717,14 @@ function loadStore() {
       CHAR_ORDER.forEach(function (w) {
         const p = raw.profiles[w]; if (!p || typeof p !== 'object') return;
         const d = defaultProfile();
-        ['level', 'xp', 'batteries', 'trophies', 'solved', 'cleared'].forEach(function (k) { if (typeof p[k] === 'number' && isFinite(p[k]) && p[k] >= 0) d[k] = Math.floor(p[k]); });
-        d.level = Math.max(1, d.level); d.cleared = clamp(d.cleared, 0, STAGES);
+        /* 💰 영구 기록만 이어받아요: 레벨·XP·훈련 배터리·트로피 (코인은 WorldCoins가 따로 보관) */
+        ['level', 'xp', 'batteries', 'trophies'].forEach(function (k) { if (typeof p[k] === 'number' && isFinite(p[k]) && p[k] >= 0) d[k] = Math.floor(p[k]); });
+        d.level = Math.max(1, d.level);
+        /* 🎯 문제 퀘스트 진행은 저장된 값을 이어받지 않아요 — 게임을 실행(페이지 로드·새로고침)할 때마다 처음부터 다시 풀어요.
+           잠긴 문 열림(opened) · 탄별 문 클리어/해금(cleared) · 퀘스트 스위치(quests) · 보너스 배터리(gems) · 맞힌 문제(solved) 모두 0/빈 값으로 시작.
+           (레벨·XP·배터리·트로피·구매한 장비·캐릭터·설정은 그대로 유지) */
+        d.opened = []; d.quests = {}; d.gems = []; d.cleared = 0; d.solved = 0;
         ['hat', 'color', 'trail', 'pack'].forEach(function (k) { if (typeof p[k] === 'string') d[k] = p[k]; });
-        if (Array.isArray(p.opened)) d.opened = p.opened.filter(function (x) { return typeof x === 'number' && x >= 0 && x < STAGES && Math.floor(x) === x; });
-        if (p.quests && typeof p.quests === 'object') { for (let qs = 0; qs < STAGES; qs++) { const qn = Math.floor(Number(p.quests[qs])); if (qn > 0) d.quests[qs] = clamp(qn, 0, 3); } }
-        if (Array.isArray(p.gems)) d.gems = p.gems.filter(function (x) { return typeof x === 'string'; }).slice(0, 400);
         if (p.owned && typeof p.owned === 'object') {
           ['hats', 'colors', 'trails', 'packs', 'ups'].forEach(function (k) { if (Array.isArray(p.owned[k])) d.owned[k] = p.owned[k].filter(x => typeof x === 'string'); });
         }
@@ -2105,7 +2107,7 @@ function renderGradePick() {
   });
   box.innerHTML = html;
   const gi = gradeNowInfo();
-  const now = $('#gradeNow'); if (now) now.textContent = '매번 새로 골라요 · ' + gi.text;
+  const now = $('#gradeNow'); if (now) now.textContent = '매번 퀘스트·단계 초기화 · ' + gi.text;
 }
 function setGradeMode(mode) {
   const M = window.DuckMath; if (!M) return;
