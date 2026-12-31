@@ -1,0 +1,3390 @@
+<!doctype html>
+<!-- design: arcade -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#62C9FF">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="알레프 키즈 스타일 — 3D 블록 섬에서 AI 친구 애니(Annie)와 블록을 쌓고 놀며 영어로 말하는 우리 가족 전용 블록 영어 놀이터. 한국말로 말해도 영어로 리캐스트!">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="블록 영어">
+<meta name="application-name" content="블록 영어 친구">
+<title>🧱 블록 영어 친구 — 애니와 영어로 놀자</title>
+<script>
+window.__errs=[];
+addEventListener('error',function(e){try{__errs.push(String(e.message||(e.error&&e.error.message)||e.type)+' @'+(e.filename||'')+':'+(e.lineno||''))}catch(_){}});
+addEventListener('unhandledrejection',function(e){try{__errs.push('rejection: '+String(e.reason&&e.reason.message||e.reason))}catch(_){}});
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Jua&display=swap" rel="stylesheet">
+<link rel="manifest" href="./block-english.webmanifest?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/block-english/icon-192.png?v=1">
+<link rel="icon" type="image/png" sizes="512x512" href="./assets/block-english/icon-512.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/block-english/icon-180.png?v=1">
+<style>
+/* ============================================================
+   🧱 블록 영어 친구 (block-english.html) — 독립 PWA
+   알레프 키즈 스타일: 3D 복셀 블록 섬 + AI 친구 애니(Annie)
+   · 계열: Playful Arcade (하늘·블록·하드 섀도)
+   · 형원(7살) · 윤진(초3) · 엄마(자유 영어) 3모드
+   · 한국말 → 영어 리캐스트 · 블록 행동 반응 · 선택형 OpenAI
+   ============================================================ */
+:root{
+  --ink:#23304b; --ink2:#52648a; --muted:#8494b4;
+  --card:#ffffff; --line:#e2ecf9;
+  --accent:#ff6fa5; --accent-d:#dd3f7f; --accent-l:#fff0f7;
+  --mint:#37d3b0; --mint-d:#13947c;
+  --green:#57c95b; --green-d:#2f9a41;
+  --sun:#ffd34d; --sun-d:#b88600;
+  --coral:#ff7a66; --coral-d:#d34a37;
+  --sky:#46a9ff; --sky-d:#1e7ad6;
+  --purple:#8f6df5;
+  --shadow:0 8px 22px rgba(20,48,90,.16);
+  --hard:0 3px 0 rgba(20,48,90,.16);
+  --font:'Jua','Pretendard','Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --fontE:'Fredoka','Jua','Pretendard',system-ui,sans-serif;
+  --tb:env(safe-area-inset-top,0px);
+  --bb:env(safe-area-inset-bottom,0px);
+  --dockH:286px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  font-family:var(--font);color:var(--ink);
+  background:linear-gradient(180deg,#57c5ff 0%,#8bdcff 42%,#d6f6ff 100%);
+  -webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+input,select{font-family:inherit}
+h1,h2,h3,h4{margin:0;letter-spacing:-.01em}
+:focus-visible{outline:3px dashed #2f6fe0;outline-offset:2px;border-radius:12px}
+::-webkit-scrollbar{width:0;height:0}
+
+#app{position:fixed;inset:0;overflow:hidden;overflow:clip}
+#glcanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+
+/* ---------------- 로딩 / 오류 ---------------- */
+#loader{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:linear-gradient(180deg,#58c5ff 0%,#a5e6ff 58%,#e8fbff 100%);transition:opacity .35s ease,visibility .35s ease}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none}
+.loadBlocks{display:flex;gap:9px;align-items:flex-end}
+.lb{width:34px;height:34px;border-radius:9px;box-shadow:0 4px 0 rgba(20,48,90,.16);animation:lbBounce 1s infinite ease-in-out}
+.lb:nth-child(1){background:#7ed957}
+.lb:nth-child(2){background:#ff8fc8;animation-delay:.12s}
+.lb:nth-child(3){background:#ffd84d;animation-delay:.24s}
+.lb:nth-child(4){background:#58b5ff;animation-delay:.36s}
+@keyframes lbBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+#loader h2{font-size:22px;color:#1d4e82;text-shadow:0 2px 0 rgba(255,255,255,.7)}
+#loader p{margin:0;font-family:var(--fontE);font-size:14px;font-weight:600;color:#2c6ca8}
+#fatal{position:fixed;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;padding:22px;background:#e8f7ff}
+#fatal .fcard{max-width:360px;background:#fff;border-radius:24px;padding:20px;text-align:center;box-shadow:var(--shadow);border:2px solid var(--line)}
+#fatal .fcard b{font-size:20px;display:block;margin-bottom:8px}
+#fatal .fcard p{margin:0 0 14px;font-size:15px;line-height:1.45;color:var(--ink2);word-break:keep-all}
+#fatal button{min-height:48px;padding:0 20px;border-radius:16px;background:var(--accent);color:#fff;font-family:var(--font);font-size:17px;box-shadow:0 4px 0 var(--accent-d)}
+
+/* ---------------- 상단바 ---------------- */
+#topbar{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:5px;
+  padding:calc(6px + var(--tb)) 9px 4px;pointer-events:none}
+#topbar>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:4px;height:44px;padding:0 9px 0 7px;border-radius:16px;
+  background:rgba(255,255,255,.95);border:2px solid #fff;box-shadow:var(--hard);
+  font-size:16.5px;white-space:nowrap;flex:none;color:var(--ink)}
+.brand .bEmoji{font-size:19px;line-height:1}
+.brand .bSub{font-family:var(--fontE);font-size:11px;font-weight:700;color:var(--accent-d);background:var(--accent-l);padding:2px 5px;border-radius:99px;margin-left:1px}
+#topSpacer{flex:1 1 0;min-width:0}
+.tbtn{height:44px;min-width:44px;padding:0 9px;border-radius:15px;background:rgba(255,255,255,.95);border:2px solid #fff;
+  box-shadow:var(--hard);font-size:15px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;flex:none}
+.tbtn em{font-style:normal;font-family:var(--fontE);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.tbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(20,48,90,.16)}
+.tbtn .tE{font-size:17px;line-height:1}
+#missionBtn{background:linear-gradient(180deg,#fffdf3,#fff4c9);border-color:#fff}
+#noteBtn{background:linear-gradient(180deg,#fff,#f1fbff)}
+#modeBtn{background:linear-gradient(180deg,#fff,#fff0f7);border-color:#fff}
+#settingsBtn{background:linear-gradient(180deg,#fff,#f4f8ff)}
+#modeBtn .mEmoji{font-size:17px;line-height:1}
+#noteBtn.has em{color:var(--accent-d)}
+@media(max-width:420px){
+  .brand{font-size:15.5px;padding:0 8px 0 6px}
+  .brand .bSub{display:none}
+  .tbtn{padding:0 7px;font-size:14px;gap:2px}
+  .tbtn em{font-size:13px}
+}
+
+/* ---------------- 미션 패널 ---------------- */
+#missionPanel{position:fixed;z-index:75;left:10px;right:10px;top:calc(62px + var(--tb));max-width:360px;margin:0 auto;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;
+  background:#fff;border-radius:22px;border:2px solid #fff;box-shadow:0 12px 30px rgba(20,48,90,.24);padding:12px 12px 10px;
+  animation:panelPop .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes panelPop{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+.pHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pHead h2{font-size:19px;flex:1;min-width:0}
+.pHead h2 small{font-family:var(--fontE);font-size:11.5px;font-weight:600;color:var(--muted);margin-left:4px}
+.pClose{width:44px;height:44px;border-radius:14px;background:#f2f7ff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;color:var(--ink2);flex:none}
+.mRow{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:14px;background:#f7fbff;margin-top:6px;border:1.5px solid #edf3fb}
+.mRow .mIco{width:36px;height:36px;border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none;box-shadow:0 2px 0 rgba(20,48,90,.08)}
+.mRow .mTx{flex:1;min-width:0}
+.mRow .mTitle{font-family:var(--fontE);font-size:14.5px;font-weight:600;line-height:1.15;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.mRow .mDesc{font-size:12px;color:var(--ink2);margin-top:1px;word-break:keep-all}
+.mBar{height:8px;border-radius:99px;background:#e6effb;margin-top:4px;overflow:hidden}
+.mBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb347,#ffd84d);transition:width .3s ease}
+.mRow .mNum{font-family:var(--fontE);font-size:13px;font-weight:700;color:var(--ink2);min-width:34px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.mRow.done{background:#eefcf4;border-color:#bdeed4}
+.mRow.done .mBar i{background:linear-gradient(90deg,#3fd6a0,#57c95b)}
+.mRow.done .mIco{background:#e1f9ee}
+.mRow.done .mNum{color:#188a5e}
+.pFoot{margin-top:8px;font-size:12px;color:var(--muted);text-align:center;word-break:keep-all}
+
+/* ---------------- 애니 말풍선 ---------------- */
+#annieBubble{position:fixed;left:0;top:0;z-index:70;width:min(282px,calc(100vw - 24px));max-width:74vw;
+  background:#fff;border:2.5px solid #ffd0e8;border-radius:18px;padding:7px 9px 7px 10px;
+  box-shadow:0 8px 22px rgba(80,30,90,.20);will-change:transform;opacity:0;transition:opacity .18s ease}
+#annieBubble.show{opacity:1}
+#annieBubble.pop{animation:sayPop .26s cubic-bezier(.2,.8,.3,1)}
+@keyframes sayPop{0%{scale:.92}55%{scale:1.03}100%{scale:1}}
+#annieBubble::after{content:'';position:absolute;bottom:-11px;left:var(--tailX,50%);width:18px;height:18px;background:#fff;
+  border-right:2.5px solid #ffd0e8;border-bottom:2.5px solid #ffd0e8;transform:translateX(-50%) rotate(45deg);border-radius:0 0 5px 0}
+.abTop{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.abName{font-family:var(--fontE);font-size:12.5px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ff7ab0,#b388ff);
+  padding:2px 8px;border-radius:99px;letter-spacing:.01em;white-space:nowrap}
+.abName b{font-family:var(--font);font-weight:400}
+.abMini{min-height:30px;padding:0 9px;border-radius:99px;background:#f2f7ff;border:1.5px solid #dbe9ff;font-family:var(--fontE);font-size:11px;font-weight:700;color:#3467ae;margin-left:auto;white-space:nowrap}
+.abEn{font-family:var(--fontE);font-size:16px;font-weight:600;line-height:1.2;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.abKo{font-size:12.5px;line-height:1.28;color:var(--ink2);margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.abKo:empty{display:none}
+.abOff{display:none;font-size:14px;color:var(--ink2);padding:4px 0 2px}
+body[data-subtitle="en"] .abKo{display:none}
+body[data-subtitle="off"] .abEn,body[data-subtitle="off"] .abKo{display:none}
+body[data-subtitle="off"] .abOff{display:block}
+.abRow{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+.abBtn{min-height:30px;padding:0 9px;border-radius:99px;background:#f4f8ff;border:1.5px solid #dfeafb;font-size:12px;color:#35507e;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.abBtn:active{transform:translateY(1px)}
+.abBtn.saved{background:#eefcf4;border-color:#bdeed4;color:#188a5e}
+
+/* ---------------- 리캐스트 카드 ---------------- */
+#recastCard{position:fixed;z-index:78;left:10px;right:10px;max-width:470px;margin:0 auto;bottom:calc(var(--dockH) + 124px + var(--bb));
+  background:linear-gradient(160deg,#fffdf0,#fff3c9);border:2.5px dashed #ffc93d;border-radius:20px;padding:9px 11px 10px;
+  box-shadow:0 10px 24px rgba(90,60,10,.20);animation:cardPop .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes cardPop{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
+.rcTop{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.rcBadge{font-size:12.5px;font-weight:400;color:#9a6400;background:#fff;border:1.5px solid #ffdf8a;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.rcClose{width:32px;height:32px;border-radius:50%;background:#fff7dc;color:#9a6400;font-size:15px;margin-left:auto;flex:none}
+.rcEn{font-family:var(--fontE);font-size:19px;font-weight:700;line-height:1.18;color:#2b3554;word-break:keep-all;overflow-wrap:anywhere}
+.rcKo{font-size:12.5px;color:#8a6a36;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.rcRow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.rcSlow{min-height:38px;padding:0 13px;border-radius:99px;background:linear-gradient(180deg,#ff9a5c,#ff7a3d);color:#fff;font-family:var(--font);font-size:14.5px;box-shadow:0 3px 0 #cf5a22;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rcSlow:active{transform:translateY(2px);box-shadow:0 1px 0 #cf5a22}
+.rcSaved{font-size:11.5px;color:#188a5e;background:#eefcf4;border-radius:99px;padding:3px 8px;white-space:nowrap}
+
+/* ---------------- 하단 도크 (답변 칩 + 채팅) ---------------- */
+#bottomDock{position:fixed;left:0;right:0;bottom:0;z-index:46;padding:0 10px calc(8px + var(--bb));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#bottomDock>*{pointer-events:auto}
+#chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chip{min-height:44px;padding:4px 8px;border-radius:15px;background:rgba(255,255,255,.95);border:2px solid #fff;box-shadow:0 3px 0 rgba(20,48,90,.14);
+  font-family:var(--fontE);font-size:14px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+.chip:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(20,48,90,.14)}
+.chip.ko{background:#fff3fa;border-color:#ffd3ea;color:#bb2b6e}
+#chatBar{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.97);border:2px solid #fff;border-radius:22px;padding:4px 5px;
+  box-shadow:0 6px 18px rgba(20,48,90,.20);height:54px}
+#micBtn{width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#ff9ac7,#ff6fa5);color:#fff;font-size:19px;flex:none;box-shadow:0 3px 0 #d3427e;display:inline-flex;align-items:center;justify-content:center}
+#micBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #d3427e}
+#micBtn.listening{background:linear-gradient(180deg,#ff7a7a,#f24b4b);box-shadow:0 0 0 5px rgba(242,75,75,.25);animation:micPulse .9s infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 9px rgba(242,75,75,.12)}}
+#micLangBtn{width:44px;height:44px;border-radius:13px;background:#eef5ff;border:1.5px solid #d5e4fb;font-family:var(--fontE);font-size:12px;font-weight:700;color:#2f65b5;flex:none}
+#micLangBtn:active{transform:translateY(1px)}
+#chatInput{flex:1;min-width:0;height:42px;border:0;border-radius:14px;background:#f1f7ff;padding:0 11px;font-size:15px;font-family:var(--font);color:var(--ink);outline:none}
+#chatInput::placeholder{color:#8d9bb8}
+#sendBtn{width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#6fdc6c,#45bf55);color:#fff;font-size:19px;flex:none;box-shadow:0 3px 0 #2f9440;display:inline-flex;align-items:center;justify-content:center}
+#sendBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #2f9440}
+
+/* ---------------- 조이스틱 · 팔레트 · 놓기/부수기 ---------------- */
+#joystick{position:fixed;left:12px;bottom:calc(var(--dockH) + 12px + var(--bb));width:104px;height:104px;border-radius:50%;z-index:45;
+  background:rgba(255,255,255,.34);border:2.5px solid rgba(255,255,255,.92);
+  box-shadow:0 6px 16px rgba(20,48,90,.18), inset 0 0 0 8px rgba(255,255,255,.16);touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 35% 30%,#ffffff,#cfeeff 72%);border:2px solid #fff;box-shadow:0 4px 10px rgba(20,48,90,.26);pointer-events:none}
+#joyHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:rgba(255,255,255,.85);text-shadow:0 2px 3px rgba(20,48,90,.28);pointer-events:none}
+#palette{position:static;width:max-content;margin:0 auto;display:grid;grid-template-columns:repeat(6,50px);gap:4px;padding:5px;border-radius:18px;
+  background:rgba(255,255,255,.88);border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(20,48,90,.14)}
+.blk{width:50px;height:50px;border-radius:12px;background:#f5f9ff;border:2px solid #e4edf9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-family:var(--font);font-size:10.5px;line-height:1;color:#3a4a66;position:relative;padding:0}
+.blk .sw{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(0,0,0,.14);box-shadow:inset 0 3px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.08);display:block}
+.blk:active{transform:scale(.95)}
+.blk[aria-pressed="true"]{border-color:var(--accent);background:#fff0f8;box-shadow:0 0 0 3px rgba(255,111,165,.28);color:#a52861}
+#actionCol{position:fixed;z-index:46;right:12px;bottom:calc(var(--dockH) + 12px + var(--bb));display:flex;flex-direction:column;align-items:center;gap:4px}
+#selectedTag{min-height:22px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.95);font-size:12px;color:#3a4a66;box-shadow:0 2px 0 rgba(20,48,90,.12);white-space:nowrap}
+#actRow{display:flex;gap:6px}
+.actBtn{width:52px;height:60px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:11.5px;line-height:1.05;gap:1px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.actBtn b{font-family:var(--fontE);font-size:25px;font-weight:700;line-height:1}
+.actBtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+#placeBtn{background:linear-gradient(180deg,#74e16d,#3fbd52);text-shadow:0 1px 0 rgba(0,0,0,.15)}
+#breakBtn{background:linear-gradient(180deg,#ff9d82,#ff6e68);text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.actBtn.off{filter:grayscale(.55);opacity:.62}
+#placeBtn.off{filter:grayscale(.55);opacity:.62}
+
+/* ---------------- 토스트 · 미션 완료 배너 ---------------- */
+#toast{position:fixed;left:50%;top:calc(64px + var(--tb));transform:translate(-50%,-8px);z-index:150;max-width:calc(100vw - 28px);
+  background:rgba(30,44,74,.92);color:#fff;font-size:14px;padding:9px 14px;border-radius:99px;box-shadow:0 6px 18px rgba(10,30,60,.25);
+  opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#missionToast{position:fixed;left:50%;top:calc(62px + var(--tb));transform:translate(-50%,-12px) scale(.94);z-index:120;
+  background:linear-gradient(90deg,#ffb347,#ffd84d);color:#5b3600;font-size:17px;padding:10px 18px;border-radius:99px;
+  box-shadow:0 8px 22px rgba(120,80,0,.28);border:2px solid #fff;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s cubic-bezier(.2,.8,.3,1);
+  max-width:calc(100vw - 24px);text-align:center;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;white-space:normal}
+#missionToast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+/* ---------------- 모달 (설정 · 노트) ---------------- */
+.modal{position:fixed;inset:0;z-index:130;background:rgba(18,40,74,.46);display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media(min-width:600px){.modal{align-items:center;padding:20px}}
+.modalCard{width:100%;max-width:540px;max-height:90vh;max-height:90dvh;background:#fff;border-radius:26px 26px 0 0;padding:14px 14px calc(16px + var(--bb));
+  overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -8px 30px rgba(18,40,74,.28);animation:sheetUp .25s cubic-bezier(.2,.8,.3,1);touch-action:pan-y}
+@media(min-width:600px){.modalCard{border-radius:26px;padding-bottom:18px}}
+@keyframes sheetUp{from{transform:translateY(24px);opacity:.7}to{transform:none;opacity:1}}
+.mHead{display:flex;align-items:center;gap:8px;margin-bottom:10px;position:sticky;top:-14px;background:#fff;padding:4px 0 8px;z-index:2}
+.mHead h2{font-size:21px;flex:1;min-width:0}
+.mHead h2 small{display:block;font-family:var(--fontE);font-size:11.5px;font-weight:600;color:var(--muted);margin-top:1px}
+.mClose{width:44px;height:44px;border-radius:15px;background:#f2f7ff;font-size:18px;color:var(--ink2);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.mSec{margin-top:12px}
+.mLabel{font-size:14px;font-weight:400;color:var(--ink2);margin:0 2px 6px;display:flex;align-items:center;gap:5px}
+.mLabel small{font-size:12px;color:var(--muted);font-weight:400}
+.modeList{display:flex;flex-direction:column;gap:7px}
+.modeCard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:18px;background:#f7fbff;border:2px solid #e8f0fb;min-height:62px}
+.modeCard .mcE{width:42px;height:42px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:23px;flex:none;box-shadow:0 2px 0 rgba(20,48,90,.08)}
+.modeCard .mcT{flex:1;min-width:0}
+.modeCard .mcN{font-size:17px;line-height:1.15;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.modeCard .mcN em{font-style:normal;font-family:var(--fontE);font-size:11px;font-weight:600;color:var(--accent-d);background:var(--accent-l);padding:1px 6px;border-radius:99px}
+.modeCard .mcD{font-size:12px;color:var(--ink2);margin-top:2px;line-height:1.25;word-break:keep-all}
+.modeCard .mcC{width:26px;height:26px;border-radius:50%;border:2px solid #dbe6f6;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;flex:none}
+.modeCard[aria-checked="true"]{border-color:var(--accent);background:#fff3fa}
+.modeCard[aria-checked="true"] .mcC{background:var(--accent);border-color:var(--accent);color:#fff}
+.segRow{display:flex;gap:6px}
+.segBtn{flex:1;min-height:44px;border-radius:14px;background:#f2f7ff;border:2px solid #e3ecf9;font-size:14px;color:var(--ink2);padding:0 5px;white-space:nowrap}
+.segBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 0 var(--accent-d)}
+.setRow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:#f7fbff;border:1.5px solid #e8f0fb;margin-top:6px}
+.setRow .srT{flex:1;min-width:0}
+.setRow .srN{font-size:14.5px;color:var(--ink)}
+.setRow .srD{font-size:11.5px;color:var(--muted);margin-top:1px;line-height:1.3;word-break:keep-all}
+.toggle{width:52px;height:32px;border-radius:99px;background:#dbe6f6;position:relative;flex:none;transition:background .18s}
+.toggle::after{content:'';position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.18);transition:transform .18s}
+.toggle[aria-pressed="true"]{background:var(--mint)}
+.toggle[aria-pressed="true"]::after{transform:translateX(20px)}
+.selectBox{height:44px;border-radius:13px;border:2px solid #dbe7f8;background:#fff;font-family:var(--font);font-size:14px;color:var(--ink);padding:0 8px;flex:none}
+.keyRow{display:flex;gap:6px;margin-top:6px}
+.keyInput{flex:1;min-width:0;height:46px;border:2px solid #dbe7f8;border-radius:14px;background:#f7fbff;padding:0 11px;font-family:var(--fontE);font-size:14px;color:var(--ink);outline:none}
+.keyInput:focus{border-color:var(--accent);background:#fff}
+.btnP{min-height:46px;padding:0 14px;border-radius:14px;background:var(--accent);color:#fff;font-family:var(--font);font-size:15px;box-shadow:0 3px 0 var(--accent-d);white-space:nowrap}
+.btnP:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent-d)}
+.btnG{min-height:46px;padding:0 14px;border-radius:14px;background:#eef4fc;color:var(--ink2);font-family:var(--font);font-size:15px;white-space:nowrap}
+.btnG:active{transform:translateY(1px)}
+.keyStatus{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2);margin-top:6px;line-height:1.35;word-break:keep-all}
+.keyStatus .dot{width:9px;height:9px;border-radius:50%;background:#b7c4d8;flex:none}
+.keyStatus.on .dot{background:#2fbf7a}
+.keyStatus.on{color:#147a52}
+.noteBox{background:#fffaf0;border:2px dashed #ffd98a;border-radius:14px;padding:8px 10px;font-size:12px;color:#8a6a36;line-height:1.4;margin-top:6px;word-break:keep-all}
+.resetBtn{width:100%;min-height:46px;border-radius:14px;background:#fff2f0;border:2px solid #ffd6cf;color:#c4472f;font-family:var(--font);font-size:14.5px;margin-top:8px}
+.resetBtn.arm{background:#e5484d;border-color:#e5484d;color:#fff}
+
+/* 노트 목록 */
+.noteDate{font-size:12.5px;color:var(--muted);margin:0 2px 8px}
+.noteEmpty{text-align:center;padding:22px 10px;color:var(--ink2);font-size:14.5px;line-height:1.5;word-break:keep-all}
+.noteEmpty .neBig{font-size:40px;display:block;margin-bottom:6px}
+.noteItem{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:16px;background:#fffaf0;border:1.5px solid #ffe7b5;margin-top:6px}
+.noteItem .niT{flex:1;min-width:0}
+.noteItem .niEn{font-family:var(--fontE);font-size:16px;font-weight:600;line-height:1.2;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.noteItem .niKo{font-size:12.5px;color:#8a6a36;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.noteItem .niBtn{width:40px;height:40px;border-radius:12px;background:#fff;border:1.5px solid #ffe0a0;font-size:17px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.noteItem .niBtn:active{transform:translateY(1px)}
+.noteItem .niDel{background:#fff4f2;border-color:#ffd6cf}
+.noteSummary{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+
+/* 데스크톱 */
+@media(min-width:900px){
+  :root{--dockH:182px}
+  #topbar{padding:calc(10px + var(--tb)) 20px 6px;gap:8px}
+  .brand{font-size:19px;padding:0 13px 0 10px}
+  .brand .bSub{display:inline-block}
+  .tbtn{padding:0 12px;font-size:15.5px}
+  #bottomDock{max-width:820px;margin:0 auto;padding:0 10px calc(12px + var(--bb))}
+  #chips{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .chip{font-size:14.5px;min-height:46px}
+  #joystick{left:24px;bottom:calc(var(--dockH) + 10px + var(--bb));width:112px;height:112px}
+  #joyKnob{width:50px;height:50px}
+  #actionCol{right:24px;bottom:calc(var(--dockH) + 10px + var(--bb))}
+  #palette{grid-template-columns:repeat(12,44px);gap:4px;padding:5px}
+  .blk{width:44px;height:44px}
+  #missionPanel{left:22px;right:auto;top:calc(76px + var(--tb));width:304px;max-width:none;margin:0}
+  #recastCard{left:50%;right:auto;transform:translateX(-50%);width:470px;max-width:none;margin:0;bottom:calc(var(--dockH) + 26px + var(--bb));animation:cardPopD .28s cubic-bezier(.2,.8,.3,1)}
+  @keyframes cardPopD{from{opacity:0;transform:translateX(-50%) translateY(10px) scale(.95)}to{opacity:1;transform:translateX(-50%)}}
+  .rcEn{font-size:20px}
+  #annieBubble{max-width:340px}
+}
+@media(min-width:600px) and (max-width:899px){
+  #bottomDock{max-width:560px;margin:0 auto}
+  #chips{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+}
+@media(max-width:899px){
+  #annieBubble::after{display:none}
+}
+@media(max-width:899px) and (max-height:720px){
+  :root{--dockH:264px}
+  #palette{grid-template-columns:repeat(6,44px);gap:3px;padding:4px}
+  .blk{width:44px;height:44px;font-size:10px}
+  .blk .sw{width:16px;height:16px}
+  #joystick{width:92px;height:92px;bottom:calc(var(--dockH) + 12px + var(--bb))}
+  #joyKnob{width:42px;height:42px}
+  #actionCol{bottom:calc(var(--dockH) + 12px + var(--bb))}
+  .actBtn{width:48px;height:54px;border-radius:16px}
+  #recastCard{bottom:calc(var(--dockH) + 112px + var(--bb))}
+  .chip{min-height:44px;font-size:13px}
+  #chips{gap:4px}
+  #bottomDock{gap:4px}
+}
+@media(max-width:350px){
+  .brand .bTxt{display:none}
+  .brand{padding:0 6px}
+  .tbtn{padding:0 5px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body data-mode="hyungwon" data-subtitle="both">
+<div id="app">
+  <canvas id="glcanvas" aria-label="3D 블록 섬 놀이터"></canvas>
+
+  <!-- 상단바 -->
+  <header id="topbar">
+    <div class="brand" title="블록 영어 친구"><span class="bEmoji">🧱</span><span class="bTxt">블록 영어</span><span class="bSub">Annie</span></div>
+    <div id="topSpacer"></div>
+    <button id="missionBtn" class="tbtn" type="button" aria-label="오늘의 미션 보기" aria-expanded="false"><span class="tE">🎯</span><em id="missionCount">0/4</em></button>
+    <button id="noteBtn" class="tbtn" type="button" aria-label="오늘의 영어 노트 보기"><span class="tE">📒</span><em id="noteCount">0</em></button>
+    <button id="modeBtn" class="tbtn" type="button" aria-label="모드와 설정 열기"><span class="mEmoji" id="modeEmoji">🐣</span><span id="modeName">형원</span></button>
+    <button id="settingsBtn" class="tbtn" type="button" aria-label="설정 열기"><span class="tE">⚙️</span></button>
+  </header>
+
+  <!-- 미션 패널 -->
+  <aside id="missionPanel" hidden aria-label="오늘의 미션">
+    <div class="pHead">
+      <h2>🎯 오늘의 미션 <small>Today's missions</small></h2>
+      <button class="pClose" id="missionClose" type="button" aria-label="미션 닫기">✕</button>
+    </div>
+    <div id="missionList"></div>
+    <div class="pFoot">블록을 놓으면 미션이 하나씩 깨져요!</div>
+  </aside>
+
+  <!-- 애니 말풍선 -->
+  <div id="annieBubble" hidden aria-live="polite">
+    <div class="abTop">
+      <span class="abName">🧚 Annie <b>애니</b></span>
+      <button id="subtitleBtn" class="abMini" type="button" aria-label="자막 모드 바꾸기">한+영</button>
+    </div>
+    <div class="abEn"></div>
+    <div class="abKo"></div>
+    <div class="abOff">🔊 애니가 말하고 있어요 (자막 숨김)</div>
+    <div class="abRow">
+      <button id="slowBtn" class="abBtn" type="button">🔊 천천히</button>
+      <button id="saveBubbleBtn" class="abBtn" type="button">⭐ 노트에 저장</button>
+    </div>
+  </div>
+
+  <!-- 리캐스트 카드 -->
+  <div id="recastCard" hidden aria-live="polite">
+    <div class="rcTop">
+      <span class="rcBadge">✨ 아하! 영어로는…</span>
+      <button class="rcClose" id="rcClose" type="button" aria-label="리캐스트 닫기">✕</button>
+    </div>
+    <div class="rcEn"></div>
+    <div class="rcKo"></div>
+    <div class="rcRow">
+      <button class="rcSlow" id="rcSlow" type="button">🔊 천천히 따라 말하기</button>
+      <span class="rcSaved" id="rcSaved">📒 노트에 저장했어요</span>
+    </div>
+  </div>
+
+  <!-- 조이스틱 -->
+  <div id="joystick" role="application" aria-label="이동 조이스틱">
+    <div id="joyHint">✥</div>
+    <div id="joyKnob"></div>
+  </div>
+
+  <!-- 놓기 / 부수기 -->
+  <div id="actionCol">
+    <div id="selectedTag">🧱 벽돌</div>
+    <div id="actRow">
+      <button id="placeBtn" class="actBtn" type="button" aria-label="블록 놓기"><b>+</b><span>놓기</span></button>
+      <button id="breakBtn" class="actBtn" type="button" aria-label="블록 부수기"><b>−</b><span>부수기</span></button>
+    </div>
+  </div>
+
+  <!-- 하단 도크: 팔레트 + 답변 칩 + 채팅 -->
+  <div id="bottomDock">
+    <div id="palette" role="group" aria-label="블록 팔레트"></div>
+    <div id="chips" aria-label="답변 칩"></div>
+    <div id="chatBar">
+      <button id="micBtn" type="button" aria-label="마이크로 말하기">🎤</button>
+      <button id="micLangBtn" type="button" aria-label="마이크 언어 바꾸기">KO</button>
+      <input id="chatInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="160" placeholder="한국말로 말해 봐! (예: 문 달아)" aria-label="애니에게 말하기">
+      <button id="sendBtn" type="button" aria-label="보내기">➤</button>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast" role="status"></div>
+  <div id="missionToast" role="status"></div>
+
+  <!-- 설정 모달 -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modalCard" role="dialog" aria-modal="true" aria-label="모드와 설정">
+      <div class="mHead">
+        <h2>⚙️ 모드와 설정 <small>Mode &amp; Settings</small></h2>
+        <button class="mClose" id="settingsClose" type="button" aria-label="설정 닫기">✕</button>
+      </div>
+
+      <div class="mSec">
+        <div class="mLabel">👧 누구랑 놀까? <small>모드마다 말투·속도·한국어 비율이 달라져요</small></div>
+        <div class="modeList" id="modeList" role="radiogroup" aria-label="아이 모드"></div>
+      </div>
+
+      <div class="mSec">
+        <div class="mLabel">💬 자막 <small>애니 말풍선에 보여 줄 글</small></div>
+        <div class="segRow" id="subtitleSeg">
+          <button class="segBtn" type="button" data-sub="both">한글+영어</button>
+          <button class="segBtn" type="button" data-sub="en">영어만</button>
+          <button class="segBtn" type="button" data-sub="off">숨김</button>
+        </div>
+      </div>
+
+      <div class="mSec">
+        <div class="mLabel">🔊 소리</div>
+        <div class="setRow">
+          <div class="srT"><div class="srN">효과음</div><div class="srD">블록 놓기·미션 완료 짧은 소리</div></div>
+          <button class="toggle" id="sfxToggle" type="button" aria-pressed="true" aria-label="효과음 켜기/끄기"></button>
+        </div>
+        <div class="setRow">
+          <div class="srT"><div class="srN">애니 목소리 <small style="color:var(--muted)">(OpenAI 키 있을 때)</small></div><div class="srD">키가 없으면 기기 목소리로 읽어요</div></div>
+          <select class="selectBox" id="voiceSelect" aria-label="애니 목소리">
+            <option value="nova">nova · 다정한</option>
+            <option value="shimmer">shimmer · 밝은</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mSec">
+        <div class="mLabel">✨ 진짜 AI 대화 <small>선택 · 없어도 내장 대화로 100% 작동</small></div>
+        <div class="keyRow">
+          <input class="keyInput" id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-... (선택)" aria-label="OpenAI API 키">
+          <button class="btnP" id="saveKeyBtn" type="button">저장</button>
+        </div>
+        <div class="keyRow" style="margin-top:5px">
+          <button class="btnG" id="clearKeyBtn" type="button" style="flex:1">키 지우기</button>
+          <button class="btnG" id="aiToggle" type="button" aria-pressed="true" style="flex:1">AI 대화 켜짐</button>
+        </div>
+        <div class="keyStatus" id="keyStatus"><span class="dot"></span><span id="keyStatusTxt">내장 대화 사용 중 — 키가 없어도 블록 반응·리캐스트가 모두 작동해요</span></div>
+        <div class="noteBox">🔒 키는 <b>이 기기 브라우저(localStorage)</b>에만 저장돼요. 대화할 때 OpenAI로 바로 전송되고, 레포·서버에는 저장되지 않아요.</div>
+      </div>
+
+      <div class="mSec">
+        <div class="mLabel">🧱 블록 섬</div>
+        <button class="resetBtn" id="resetWorldBtn" type="button">월드 새로 시작 (놓은 블록 지우기)</button>
+        <button class="btnG" id="installBtn" type="button" style="width:100%;margin-top:6px" hidden>📲 홈 화면에 앱으로 설치</button>
+        <div class="noteBox" id="installNote" hidden>크롬·삼성 인터넷: 메뉴 ⋮ → <b>홈 화면에 추가</b> / 사파리: 공유 → <b>홈 화면에 추가</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 영어 노트 모달 -->
+  <div class="modal" id="noteModal" hidden>
+    <div class="modalCard" role="dialog" aria-modal="true" aria-label="오늘의 영어 노트">
+      <div class="mHead">
+        <h2>📒 오늘의 영어 노트 <small id="noteSubDate">Today's English</small></h2>
+        <button class="mClose" id="noteClose" type="button" aria-label="노트 닫기">✕</button>
+      </div>
+      <div id="noteList"></div>
+      <div class="noteSummary"><span>한국말로 말하면 영어 표현이 여기에 쌓여요.</span><button class="btnG" id="noteClearBtn" type="button" style="min-height:36px;padding:0 10px;font-size:12.5px">전체 지우기</button></div>
+    </div>
+  </div>
+
+  <!-- 로딩 -->
+  <div id="loader">
+    <div class="loadBlocks"><span class="lb"></span><span class="lb"></span><span class="lb"></span><span class="lb"></span></div>
+    <h2>블록 섬을 깨우는 중…</h2>
+    <p>Waking up Annie &amp; the block island!</p>
+  </div>
+  <div id="fatal" hidden>
+    <div class="fcard">
+      <b>😢 앗, 블록 섬이 안 보여요</b>
+      <p>3D 블록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>
+      <button type="button" onclick="location.reload()">다시 시도</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   블록 영어 친구 — UI · 내장 대화 엔진 · 음성 · 선택형 OpenAI
+   ============================================================ */
+(function(){
+'use strict';
+
+/* ---------- 작은 도우미 ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const hasKo = (s) => /[가-힣]/.test(String(s || ''));
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function todayLabel(){
+  try { return new Intl.DateTimeFormat('ko-KR', {year:'numeric', month:'long', day:'numeric', weekday:'long'}).format(new Date()); }
+  catch(e){ const d = new Date(); return d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일'; }
+}
+
+/* ---------- 블록 · 모드 · 미션 정의 ---------- */
+const BLOCKS = [
+  {id:'grass',  name:'잔디', en:'Grass',  emoji:'🌿', color:'#7ed957', hex:0x7ed957},
+  {id:'tree',   name:'나무', en:'Tree',   emoji:'🌳', color:'#46ad4e', hex:0x46ad4e},
+  {id:'brick',  name:'벽돌', en:'Brick',  emoji:'🧱', color:'#d98462', hex:0xd98462},
+  {id:'door',   name:'문',   en:'Door',   emoji:'🚪', color:'#b97a45', hex:0xb97a45},
+  {id:'glass',  name:'유리', en:'Glass',  emoji:'🪟', color:'#a5e6f7', hex:0xa5e6f7},
+  {id:'flower', name:'꽃',   en:'Flower', emoji:'🌸', color:'#ff8fb8', hex:0xff8fb8},
+  {id:'water',  name:'물',   en:'Water',  emoji:'💧', color:'#56b8ff', hex:0x56b8ff},
+  {id:'pink',   name:'분홍', en:'Pink',   emoji:'💗', color:'#ff8fc8', hex:0xff8fc8},
+  {id:'yellow', name:'노랑', en:'Yellow', emoji:'💛', color:'#ffd84d', hex:0xffd84d},
+  {id:'blue',   name:'파랑', en:'Blue',   emoji:'💙', color:'#58b5ff', hex:0x58b5ff},
+  {id:'purple', name:'보라', en:'Purple', emoji:'💜', color:'#a98bff', hex:0xa98bff},
+  {id:'roof',   name:'지붕', en:'Roof',   emoji:'🏠', color:'#e9665c', hex:0xe9665c}
+];
+const BLOCK_BY_ID = {}; BLOCKS.forEach(b => BLOCK_BY_ID[b.id] = b);
+
+const MODES = {
+  hyungwon: {
+    id:'hyungwon', name:'형원', emoji:'🐣', sub:'7살 · 쉽고 천천히', badge:'한국어 50%',
+    desc:'쉬운 낱말 + 한국어 50% 섞기 · 느린 목소리(0.85)',
+    rate:0.85, subtitle:'both', speakKorean:true,
+    greeting:{en:"Hi, Hyungwon! I'm Annie. Let's play with blocks together!", ko:"안녕 형원! 나는 애니야. 같이 블록 놀이 하자!"},
+    chips:["Let's build a house!","I like pink!","여기에 문 달래","Look at the dog!"]
+  },
+  yunjin: {
+    id:'yunjin', name:'윤진', emoji:'🦊', sub:'초3 · 짧은 영어 문장', badge:'한국어 20%',
+    desc:'짧은 영어 문장 + 한국어 힌트 20% · 보통 목소리(0.92)',
+    rate:0.92, subtitle:'both', speakKorean:false,
+    greeting:{en:"Hi, Yunjin! I'm Annie. What should we build today?", ko:"안녕 윤진! 나는 애니야. 오늘은 뭐 만들까?"},
+    chips:["Let's build a house!","I like pink!","여기에 문 달래","Look at the dog!"]
+  },
+  mom: {
+    id:'mom', name:'엄마', emoji:'👩', sub:'자유 영어 · 자연스럽게', badge:'영어 100%',
+    desc:'영어 100% · 자연스러운 속도(1.0)',
+    rate:1.0, subtitle:'en', speakKorean:false,
+    greeting:{en:"Hi! I'm Annie. Let's play and chat in English. What would you like to build today?", ko:"안녕하세요! 저는 애니예요. 영어로 같이 놀고 이야기해요."},
+    chips:["Let's build a cozy house!","I like pink!","Can we add a door?","What should we build next?"]
+  }
+};
+
+const MISSIONS = [
+  {id:'house',   emoji:'🏠', title:'Build a cozy house', ko:'아늑한 집 짓기',          desc:'블록 5개 놓기',        goal:5, metric:'placed'},
+  {id:'door',    emoji:'🚪', title:'Hang a door',        ko:'문 달아 보기',            desc:'문 블록 1개 놓기',     goal:1, metric:'doors'},
+  {id:'forest',  emoji:'🌳', title:'Plant 3 trees',      ko:'나무 3그루 심기',         desc:'나무 블록 3개 심기',   goal:3, metric:'trees'},
+  {id:'pinkroof',emoji:'💗', title:'Pink roof',          ko:'분홍 블록으로 지붕 꾸미기', desc:'분홍 블록 3개 놓기',   goal:3, metric:'pink'}
+];
+
+const LS = {
+  settings:'be.v1.settings', notes:'be.v1.notes', world:'be.v1.world'
+};
+
+/* ---------- 상태 ---------- */
+const state = {
+  mode:'hyungwon', subtitle:'both', voice:'nova', sfx:true, apiKey:'', aiOn:true, micLang:'ko',
+  selectedBlock:'brick',
+  chips:[], lastAnnie:null, lastRecast:null, lastChild:'', lastTopic:null, lastEngine:'builtin',
+  metrics:{placed:0, broken:0, doors:0, trees:0, pink:0, flowers:0, water:0, glass:0},
+  missionsDone:{}, comboPink:0,
+  history:[], notes:[], ready:false, listening:false, micSupported:false,
+  saySeq:0, greetPending:false, aiFailShown:false, openaiActive:false, lastSpoken:null,
+  ghost:{valid:false}
+};
+let worldApi = null;
+let measureBubble = function(){};
+let clearRecastTimer = null;
+let toastTimer = null;
+let missionToastTimer = null;
+let audioCtx = null;
+let audioUnlocked = false;
+
+/* ---------- 저장 / 불러오기 ---------- */
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(LS.settings);
+    if(!raw) return;
+    const s = JSON.parse(raw);
+    if(s && typeof s === 'object'){
+      if(MODES[s.mode]) state.mode = s.mode;
+      if(['both','en','off'].indexOf(s.subtitle) >= 0) state.subtitle = s.subtitle;
+      if(s.voice === 'nova' || s.voice === 'shimmer') state.voice = s.voice;
+      if(typeof s.sfx === 'boolean') state.sfx = s.sfx;
+      if(typeof s.apiKey === 'string') state.apiKey = s.apiKey;
+      if(typeof s.aiOn === 'boolean') state.aiOn = s.aiOn;
+      if(s.micLang === 'ko' || s.micLang === 'en') state.micLang = s.micLang;
+    }
+  }catch(e){}
+}
+function saveSettings(){
+  try{
+    localStorage.setItem(LS.settings, JSON.stringify({
+      mode:state.mode, subtitle:state.subtitle, voice:state.voice, sfx:state.sfx,
+      apiKey:state.apiKey, aiOn:state.aiOn, micLang:state.micLang
+    }));
+  }catch(e){}
+}
+function loadNotes(){
+  try{
+    const raw = localStorage.getItem(LS.notes);
+    const arr = raw ? JSON.parse(raw) : [];
+    if(Array.isArray(arr)) state.notes = arr.filter(n => n && typeof n.en === 'string').slice(0, 120);
+  }catch(e){ state.notes = []; }
+}
+function saveNotes(){
+  try{ localStorage.setItem(LS.notes, JSON.stringify(state.notes.slice(0, 120))); }catch(e){}
+}
+function saveWorld(){
+  if(!worldApi || !worldApi.isReady()) return;
+  try{ localStorage.setItem(LS.world, JSON.stringify(worldApi.serializeWorld())); }catch(e){}
+}
+let worldSaveTimer = null;
+function scheduleSaveWorld(){
+  clearTimeout(worldSaveTimer);
+  worldSaveTimer = setTimeout(saveWorld, 180);
+}
+
+/* ---------- 효과음 (Web Audio 합성) ---------- */
+function initAudio(){
+  if(audioCtx) return;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) audioCtx = new AC();
+  }catch(e){ audioCtx = null; }
+}
+function tone(freq, dur, delay, type, gain){
+  if(!state.sfx || !audioCtx) return;
+  try{
+    const t0 = audioCtx.currentTime + (delay || 0);
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.08, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }catch(e){}
+}
+function sfx(kind){
+  if(!state.sfx) return;
+  if(!audioCtx) initAudio();
+  if(audioCtx && audioCtx.state === 'suspended'){ try{ audioCtx.resume().catch(()=>{}); }catch(e){} }
+  if(kind === 'place'){ tone(523, .1, 0, 'triangle', .09); tone(784, .14, .07, 'triangle', .08); }
+  else if(kind === 'break'){ tone(260, .12, 0, 'square', .05); tone(150, .14, .06, 'square', .05); }
+  else if(kind === 'tap'){ tone(660, .06, 0, 'sine', .05); }
+  else if(kind === 'win'){ tone(523,.12,0,'triangle',.10); tone(659,.12,.10,'triangle',.10); tone(784,.12,.20,'triangle',.10); tone(1047,.25,.30,'triangle',.10); }
+  else if(kind === 'err'){ tone(220,.12,0,'sine',.06); }
+}
+try{ if(navigator.vibrate) window.__vibe = (ms)=>{ try{ navigator.vibrate(ms); }catch(e){} }; }catch(e){}
+
+/* ============================================================
+   음성(TTS) — OpenAI gpt-4o-mini-tts(선택) → 기기 TTS 자동 폴백
+   ============================================================ */
+let currentAudio = null;
+let audioSeq = 0;
+const ttsCache = new Map();
+let voicesCache = [];
+
+function refreshVoices(){
+  try{
+    if(typeof speechSynthesis !== 'undefined' && speechSynthesis.getVoices){
+      const v = speechSynthesis.getVoices();
+      if(v && v.length) voicesCache = v;
+    }
+  }catch(e){}
+}
+if(typeof speechSynthesis !== 'undefined' && speechSynthesis.addEventListener){
+  try{ speechSynthesis.addEventListener('voiceschanged', refreshVoices); }catch(e){}
+}
+refreshVoices();
+setTimeout(refreshVoices, 400);
+setTimeout(refreshVoices, 1500);
+
+function pickVoice(lang){
+  const list = voicesCache.length ? voicesCache : (function(){ try{ return speechSynthesis.getVoices() || []; }catch(e){ return []; } })();
+  const prefix = lang.slice(0,2).toLowerCase();
+  const cands = list.filter(v => String(v.lang || '').toLowerCase().replace('_','-').indexOf(prefix) === 0);
+  if(!cands.length) return null;
+  if(prefix === 'en'){
+    const good = ['samantha','google us english','aria','jenny','zira','karen','moira','tessa','victoria','female','allison','ava','susan'];
+    for(const name of good){
+      const hit = cands.find(v => String(v.name || '').toLowerCase().indexOf(name) >= 0);
+      if(hit) return hit;
+    }
+    const female = cands.find(v => !/male|david|mark|daniel|alex|fred|george|guy|eric|tom/i.test(v.name || ''));
+    return female || cands[0];
+  }
+  if(prefix === 'ko'){
+    const good = ['google 한국의','yuna','sora','sunhi','heami','female','한국'];
+    for(const name of good){
+      const hit = cands.find(v => String(v.name || '').toLowerCase().indexOf(name.toLowerCase()) >= 0);
+      if(hit) return hit;
+    }
+    return cands[0];
+  }
+  return cands[0];
+}
+
+function stopSpeech(){
+  audioSeq++;
+  if(currentAudio){
+    try{ currentAudio.pause(); currentAudio.onended = null; currentAudio.onerror = null; }catch(e){}
+    currentAudio = null;
+  }
+  try{ if(typeof speechSynthesis !== 'undefined' && speechSynthesis.cancel) speechSynthesis.cancel(); }catch(e){}
+}
+
+function playAudioUrl(url, onFail){
+  const my = ++audioSeq;
+  try{
+    const a = new Audio(url);
+    currentAudio = a;
+    a.onended = () => { if(my === audioSeq) currentAudio = null; };
+    a.onerror = () => { if(my === audioSeq && onFail) onFail(); };
+    const p = a.play();
+    if(p && p.catch){
+      p.catch(() => {
+        // 자동 재생이 막힌 경우(첫 터치 전) — 조용히 기기 TTS 로 폴백하거나 다음 터치를 기다린다
+        if(my === audioSeq && onFail){ try{ onFail(true); }catch(e){} }
+      });
+    }
+  }catch(e){ if(onFail) onFail(); }
+}
+
+function deviceSpeakParts(parts, onDone){
+  if(typeof speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined'){ if(onDone) onDone(); return; }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  let idx = 0;
+  const next = () => {
+    if(idx >= parts.length){ if(onDone) onDone(); return; }
+    const p = parts[idx++];
+    try{
+      const u = new SpeechSynthesisUtterance(p.text);
+      u.lang = p.lang;
+      u.rate = clamp(p.rate || 1, .4, 2);
+      u.pitch = p.pitch || 1.08;
+      u.volume = 1;
+      const v = pickVoice(p.lang);
+      if(v){ try{ u.voice = v; }catch(e){} }
+      u.onend = next;
+      u.onerror = next;
+      speechSynthesis.speak(u);
+      // 일부 브라우저에서 onend 가 오지 않을 때를 대비한 안전 타이머
+      setTimeout(() => { if(idx === parts.length && speechSynthesis && !speechSynthesis.speaking && !speechSynthesis.pending) { /* noop */ } }, 50);
+    }catch(e){ next(); }
+  };
+  next();
+}
+
+function openaiEnabled(){
+  return !!(state.aiOn && state.apiKey && /^sk-[A-Za-z0-9_\-]{16,}$/.test(state.apiKey));
+}
+
+async function openaiTTS(text, opts){
+  if(!openaiEnabled()) return null;
+  const slow = !!(opts && opts.slow);
+  const voice = state.voice || 'nova';
+  const cacheKey = voice + '|' + (slow ? 's' : 'n') + '|' + text;
+  if(ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
+  const body = {
+    model:'gpt-4o-mini-tts',
+    voice: voice,
+    input: text,
+    response_format:'mp3',
+    instructions: slow
+      ? 'You are Annie, a kind and cheerful English tutor for young Korean children. Speak very slowly and clearly, warmly, with a smile.'
+      : 'You are Annie, a kind and cheerful English tutor for young Korean children. Speak warmly and cheerfully, clearly and naturally.'
+  };
+  if(slow) body.speed = 0.78;
+  const ctrl = new AbortController();
+  const to = setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, 12000);
+  try{
+    const res = await fetch('https://api.openai.com/v1/audio/speech', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + state.apiKey},
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    });
+    clearTimeout(to);
+    if(!res.ok) return null;
+    const blob = await res.blob();
+    if(!blob || blob.size < 100) return null;
+    const url = URL.createObjectURL(blob);
+    ttsCache.set(cacheKey, url);
+    if(ttsCache.size > 30){
+      const firstKey = ttsCache.keys().next().value;
+      const old = ttsCache.get(firstKey);
+      ttsCache.delete(firstKey);
+      try{ if(old) URL.revokeObjectURL(old); }catch(e){}
+    }
+    return url;
+  }catch(e){
+    clearTimeout(to);
+    return null;
+  }
+}
+
+function recordSpoken(text, engine, lang, rate){
+  state.lastSpoken = {text:text, engine:engine, lang:lang || 'en-US', rate:rate || 1, at:Date.now()};
+}
+
+async function speakAnnieLine(line, opts){
+  if(!line || !line.en) return;
+  opts = opts || {};
+  const slow = !!opts.slow;
+  const mode = MODES[state.mode] || MODES.hyungwon;
+  const rateBase = mode.rate || 1;
+  const rate = slow ? Math.max(0.55, rateBase * 0.76) : rateBase;
+  const mixKo = mode.speakKorean && state.subtitle !== 'off' && line.ko;
+  // 형원 모드: 쉬운 영어 + 한국어를 50%씩 섞어 말해요. (한국어 자막 숨김이어도 말은 섞어 줌)
+  const koForSpeech = mode.speakKorean ? (line.ko || '') : '';
+  const spokenText = koForSpeech ? (line.en + ' ' + koForSpeech) : line.en;
+  const my = ++audioSeq;
+  stopSpeech();
+  state.greetPending = false;
+
+  if(openaiEnabled()){
+    const url = await openaiTTS(spokenText, {slow:slow});
+    if(my !== audioSeq) return;
+    if(url){
+      recordSpoken(spokenText, 'openai-tts', mode.speakKorean ? 'en+ko' : 'en-US', rate);
+      playAudioUrl(url, function(){
+        if(my !== audioSeq) return;
+        const parts = koForSpeech ? [{text:line.en, lang:'en-US', rate:rate}, {text:koForSpeech, lang:'ko-KR', rate:rate}] : [{text:line.en, lang:'en-US', rate:rate}];
+        recordSpoken(spokenText, 'device-tts-fallback', parts[0].lang, rate);
+        deviceSpeakParts(parts);
+      });
+      return;
+    }
+  }
+  const parts = mode.speakKorean && line.ko
+    ? [{text:line.en, lang:'en-US', rate:rate}, {text:line.ko, lang:'ko-KR', rate:rate}]
+    : [{text:line.en, lang:'en-US', rate:rate}];
+  recordSpoken(spokenText, 'device-tts', parts[0].lang, rate);
+  deviceSpeakParts(parts);
+}
+
+async function speakEnglishSlow(text){
+  if(!text) return;
+  stopSpeech();
+  const my = audioSeq;
+  const rate = 0.62;
+  if(openaiEnabled()){
+    const url = await openaiTTS(text, {slow:true});
+    if(my !== audioSeq) return;
+    if(url){
+      recordSpoken(text, 'openai-tts-slow', 'en-US', 0.78);
+      playAudioUrl(url, function(){
+        if(my !== audioSeq) return;
+        recordSpoken(text, 'device-tts-slow', 'en-US', rate);
+        deviceSpeakParts([{text:text, lang:'en-US', rate:rate}]);
+      });
+      return;
+    }
+  }
+  recordSpoken(text, 'device-tts-slow', 'en-US', rate);
+  deviceSpeakParts([{text:text, lang:'en-US', rate:rate}]);
+}
+
+function speakText(text, lang, rate){
+  if(!text) return;
+  stopSpeech();
+  const r = rate || 0.85;
+  recordSpoken(text, 'device-tts', lang || 'en-US', r);
+  deviceSpeakParts([{text:text, lang:lang || 'en-US', rate:r}]);
+}
+
+/* ============================================================
+   말풍선 · 리캐스트 · 노트 UI
+   ============================================================ */
+const elBubble = $('#annieBubble');
+const elAbEn = $('.abEn', elBubble);
+const elAbKo = $('.abKo', elBubble);
+const elSubBtn = $('#subtitleBtn');
+const elSaveBubble = $('#saveBubbleBtn');
+const elRecast = $('#recastCard');
+const elRcEn = $('.rcEn', elRecast);
+const elRcKo = $('.rcKo', elRecast);
+const elRcSaved = $('#rcSaved');
+const elToast = $('#toast');
+const elMissionToast = $('#missionToast');
+
+function placeToastBelowBubble(el){
+  try{
+    if(window.matchMedia('(min-width:900px)').matches){ el.style.top = ''; return; }
+    if(elBubble && !elBubble.hidden){
+      const r = elBubble.getBoundingClientRect();
+      if(r.height > 0 && r.bottom > 0){
+        el.style.top = Math.round(Math.min(window.innerHeight - 120, Math.max(64, r.bottom + 8))) + 'px';
+        return;
+      }
+    }
+    el.style.top = '';
+  }catch(e){ el.style.top = ''; }
+}
+function showToast(msg, ms){
+  if(!elToast) return;
+  elToast.textContent = msg;
+  placeToastBelowBubble(elToast);
+  elToast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => elToast.classList.remove('show'), ms || 2300);
+}
+function showMissionToast(msg){
+  if(!elMissionToast) return;
+  elMissionToast.textContent = msg;
+  placeToastBelowBubble(elMissionToast);
+  elMissionToast.classList.add('show');
+  clearTimeout(missionToastTimer);
+  missionToastTimer = setTimeout(() => elMissionToast.classList.remove('show'), 2800);
+}
+
+function updateSubtitleUI(){
+  document.body.dataset.subtitle = state.subtitle;
+  elSubBtn.textContent = state.subtitle === 'both' ? '한+영' : (state.subtitle === 'en' ? 'EN' : 'OFF');
+  elSubBtn.title = state.subtitle === 'both' ? '자막: 한글+영어 (누르면 영어만)' : (state.subtitle === 'en' ? '자막: 영어만 (누르면 숨김)' : '자막 숨김 (누르면 한글+영어)');
+  $$('#subtitleSeg .segBtn').forEach(b => b.setAttribute('aria-pressed', b.dataset.sub === state.subtitle ? 'true' : 'false'));
+}
+function setSubtitle(mode, opts){
+  if(['both','en','off'].indexOf(mode) < 0) return;
+  state.subtitle = mode;
+  saveSettings();
+  updateSubtitleUI();
+  if(state.lastAnnie) elAbKo.textContent = state.lastAnnie.ko || '';
+  if(opts && opts.toast) showToast('자막: ' + (mode === 'both' ? '한글+영어' : mode === 'en' ? '영어만' : '숨김'), 1400);
+  requestAnimationFrame(measureBubble);
+}
+
+function renderBubble(){
+  const line = state.lastAnnie;
+  if(!line) return;
+  elBubble.hidden = false;
+  elAbEn.textContent = line.en || '';
+  elAbKo.textContent = (state.subtitle === 'both' || state.mode === 'hyungwon') ? (line.ko || '') : (line.ko || '');
+  updateSubtitleUI();
+  elBubble.dataset.saySeq = String(state.saySeq);
+  // 살짝 튀는 애니메이션 다시 재생
+  elBubble.classList.remove('pop');
+  void elBubble.offsetWidth;
+  elBubble.classList.add('pop');
+  requestAnimationFrame(() => { measureBubble(); elBubble.classList.add('show'); });
+  // 노트 저장 상태 표시
+  const already = noteExists(line.en, line.ko || '');
+  elSaveBubble.textContent = already ? '✅ 노트에 저장됨' : '⭐ 노트에 저장';
+  elSaveBubble.classList.toggle('saved', already);
+}
+
+function sayAnnie(line, opts){
+  if(!line) return;
+  if(typeof line === 'string') line = {en:line, ko:''};
+  const clean = {en:String(line.en || '').trim(), ko:String(line.ko || '').trim()};
+  if(!clean.en) return;
+  state.saySeq++;
+  state.lastAnnie = clean;
+  state.history.push({role:'annie', en:clean.en, ko:clean.ko, at:Date.now()});
+  if(state.history.length > 30) state.history.splice(0, state.history.length - 30);
+  renderBubble();
+  if(worldApi && worldApi.react) worldApi.react();
+  if(!(opts && opts.silent)) speakAnnieLine(clean, {slow:!!(opts && opts.slow)});
+}
+
+function hideRecast(){
+  clearTimeout(clearRecastTimer);
+  elRecast.hidden = true;
+  state.lastRecast = null;
+}
+function showRecast(en, source){
+  if(!en) return;
+  state.lastRecast = {en:en, source:source || '', at:Date.now()};
+  elRcEn.textContent = en;
+  elRcKo.textContent = source ? '“' + source + '”' : '';
+  const added = addNote(en, source || '', 'recast');
+  elRcSaved.textContent = added ? '📒 노트에 저장했어요' : '📒 이미 노트에 있어요';
+  elRecast.hidden = false;
+  elRecast.style.animation = 'none';
+  void elRecast.offsetWidth;
+  elRecast.style.animation = '';
+  clearTimeout(clearRecastTimer);
+  clearRecastTimer = setTimeout(hideRecast, 35000);
+  updateNoteBadge();
+}
+
+/* ---------- 노트 ---------- */
+function noteKey(en, ko){ return String(en || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function noteExists(en, ko){
+  const k = noteKey(en, ko);
+  if(!k) return false;
+  return state.notes.some(n => noteKey(n.en, n.ko) === k);
+}
+function addNote(en, ko, kind){
+  en = String(en || '').trim(); ko = String(ko || '').trim();
+  if(!en) return false;
+  if(noteExists(en, ko)) return false;
+  state.notes.unshift({id:'n' + Date.now() + Math.floor(Math.random()*1000), en:en, ko:ko, kind:kind || 'recast', at:Date.now()});
+  if(state.notes.length > 120) state.notes.length = 120;
+  saveNotes();
+  updateNoteBadge();
+  return true;
+}
+function updateNoteBadge(){
+  const el = $('#noteCount');
+  el.textContent = String(state.notes.length);
+  $('#noteBtn').classList.toggle('has', state.notes.length > 0);
+}
+
+function renderNotesModal(){
+  $('#noteSubDate').textContent = todayLabel() + ' · ' + state.notes.length + '개';
+  const list = $('#noteList');
+  if(!state.notes.length){
+    list.innerHTML = '<div class="noteEmpty"><span class="neBig">📒</span>아직 배운 표현이 없어요.<br>한국말로 말해 보거나, 애니 말풍선의 <b>⭐ 노트에 저장</b>을 눌러 보세요!</div>';
+    return;
+  }
+  list.innerHTML = state.notes.map(n => (
+    '<div class="noteItem" data-note-id="' + esc(n.id) + '">' +
+      '<div class="niT"><div class="niEn">' + esc(n.en) + '</div>' + (n.ko ? '<div class="niKo">' + esc(n.ko) + '</div>' : '') + '</div>' +
+      '<button class="niBtn niPlay" type="button" aria-label="천천히 듣기" data-en="' + esc(n.en) + '">🔊</button>' +
+      '<button class="niBtn niDel" type="button" aria-label="표현 지우기" data-id="' + esc(n.id) + '">🗑</button>' +
+    '</div>'
+  )).join('');
+}
+
+/* ============================================================
+   미션 UI
+   ============================================================ */
+function missionProgress(m){
+  return Math.min(m.goal, Number(state.metrics[m.metric] || 0));
+}
+function doneMissionCount(){
+  return MISSIONS.filter(m => state.missionsDone[m.id]).length;
+}
+function updateMissionUI(){
+  const list = $('#missionList');
+  if(list){
+    list.innerHTML = MISSIONS.map(m => {
+      const p = missionProgress(m);
+      const done = !!state.missionsDone[m.id] || p >= m.goal;
+      return '<div class="mRow' + (done ? ' done' : '') + '" data-mission="' + m.id + '">' +
+        '<div class="mIco">' + m.emoji + '</div>' +
+        '<div class="mTx"><div class="mTitle">' + esc(m.title) + (done ? ' ✓' : '') + '</div><div class="mDesc">' + esc(m.ko) + ' · ' + esc(m.desc) + '</div>' +
+        '<div class="mBar"><i style="width:' + Math.round(p / m.goal * 100) + '%"></i></div></div>' +
+        '<div class="mNum">' + p + '/' + m.goal + '</div></div>';
+    }).join('');
+  }
+  const doneN = doneMissionCount();
+  $('#missionCount').textContent = doneN + '/' + MISSIONS.length;
+  $('#missionBtn').setAttribute('aria-expanded', !$('#missionPanel').hidden ? 'true' : 'false');
+}
+function checkMissionsAfterChange(){
+  const newly = [];
+  MISSIONS.forEach(m => {
+    const p = missionProgress(m);
+    if(p >= m.goal && !state.missionsDone[m.id]){
+      state.missionsDone[m.id] = true;
+      newly.push(m);
+    }
+  });
+  updateMissionUI();
+  if(newly.length) scheduleMissionCheer(newly);
+  return newly;
+}
+let missionCheerTimers = [];
+function scheduleMissionCheer(list){
+  list.forEach((m, i) => {
+    const t = setTimeout(() => {
+      if(!state.ready) return;
+      const cheer = {
+        en:'Hooray! You did it! ' + m.title + '! Mission complete! High five!',
+        ko:'만세! 해냈어! ' + m.ko + ' 미션 완료! 하이파이브!'
+      };
+      sayAnnie(cheer, {});
+      showMissionToast('🎉 Mission complete! ' + m.title + ' ' + m.emoji);
+      sfx('win');
+      if(worldApi && worldApi.celebrate) worldApi.celebrate();
+      burstDomConfetti();
+    }, 4200 + i * 1200); // 즉시 블록 반응을 먼저 듣고 나서 미션 축하가 이어지도록
+    missionCheerTimers.push(t);
+  });
+}
+function clearMissionCheerTimers(){
+  missionCheerTimers.forEach(t => clearTimeout(t));
+  missionCheerTimers = [];
+}
+
+function burstDomConfetti(){
+  // 아주 가벼운 DOM 색종이 (12개) — 모션 최소화 설정이면 생략
+  try{
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  }catch(e){}
+  const colors = ['#ff8fc8','#ffd84d','#7ed957','#58b5ff','#b388ff','#ff9d82'];
+  for(let i = 0; i < 14; i++){
+    const d = document.createElement('i');
+    d.className = 'domConfetti';
+    d.style.cssText = 'position:fixed;left:50%;top:46%;width:9px;height:14px;border-radius:2px;z-index:110;pointer-events:none;' +
+      'background:' + colors[i % colors.length] + ';opacity:1;transition:transform .9s cubic-bezier(.2,.7,.3,1),opacity .9s ease;';
+    document.body.appendChild(d);
+    const dx = rand(-140, 140), dy = rand(-150, 60), rot = rand(-360, 360);
+    requestAnimationFrame(() => {
+      d.style.transform = 'translate(' + dx + 'px,' + (dy + 160) + 'px) rotate(' + rot + 'deg)';
+      d.style.opacity = '0';
+    });
+    setTimeout(() => { try{ d.remove(); }catch(e){} }, 1000);
+  }
+}
+
+/* ============================================================
+   팔레트 · 모드 · 설정 UI
+   ============================================================ */
+function renderPalette(){
+  const el = $('#palette');
+  el.innerHTML = '';
+  BLOCKS.forEach(b => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'blk';
+    btn.dataset.block = b.id;
+    btn.setAttribute('aria-pressed', b.id === state.selectedBlock ? 'true' : 'false');
+    btn.setAttribute('aria-label', b.name + ' 블록 (' + b.en + ')');
+    btn.title = b.en + ' · ' + b.name;
+    btn.innerHTML = '<span class="sw" style="background:' + b.color + '"></span><span>' + b.name + '</span>';
+    btn.addEventListener('click', () => { selectBlock(b.id, true); });
+    el.appendChild(btn);
+  });
+}
+function selectBlock(id, byUser){
+  const b = BLOCK_BY_ID[id];
+  if(!b) return;
+  state.selectedBlock = id;
+  $$('#palette .blk').forEach(el => el.setAttribute('aria-pressed', el.dataset.block === id ? 'true' : 'false'));
+  $('#selectedTag').textContent = b.emoji + ' ' + b.name;
+  if(worldApi && worldApi.setSelected) worldApi.setSelected(id);
+  if(byUser) sfx('tap');
+  if(byUser && state.lastAnnie && !state.ready) return;
+}
+
+function renderChips(list){
+  const modeChips = adaptChips(list && list.length ? list : (MODES[state.mode] || MODES.hyungwon).chips);
+  state.chips = modeChips;
+  const el = $('#chips');
+  el.innerHTML = '';
+  modeChips.slice(0, 4).forEach(text => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (hasKo(text) ? ' ko' : '');
+    b.textContent = text;
+    b.addEventListener('click', () => {
+      sfx('tap');
+      respondToChild(text, {fromChip:true});
+    });
+    el.appendChild(b);
+  });
+}
+const KO_CHIP_EN = {
+  '여기에 문 달래':"Let's put the door here!",
+  '지붕도 만들어 보자!':"Let's make a roof too!",
+  '나무 더 심어 보자!':"Let's plant more trees!",
+  '분홍 집을 지어 보자!':"Let's build a pink house!",
+  '강아지한테 인사하자':"Let's say hello to the dog!",
+  '여기에 집을 지어 보자!':"Let's build a house here!",
+  '뭐 만들지 물어보자':"What should we build next?",
+  '꽃도 심어 보자!':"Let's plant some flowers too!",
+  '같이 웃어 보자!':"Let's laugh together!"
+};
+function adaptChips(list){
+  let arr = list.slice(0, 4).map(String);
+  if(state.mode === 'mom'){
+    arr = arr.map(t => hasKo(t) ? (KO_CHIP_EN[t] || 'What should we build next?') : t);
+  }
+  return arr;
+}
+
+function updateModeUI(){
+  const m = MODES[state.mode] || MODES.hyungwon;
+  $('#modeEmoji').textContent = m.emoji;
+  $('#modeName').textContent = m.name;
+  document.body.dataset.mode = state.mode;
+  const inp = $('#chatInput');
+  if(state.mode === 'hyungwon') inp.placeholder = '한국말로 말해 봐! (예: 문 달아)';
+  else if(state.mode === 'yunjin') inp.placeholder = '한국말·영어 OK! (예: 문 달아)';
+  else inp.placeholder = "Type in English! (e.g. Let's build a house!)";
+  $('#micLangBtn').textContent = state.micLang === 'ko' ? 'KO' : 'EN';
+  $$('#modeList .modeCard').forEach(c => c.setAttribute('aria-checked', c.dataset.mode === state.mode ? 'true' : 'false'));
+  $$('#subtitleSeg .segBtn').forEach(b => b.setAttribute('aria-pressed', b.dataset.sub === state.subtitle ? 'true' : 'false'));
+  updateSubtitleUI();
+  syncSettingsUI();
+}
+function renderModeList(){
+  const el = $('#modeList');
+  el.innerHTML = Object.keys(MODES).map(id => {
+    const m = MODES[id];
+    return '<button class="modeCard" type="button" role="radio" data-mode="' + id + '" aria-checked="' + (id === state.mode ? 'true' : 'false') + '">' +
+      '<span class="mcE">' + m.emoji + '</span>' +
+      '<span class="mcT"><span class="mcN">' + m.name + ' <em>' + m.badge + '</em></span><span class="mcD">' + esc(m.sub + ' — ' + m.desc) + '</span></span>' +
+      '<span class="mcC">✓</span></button>';
+  }).join('');
+  $$('.modeCard', el).forEach(c => c.addEventListener('click', () => { sfx('tap'); applyMode(c.dataset.mode, {greet:true}); }));
+}
+function applyMode(id, opts){
+  if(!MODES[id]) return;
+  opts = opts || {};
+  state.mode = id;
+  if(!opts.keepSubtitle) state.subtitle = MODES[id].subtitle;
+  state.micLang = (id === 'mom') ? 'en' : 'ko';
+  saveSettings();
+  updateModeUI();
+  renderChips(MODES[id].chips);
+  if(worldApi && worldApi.updateAvatar) worldApi.updateAvatar(id);
+  if(opts.greet !== false){
+    sayAnnie(MODES[id].greeting);
+  }
+  requestAnimationFrame(measureBubble);
+}
+function syncSettingsUI(){
+  const on = openaiEnabled();
+  state.openaiActive = on;
+  const st = $('#keyStatus');
+  const txt = $('#keyStatusTxt');
+  if(st && txt){
+    st.classList.toggle('on', on);
+    if(!state.apiKey){
+      txt.textContent = '내장 대화 사용 중 — 키가 없어도 블록 반응·리캐스트가 모두 작동해요';
+    } else if(!/^sk-[A-Za-z0-9_\-]{16,}$/.test(state.apiKey)){
+      txt.textContent = '키 형식이 조금 이상해요 — 내장 대화로 작동 중 (sk-로 시작하는 키를 확인해 주세요)';
+    } else if(!state.aiOn){
+      txt.textContent = '키는 저장돼 있지만 AI 대화가 꺼져 있어요 — 내장 대화 사용 중';
+    } else {
+      const tail = state.apiKey.slice(-4);
+      txt.textContent = '연결됨 (sk-••••' + tail + ') · gpt-4o-mini 대화 + gpt-4o-mini-tts 목소리';
+    }
+  }
+  const aiBtn = $('#aiToggle');
+  if(aiBtn){ aiBtn.setAttribute('aria-pressed', state.aiOn ? 'true' : 'false'); aiBtn.textContent = state.aiOn ? 'AI 대화 켜짐' : 'AI 대화 꺼짐'; }
+  const sfxBtn = $('#sfxToggle');
+  if(sfxBtn) sfxBtn.setAttribute('aria-pressed', state.sfx ? 'true' : 'false');
+  const vs = $('#voiceSelect');
+  if(vs) vs.value = state.voice;
+  const inp = $('#apiKeyInput');
+  if(inp) inp.value = '';
+}
+
+/* ---------- 모달 열기/닫기 ---------- */
+function openModal(el){
+  el.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(el){
+  el.hidden = true;
+}
+function openSettings(){
+  syncSettingsUI();
+  openModal($('#settingsModal'));
+}
+function closeSettings(){ closeModal($('#settingsModal')); }
+function openNotes(){
+  renderNotesModal();
+  openModal($('#noteModal'));
+}
+function closeNotes(){ closeModal($('#noteModal')); }
+
+/* ============================================================
+   내장 대화 엔진 (스마트 시나리오 · 맥락 기억 · 리캐스트)
+   ============================================================ */
+function defaultChips(){
+  return (MODES[state.mode] || MODES.hyungwon).chips.slice();
+}
+const CHIPS_DOOR = ["Let's add a roof!", "Who lives inside?", "Let's put a window!", "지붕도 만들어 보자!"];
+const CHIPS_HOUSE = ["Let's add a door!", "Let's make a roof!", "It's so pretty!", "여기에 집을 지어 보자!"];
+const CHIPS_TREE = ["Let's plant more trees!", "Look at the flowers!", "Let's make a forest!", "나무 더 심어 보자!"];
+const CHIPS_PINK = ["Let's build a pink roof!", "It's so pretty!", "Let's add a door!", "분홍 집을 지어 보자!"];
+const CHIPS_DOG = ["Hello, puppy!", "You're so cute!", "Look at the dog!", "강아지한테 인사하자"];
+const CHIPS_SHEEP = ["Hello, sheep!", "Baa, baa!", "You're so fluffy!", "강아지한테 인사하자"];
+const CHIPS_BUTTERFLY = ["Look at the butterfly!", "It's so pretty!", "Fly, butterfly!", "꽃도 심어 보자!"];
+const CHIPS_FLOWER = ["Let's plant more flowers!", "It's so pretty!", "Look at the butterfly!", "꽃도 심어 보자!"];
+const CHIPS_TOWER = ["Let's build a tall tower!", "Wow, so tall!", "Let's add a roof!", "지붕도 만들어 보자!"];
+const CHIPS_MISSION = ["What should we build next?", "Let's build a house!", "Let's plant a tree!", "여기에 문 달래"];
+
+function nextMission(){
+  return MISSIONS.find(m => missionProgress(m) < m.goal) || null;
+}
+function missionHint(){
+  const m = nextMission();
+  if(!m){
+    return {
+      say:{en:"Wow, you finished all the missions! Now let's build anything you like!", ko:"우와, 미션을 다 깼어! 이제 하고 싶은 걸 마음대로 지어 보자!"},
+      select:null, chips:defaultChips()
+    };
+  }
+  if(m.id === 'house'){
+    const left = m.goal - missionProgress(m);
+    return {say:{en:"Let's build a cozy house! Tap plus to place " + left + " more block" + (left>1?'s':'') + "!", ko:"아늑한 집을 지어 보자! ＋를 눌러서 " + left + "개 더 놓아 봐!"}, select:'brick', chips:CHIPS_HOUSE};
+  }
+  if(m.id === 'door') return {say:{en:"Let's hang a door! Pick the door block and tap plus!", ko:"문을 달아 보자! 문 블록을 고르고 ＋를 눌러 봐!"}, select:'door', chips:CHIPS_DOOR};
+  if(m.id === 'forest'){
+    const left = m.goal - missionProgress(m);
+    return {say:{en:"Let's plant a tree! Pick the tree block and tap plus " + left + " time" + (left>1?'s':'') + "!", ko:"나무를 심어 보자! 나무 블록을 고르고 ＋를 " + left + "번 눌러 봐!"}, select:'tree', chips:CHIPS_TREE};
+  }
+  const left = m.goal - missionProgress(m);
+  return {say:{en:"Let's make a pink roof! Put " + left + " more pink block" + (left>1?'s':'') + " on top!", ko:"분홍 지붕을 만들어 보자! 분홍 블록을 " + left + "개 더 위에 올려 봐!"}, select:'pink', chips:CHIPS_PINK};
+}
+function continueTopic(topic){
+  switch(topic){
+    case 'door': return {say:{en:"Great! Let's put the door right here! Tap the plus button!", ko:"좋아! 바로 여기에 문을 놓아 보자! ＋ 버튼을 눌러!"}, select:'door', chips:CHIPS_DOOR};
+    case 'roof': return {say:{en:"Yes! Let's make a red roof on top! Pick the roof block and tap plus!", ko:"좋아! 위에 빨간 지붕을 올려 보자! 지붕 블록을 고르고 ＋를 눌러!"}, select:'roof', chips:CHIPS_HOUSE};
+    case 'house': return {say:{en:"Yay! Let's build a cozy house! Tap plus to place a block!", ko:"좋아! 아늑한 집을 지어 보자! ＋를 눌러 블록을 놓아 봐!"}, select:'brick', chips:CHIPS_HOUSE};
+    case 'tree': return {say:{en:"Okay! Let's plant a tree! Pick the tree block and tap plus!", ko:"좋아! 나무를 심어 보자! 나무 블록을 고르고 ＋를 눌러!"}, select:'tree', chips:CHIPS_TREE};
+    case 'pink': return {say:{en:"Pink it is! Let's place a pink block! Tap plus!", ko:"분홍이 좋지! 분홍 블록을 놓아 보자! ＋를 눌러!"}, select:'pink', chips:CHIPS_PINK};
+    case 'flower': return {say:{en:"Let's plant some flowers! Pick the flower block and tap plus!", ko:"꽃을 심어 보자! 꽃 블록을 고르고 ＋를 눌러!"}, select:'flower', chips:CHIPS_FLOWER};
+    case 'tower': return {say:{en:"Let's build it taller! Pick a block and tap plus to stack it up!", ko:"더 높게 쌓아 보자! 블록을 고르고 ＋를 눌러 위로 올려!"}, select:'brick', chips:CHIPS_TOWER};
+    case 'break': return {say:{en:"Okay! Point at the block you want to break, then tap minus!", ko:"좋아! 부수고 싶은 블록을 바라보고 － 버튼을 눌러!"}, select:null, chips:defaultChips()};
+    case 'mission': { const h = missionHint(); return h; }
+    case 'dog': return {say:{en:"Let's say hello to the dog! Hello, puppy!", ko:"강아지한테 인사해 보자! 안녕, 강아지!"}, select:null, chips:CHIPS_DOG};
+    case 'sheep': return {say:{en:"Let's say hello to the sheep! Hello, sheep!", ko:"양한테 인사해 보자! 안녕, 양!"}, select:null, chips:CHIPS_SHEEP};
+    case 'butterfly': return {say:{en:"Let's wave to the butterfly! Bye-bye, butterfly!", ko:"나비한테 손을 흔들어 보자! 안녕, 나비!"}, select:null, chips:CHIPS_BUTTERFLY};
+    default: return missionHint();
+  }
+}
+
+const KO_RULES = [
+  {id:'door', re:/문|도어|door/i, recast:'Put the door right here!',
+   say:{en:"Yes! Put the door right here! Great idea!", ko:"좋아! 문을 여기에 다는 거구나! 정말 좋은 생각이야!"}, select:'door', topic:'door', chips:CHIPS_DOOR},
+  {id:'roof', re:/지붕|루프|roof/i, recast:'Let\'s make a pretty roof!',
+   say:{en:"Great! Let's make a pretty roof!", ko:"좋아! 예쁜 지붕을 만들어 보자!"}, select:'roof', topic:'roof', chips:CHIPS_HOUSE},
+  {id:'house', re:/집|하우스|방|house|home/i, recast:'Let\'s build a house!',
+   say:{en:"Yes! Let's build a house! What color should it be?", ko:"좋아! 집을 지어 보자! 무슨 색으로 지을까?"}, select:'brick', topic:'house', chips:CHIPS_HOUSE},
+  {id:'tree', re:/나무|트리|숲|tree|forest/i, recast:'Let\'s plant a tree!',
+   say:{en:"Nice! Let's plant a tree!", ko:"좋아! 나무를 심어 보자!"}, select:'tree', topic:'tree', chips:CHIPS_TREE},
+  {id:'pink', re:/분홍|핑크|딸기|pink/i, recast:'I like pink! Let\'s use pink blocks!',
+   say:{en:"Me too! I like pink! Let's use pink blocks!", ko:"나도 분홍이 좋아! 분홍 블록으로 지어 보자!"}, select:'pink', topic:'pink', chips:CHIPS_PINK},
+  {id:'yellow', re:/노랑|노란|옐로|yellow/i, recast:'Let\'s use yellow blocks!',
+   say:{en:"Yellow is so sunny! Let's use yellow blocks!", ko:"노랑은 햇살 같아! 노랑 블록을 써 보자!"}, select:'yellow', topic:'yellow', chips:defaultChips()},
+  {id:'blue', re:/파랑|파란|블루|blue/i, recast:'Let\'s use blue blocks!',
+   say:{en:"Blue is cool! Let's use blue blocks!", ko:"파랑은 시원해! 파랑 블록을 써 보자!"}, select:'blue', topic:'blue', chips:defaultChips()},
+  {id:'purple', re:/보라|퍼플|purple/i, recast:'Let\'s use purple blocks!',
+   say:{en:"Purple is magic! Let's use purple blocks!", ko:"보라는 마법 같아! 보라 블록을 써 보자!"}, select:'purple', topic:'purple', chips:defaultChips()},
+  {id:'grass', re:/잔디|초록|풀|grass/i, recast:'Let\'s put green grass here!',
+   say:{en:"Green grass! Let's put some green here!", ko:"초록 잔디다! 여기에 초록색을 놓아 보자!"}, select:'grass', topic:'grass', chips:defaultChips()},
+  {id:'glass', re:/유리|창문|창|glass|window/i, recast:'Let\'s put a glass window here!',
+   say:{en:"Ooh, shiny glass! Let's put a window here!", ko:"반짝반짝 유리구나! 여기에 창문을 놓아 보자!"}, select:'glass', topic:'glass', chips:CHIPS_HOUSE},
+  {id:'flower', re:/꽃|플라워|가든|flower/i, recast:'Let\'s plant some flowers!',
+   say:{en:"Pretty! Let's plant some flowers!", ko:"예쁘다! 꽃을 심어 보자!"}, select:'flower', topic:'flower', chips:CHIPS_FLOWER},
+  {id:'water', re:/물|연못|바다|수영|웅덩이|water|pond/i, recast:'Let\'s make a little pond!',
+   say:{en:"Splash! Let's make a little pond!", ko:"첨벙! 작은 연못을 만들어 보자!"}, select:'water', topic:'water', chips:defaultChips()},
+  {id:'dog', re:/강아지|멍멍|퍼피|댕댕|puppy|dog/i, recast:'Look at the cute dog!',
+   say:{en:"Aww! Look at the cute dog! Let's say hello!", ko:"와, 귀여운 강아지다! 같이 인사해 보자!"}, select:null, topic:'dog', chips:CHIPS_DOG},
+  {id:'sheep', re:/양(?!말|치|보|파)|쉽|baa/i, recast:'Look at the fluffy sheep!',
+   say:{en:"Look! A fluffy sheep! Baa, baa!", ko:"봐! 복슬복슬한 양이야! 메에에~"}, select:null, topic:'sheep', chips:CHIPS_SHEEP},
+  {id:'butterfly', re:/나비|버터플라이|butterfly/i, recast:'Look at the butterfly! It\'s so pretty!',
+   say:{en:"Look at the butterfly! It's so pretty!", ko:"나비를 봐! 정말 예뻐!"}, select:null, topic:'butterfly', chips:CHIPS_BUTTERFLY},
+  {id:'tower', re:/높|탑|타워|쌓|tower|tall/i, recast:'Let\'s build a tall tower!',
+   say:{en:"Tall tower? Cool! Let's stack blocks up high!", ko:"높은 탑? 멋지다! 블록을 높이 쌓아 보자!"}, select:'brick', topic:'tower', chips:CHIPS_TOWER},
+  {id:'break', re:/부수|부숴|없애|지워|치워|깨뜨|break/i, recast:'Let\'s break this block!',
+   say:{en:"Okay! Point at the block and tap the minus button!", ko:"좋아! 부술 블록을 바라보고 － 버튼을 눌러 봐!"}, select:null, topic:'break', chips:defaultChips()},
+  {id:'missionQ', re:/(뭐|무엇|뭘)\s*(만들|할|짓|놀|해)|뭐할까|뭐 하|추천|다음.*(뭐|할)|어떻게.*(할|만들)|what should/i, recast:'What should we build next?', dynamic:'mission', topic:'mission', chips:CHIPS_MISSION},
+  {id:'nameQ', re:/이름|누구야|누구니|누구세요|who are you|your name/i, recast:'What\'s your name?', say:{en:"My name is Annie! I'm your block friend!", ko:"내 이름은 애니야! 너의 블록 친구야!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'love', re:/사랑해|좋아해|i love you/i, recast:'I love you!', say:{en:"Aww! I love you too!", ko:"아이 좋아! 나도 사랑해!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'pretty', re:/예쁘|이쁘|귀엽|멋있|짱|최고|pretty|cute/i, recast:'It\'s so pretty!', say:{en:"It's so pretty! You're doing great!", ko:"정말 예쁘다! 너 너무 잘하고 있어!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'hello', re:/안녕|하이|헬로|반가|hello|hi/i, recast:'Hello! Nice to meet you!', say:{en:"Hello! Nice to meet you! I'm Annie!", ko:"안녕! 만나서 반가워! 나는 애니야!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'thanks', re:/고마|땡큐|감사|thank/i, recast:'Thank you!', say:{en:"Thank you! You're welcome!", ko:"고마워! 천만에!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'goodjob', re:/잘했|잘해|칭찬|대단|굿|good job/i, recast:'Good job!', say:{en:"Good job! I'm so proud of you!", ko:"잘했어! 정말 자랑스러워!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'together', re:/같이|함께|도와|도와줘|도와 줘|help/i, recast:'Let\'s do it together!', say:{en:"Sure! Let's do it together!", ko:"그래! 같이 해 보자!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'play', re:/심심|놀자|놀이|재밌는 거|게임|play/i, recast:'Let\'s play with blocks together!', say:{en:"Yes! Let's play with blocks together!", ko:"좋아! 같이 블록 놀이 하자!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'hungry', re:/배고|간식|밥|먹자|먹을래|hungry|snack/i, recast:'Are you hungry? Let\'s have a snack!', say:{en:"Are you hungry? Let's have a snack after this!", ko:"배고파? 이거 끝나고 간식 먹자!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'sleepy', re:/졸려|잘 자|잘자|자자|잘래|good night/i, recast:'Good night! Sweet dreams!', say:{en:"Good night! Sweet dreams!", ko:"잘 자! 좋은 꿈 꿔!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'bathroom', re:/화장실|쉬마려|쉬할|응가|오줌|bathroom/i, recast:'I need to use the bathroom.', say:{en:"Do you need to use the bathroom? Tell mom or dad!", ko:"화장실에 가고 싶어? 엄마나 아빠에게 말해!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'like', re:/좋아|행복|재밌|신나|좋은데|i like/i, recast:'I like it too!', say:{en:"I like it too! This is so fun!", ko:"나도 좋아! 정말 재밌다!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'bigger', re:/크게|더 크게|많이|높게|bigger/i, recast:'Let\'s make it bigger!', say:{en:"Yes! Let's make it bigger!", ko:"좋아! 더 크게 만들어 보자!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'color', re:/무슨 색|색깔|색이|색은|what color/i, recast:'What color do you like?', say:{en:"What color do you like? Pick a block!", ko:"무슨 색을 좋아해? 블록을 골라 봐!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'laugh', re:/ㅋㅋ|ㅎㅎ|웃겨|웃기|haha/i, recast:'Haha, you make me laugh!', say:{en:"Haha! You make me laugh!", ko:"하하! 너 때문에 웃겨 죽겠다!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'fighting', re:/파이팅|화이팅|힘내|fighting/i, recast:'You can do it! Fighting!', say:{en:"You can do it! Fighting!", ko:"잘할 수 있어! 파이팅!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'family', re:/엄마|아빠|언니|동생|윤진|형원|가족|family/i, recast:'I love your family!', say:{en:"Say hello to your family! I love them!", ko:"가족에게 인사해 줘! 정말 좋은 가족이야!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'where', re:/어디|찾아|어딨어|where/i, recast:'Let\'s find it together!', say:{en:"Let's find it together!", ko:"같이 찾아보자!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'stop', re:/멈춰|스탑|그만해|정지|stop/i, recast:'Let\'s take a little break!', say:{en:"Okay, let's take a little break!", ko:"좋아, 잠깐 쉬자!"}, select:null, topic:null, chips:defaultChips()},
+  {id:'no', re:/싫어|안 해|안해|그만|하지 마|노노|no/i, recast:'Let\'s try something else!', say:{en:"Okay! No problem. Let's try something else!", ko:"그래, 괜찮아! 다른 걸 해 보자!"}, select:null, topic:null, chips:defaultChips()}
+];
+
+const EN_RULES = [
+  {re:/door/i, say:{en:"Ooh, a door! Let's put it right here! Tap plus!", ko:"우와, 문이다! 바로 여기에 놓아 보자! ＋를 눌러!"}, select:'door', topic:'door', chips:CHIPS_DOOR},
+  {re:/roof/i, say:{en:"A roof! Let's make it red and cozy!", ko:"지붕이다! 빨갛고 아늑하게 만들어 보자!"}, select:'roof', topic:'roof', chips:CHIPS_HOUSE},
+  {re:/house|home/i, say:{en:"Yes! Let's build a cozy house! Tap plus to place blocks!", ko:"좋아! 아늑한 집을 지어 보자! ＋를 눌러 블록을 놓아 봐!"}, select:'brick', topic:'house', chips:CHIPS_HOUSE},
+  {re:/tree|forest/i, say:{en:"Nice! Let's plant a tree! Pick the tree block and tap plus!", ko:"좋아! 나무를 심어 보자! 나무 블록을 고르고 ＋를 눌러!"}, select:'tree', topic:'tree', chips:CHIPS_TREE},
+  {re:/pink/i, say:{en:"Me too! Pink is so pretty! Let's place a pink block!", ko:"나도 좋아! 분홍은 정말 예뻐! 분홍 블록을 놓아 보자!"}, select:'pink', topic:'pink', chips:CHIPS_PINK},
+  {re:/yellow/i, say:{en:"Yellow is so sunny! Let's use a yellow block!", ko:"노랑은 햇살 같아! 노랑 블록을 써 보자!"}, select:'yellow', topic:'yellow', chips:defaultChips()},
+  {re:/blue/i, say:{en:"Cool blue! Let's use a blue block!", ko:"시원한 파랑! 파랑 블록을 써 보자!"}, select:'blue', topic:'blue', chips:defaultChips()},
+  {re:/purple/i, say:{en:"Magic purple! Let's use a purple block!", ko:"마법 같은 보라! 보라 블록을 써 보자!"}, select:'purple', topic:'purple', chips:defaultChips()},
+  {re:/flower|garden/i, say:{en:"Pretty! Let's plant some flowers!", ko:"예쁘다! 꽃을 심어 보자!"}, select:'flower', topic:'flower', chips:CHIPS_FLOWER},
+  {re:/water|pond|pool/i, say:{en:"Splash! Let's make a little pond!", ko:"첨벙! 작은 연못을 만들어 보자!"}, select:'water', topic:'water', chips:defaultChips()},
+  {re:/glass|window/i, say:{en:"Shiny glass! Let's put a window here!", ko:"반짝이는 유리! 여기에 창문을 놓아 보자!"}, select:'glass', topic:'glass', chips:CHIPS_HOUSE},
+  {re:/dog|puppy/i, say:{en:"Aww, look at the cute dog! Let's say hello: Hello, puppy!", ko:"와, 귀여운 강아지다! 같이 인사해 보자: Hello, puppy!"}, select:null, topic:'dog', chips:CHIPS_DOG},
+  {re:/sheep|baa/i, say:{en:"Look! A fluffy sheep! Baa, baa!", ko:"봐! 복슬복슬한 양이야! 메에에~"}, select:null, topic:'sheep', chips:CHIPS_SHEEP},
+  {re:/butterfly/i, say:{en:"Look at the butterfly! It's so pretty!", ko:"나비를 봐! 정말 예뻐!"}, select:null, topic:'butterfly', chips:CHIPS_BUTTERFLY},
+  {re:/tall|tower|stack/i, say:{en:"Tall tower? Cool! Let's stack blocks up high!", ko:"높은 탑? 멋지다! 블록을 높이 쌓아 보자!"}, select:'brick', topic:'tower', chips:CHIPS_TOWER},
+  {re:/break|broke|destroy/i, say:{en:"Okay! Point at the block and tap the minus button!", ko:"좋아! 부술 블록을 바라보고 － 버튼을 눌러 봐!"}, select:null, topic:'break', chips:defaultChips()},
+  {re:/what.*(build|make|do)|what should i|next/i, dynamic:'mission', topic:'mission', chips:CHIPS_MISSION},
+  {re:/what.*your name|who are you/i, say:{en:"I'm Annie! Your block friend!", ko:"나는 애니야! 너의 블록 친구!"}, select:null, chips:defaultChips()},
+  {re:/how are you/i, say:{en:"I'm great! I love playing with you!", ko:"난 아주 좋아! 너랑 노는 게 제일 좋아!"}, select:null, chips:defaultChips()},
+  {re:/my name is\s+([A-Za-z가-힣]+)/i, fn:(m)=>({say:{en:"Nice to meet you, " + m[1] + "! I'm Annie!", ko:"만나서 반가워, " + m[1] + "! 나는 애니야!"}, select:null, chips:defaultChips()})},
+  {re:/hello|hi there|^hi\b|hey/i, say:{en:"Hello! I'm so happy to see you!", ko:"안녕! 만나서 정말 반가워!"}, select:null, chips:defaultChips()},
+  {re:/thank/i, say:{en:"You're welcome! Anytime!", ko:"천만에! 언제든 말해!"}, select:null, chips:defaultChips()},
+  {re:/good job|well done|great/i, say:{en:"Thank you! You're doing great too!", ko:"고마워! 너도 정말 잘하고 있어!"}, select:null, chips:defaultChips()},
+  {re:/i love you|love you/i, say:{en:"Aww! I love you too!", ko:"아이 좋아! 나도 사랑해!"}, select:null, chips:defaultChips()},
+  {re:/i like/i, say:{en:"I like it too! This is so fun!", ko:"나도 좋아! 정말 재밌다!"}, select:null, chips:defaultChips()},
+  {re:/hungry|snack|eat/i, say:{en:"Are you hungry? Let's have a snack after this!", ko:"배고파? 이거 끝나고 간식 먹자!"}, select:null, chips:defaultChips()},
+  {re:/pretty|cute/i, say:{en:"It's so pretty! You're doing great!", ko:"정말 예쁘다! 너 너무 잘하고 있어!"}, select:null, chips:defaultChips()},
+  {re:/help|together/i, say:{en:"Sure! Let's do it together!", ko:"그래! 같이 해 보자!"}, select:null, chips:defaultChips()},
+  {re:/let.?s play|let.?s build/i, say:{en:"Yes! Let's build something fun together!", ko:"좋아! 재밌는 걸 같이 만들어 보자!"}, select:null, chips:defaultChips()},
+  {re:/bigger|big/i, say:{en:"Yes! Let's make it bigger!", ko:"좋아! 더 크게 만들어 보자!"}, select:null, chips:defaultChips()},
+  {re:/color/i, say:{en:"What color do you like? Pick a block!", ko:"무슨 색을 좋아해? 블록을 골라 봐!"}, select:null, chips:defaultChips()},
+  {re:/good night|sleepy/i, say:{en:"Good night! Sweet dreams!", ko:"잘 자! 좋은 꿈 꿔!"}, select:null, chips:defaultChips()}
+];
+
+const EN_FALLBACKS = [
+  {en:"Cool! Tell me more! What color is it?", ko:"좋아! 더 이야기해 줘! 무슨 색이야?"},
+  {en:"Oh, nice! Let's build it together!", ko:"오, 좋다! 같이 만들어 보자!"},
+  {en:"Wow, great idea! Show me with blocks!", ko:"와, 좋은 생각이야! 블록으로 보여 줘!"},
+  {en:"I like that idea! What should we add next?", ko:"좋은 생각이야! 다음엔 뭘 더할까?"}
+];
+const KO_FALLBACKS = [
+  {en:"Cool! I like that idea! Can you show me with blocks?", ko:"오, 좋은 생각이야! 블록으로 보여 줄래?"},
+  {en:"Nice! Tell me more! I want to hear your story.", ko:"좋아! 더 말해 줘! 네 이야기가 듣고 싶어!"},
+  {en:"Wow! That sounds fun! Let's build it together!", ko:"와! 재밌겠다! 같이 만들어 보자!"}
+];
+let fallbackIdx = 0;
+
+function freeRespondKo(raw){
+  const text = raw.trim();
+  // 짧은 긍정: "응", "좋아", "해보자"
+  if(/^(응|네|예|어|좋아|그래|콜|오케이|ㅇㅋ|해보자|할래|좋아요|네에)[!~.ㅋㅎ\s]*$/.test(text)){
+    if(state.lastTopic){
+      const t = continueTopic(state.lastTopic);
+      return {say:t.say, recast:{en:"Okay, let\'s do it!", source:raw}, select:t.select || null, chips:t.chips || defaultChips(), topic:state.lastTopic};
+    }
+    const h = missionHint();
+    return {say:h.say, recast:{en:"Okay, let\'s do it!", source:raw}, select:h.select || null, chips:h.chips || defaultChips(), topic:'mission'};
+  }
+  for(let i = 0; i < KO_RULES.length; i++){
+    const r = KO_RULES[i];
+    if(r.re.test(text)){
+      if(r.id === 'no' && /안\s*녕|안녕/.test(text) === false && /싫어|안 해|안해|그만|하지 마|노노/.test(text) === false && /^\s*no\s*$/i.test(text) === false){ /* not really no */ }
+      state.lastTopic = r.topic || null;
+      let say, select, chips;
+      if(r.dynamic === 'mission'){
+        const h = missionHint();
+        say = h.say; select = h.select; chips = h.chips;
+      } else if(r.dynamic === 'continue'){
+        const t = continueTopic(state.lastTopic);
+        say = t.say; select = t.select; chips = t.chips;
+      } else {
+        say = r.say; select = r.select || null; chips = r.chips || defaultChips();
+      }
+      return {say:{en:say.en, ko:say.ko}, recast:{en:r.recast, source:raw}, select:select, chips:chips, topic:state.lastTopic};
+    }
+  }
+  const f = KO_FALLBACKS[fallbackIdx++ % KO_FALLBACKS.length];
+  return {say:f, recast:{en:"I like that idea!", source:raw}, select:null, chips:defaultChips(), topic:state.lastTopic};
+}
+
+function freeRespondEn(raw){
+  const text = raw.trim();
+  for(let i = 0; i < EN_RULES.length; i++){
+    const r = EN_RULES[i];
+    let m = null;
+    try{ m = text.match(r.re); }catch(e){ m = null; }
+    if(m){
+      let say, select, chips;
+      if(r.fn){
+        const o = r.fn(m); say = o.say; select = o.select || null; chips = o.chips || defaultChips();
+      } else if(r.dynamic === 'mission'){
+        const h = missionHint(); say = h.say; select = h.select; chips = h.chips;
+        state.lastTopic = 'mission';
+      } else {
+        say = r.say; select = r.select || null; chips = r.chips || defaultChips();
+        if(r.topic) state.lastTopic = r.topic;
+      }
+      return {say:{en:say.en, ko:say.ko || ''}, recast:null, select:select, chips:chips, topic:state.lastTopic || null};
+    }
+  }
+  const f = EN_FALLBACKS[fallbackIdx++ % EN_FALLBACKS.length];
+  return {say:f, recast:null, select:null, chips:defaultChips(), topic:state.lastTopic || null};
+}
+
+function freeRespond(text){
+  return hasKo(text) ? freeRespondKo(text) : freeRespondEn(text);
+}
+
+/* ---------- 선택형 OpenAI 대화 ---------- */
+function worldContextForAI(){
+  const snap = worldApi && worldApi.snapshot ? worldApi.snapshot() : null;
+  const ms = MISSIONS.map(m => m.title + ' ' + missionProgress(m) + '/' + m.goal).join(', ');
+  let near = '';
+  if(snap && snap.animals){
+    const nearA = snap.animals.find(a => a.near);
+    if(nearA) near = nearA.kind;
+  }
+  return {
+    blocks_placed: state.metrics.placed, blocks_broken: state.metrics.broken,
+    last_block: snap && snap.lastBlockType ? snap.lastBlockType : null,
+    missions: ms, near_animal: near || null,
+    last_annie: state.lastAnnie ? state.lastAnnie.en : null
+  };
+}
+
+async function askOpenAI(text, isKo){
+  if(!openaiEnabled()) return null;
+  const mode = MODES[state.mode] || MODES.hyungwon;
+  const ctx = worldContextForAI();
+  const sys = [
+    'You are "Annie", a warm, playful English tutor friend inside a 3D voxel block sandbox game for Korean children.',
+    'Child mode: ' + mode.name + ' (' + mode.sub + ').',
+    mode.id === 'hyungwon' ? 'Use very short, easy English sentences (3-7 words each) and simple words for a 7-year-old.' :
+    mode.id === 'yunjin' ? 'Use short, clear English sentences for a 3rd grader.' :
+    'This is the mom practicing free English conversation. Use natural, friendly English.',
+    'Always react to the block world context and praise the child. If the child wrote Korean, praise them and recast their idea into natural English.',
+    'Keep say_en under 16 words and say_ko a natural Korean translation/meaning (or empty string for mom mode).',
+    'Reply ONLY as a JSON object with keys: say_en (string), say_ko (string), recast_en (string or ""), chips (array of 3-4 short next phrases the child might tap, English or mixed with Korean as fits the mode), select_block (one of: ' + BLOCKS.map(b=>b.id).join(', ') + ', or "").',
+    'World: ' + JSON.stringify(ctx),
+    'Recent chat: ' + state.history.slice(-6).map(h => h.role + ': ' + (h.role === 'annie' ? h.en : h.text || h.en)).join(' | ')
+  ].join('\n');
+  const ctrl = new AbortController();
+  const to = setTimeout(() => { try{ ctrl.abort(); }catch(e){} }, 14000);
+  try{
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + state.apiKey},
+      body: JSON.stringify({
+        model:'gpt-4o-mini',
+        temperature:0.75,
+        response_format:{type:'json_object'},
+        messages:[{role:'system', content:sys}, {role:'user', content:text}]
+      }),
+      signal: ctrl.signal
+    });
+    clearTimeout(to);
+    if(!res.ok) return null;
+    const data = await res.json();
+    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if(!content) return null;
+    const j = JSON.parse(content);
+    if(!j || !j.say_en) return null;
+    let sel = null;
+    if(j.select_block && BLOCK_BY_ID[j.select_block]) sel = j.select_block;
+    return {
+      say:{en:String(j.say_en).slice(0,160), ko:String(j.say_ko || '').slice(0,160)},
+      recast: (isKo && j.recast_en) ? {en:String(j.recast_en).slice(0,120), source:text} : null,
+      select: sel,
+      chips: Array.isArray(j.chips) && j.chips.length ? j.chips.slice(0,4).map(x => String(x).slice(0,40)) : null,
+      source:'openai',
+      topic: state.lastTopic
+    };
+  }catch(e){
+    clearTimeout(to);
+    return null;
+  }
+}
+
+/* ---------- 자녀 입력 처리 ---------- */
+let responding = false;
+async function respondToChild(rawText, opts){
+  const text = String(rawText || '').trim();
+  if(!text || responding) return;
+  responding = true;
+  try{
+    stopSpeech();
+    hideRecast();
+    state.lastChild = text;
+    state.history.push({role:'child', text:text, at:Date.now()});
+    if(state.history.length > 30) state.history.splice(0, state.history.length - 30);
+    const isKo = hasKo(text);
+    let out = null;
+    let aiFailed = false;
+    if(openaiEnabled()){
+      out = await askOpenAI(text, isKo);
+      if(!out) aiFailed = true;
+    }
+    if(!out) out = freeRespond(text);
+    state.lastEngine = out.source || 'builtin';
+    if(aiFailed && !state.aiFailShown){
+      state.aiFailShown = true;
+      showToast('OpenAI 연결이 안 돼서 내장 대화로 이어갈게요!');
+    }
+    if(out.select) selectBlock(out.select, false);
+    if(out.recast && out.recast.en) showRecast(out.recast.en, out.recast.source || text);
+    if(out.chips && out.chips.length) renderChips(out.chips);
+    sayAnnie(out.say, {});
+    if(out.topic) state.lastTopic = out.topic;
+  } catch(e){
+    // 어떤 오류가 나도 내장 대화로 이어 간다
+    const out = freeRespond(text);
+    if(out.recast && out.recast.en) showRecast(out.recast.en, out.recast.source || text);
+    if(out.chips) renderChips(out.chips);
+    if(out.select) selectBlock(out.select, false);
+    sayAnnie(out.say, {});
+  } finally {
+    responding = false;
+  }
+}
+
+/* ============================================================
+   블록 이벤트 반응 (월드 엔진이 호출)
+   ============================================================ */
+const BLOCK_LINES = {
+  brick: [
+    {en:"A strong brick! Good job!", ko:"단단한 벽돌이야! 잘했어!"},
+    {en:"Click! Nice brick! It looks strong.", ko:"딸깍! 멋진 벽돌이야! 단단해 보여!"},
+    {en:"Brick by brick! You're a great builder!", ko:"벽돌을 하나씩! 너 정말 훌륭한 건축가야!"}
+  ],
+  glass: [
+    {en:"Ooh, shiny glass! We can see through it!", ko:"우와, 반짝이는 유리야! 안이 훤히 보여!"},
+    {en:"Beautiful glass! Like a clear window!", ko:"예쁜 유리야! 맑은 창문 같아!"}
+  ],
+  flower: [
+    {en:"Pretty flower! Let's make a flower garden!", ko:"예쁜 꽃이야! 꽃밭을 만들어 보자!"},
+    {en:"A flower! It smells so sweet!", ko:"꽃이다! 정말 달콤한 향기가 나!"}
+  ],
+  water: [
+    {en:"Splash! Water! Let's build a little pond!", ko:"첨벙! 물이다! 작은 연못을 만들어 보자!"},
+    {en:"Cool water! I love the blue color!", ko:"시원한 물이야! 파란색이 정말 좋아!"}
+  ],
+  yellow: [
+    {en:"Sunny yellow! It makes me feel happy!", ko:"햇살 같은 노랑! 기분이 좋아져!"},
+    {en:"Yellow like the sun! So bright!", ko:"태양 같은 노랑! 정말 환해!"}
+  ],
+  blue: [
+    {en:"Cool blue! Like the sky!", ko:"시원한 파랑! 하늘 같아!"},
+    {en:"Blue block! Beautiful!", ko:"파란 블록! 정말 예뻐!"}
+  ],
+  purple: [
+    {en:"Purple! A magic color!", ko:"보라색! 마법 같은 색이야!"},
+    {en:"Ooh, purple! Like a fairy tale!", ko:"우와, 보라! 동화 속 같아!"}
+  ],
+  grass: [
+    {en:"Green grass! Nature is happy!", ko:"초록 잔디! 자연이 행복해해!"},
+    {en:"Fresh green! So nice!", ko:"싱그러운 초록! 정말 좋아!"}
+  ],
+  roof: [
+    {en:"A red roof! Your house is looking cozy!", ko:"빨간 지붕! 집이 아늑해 보여!"},
+    {en:"Roof on top! It looks like a real house!", ko:"위에 지붕! 진짜 집 같아!"}
+  ]
+};
+const BREAK_LINES = [
+  {en:"Uh-oh! A block is gone! Let's build something new!", ko:"어라? 블록이 사라졌다! 다른 걸 새로 지어 보자!"},
+  {en:"Poof! Where did it go? Let's build again!", ko:"뿅! 어디로 갔지? 다시 지어 보자!"},
+  {en:"Break! Now we have room for a new idea!", ko:"부수기! 이제 새 생각을 지을 자리가 생겼네!"}
+];
+let lineIdx = { brick:0, glass:0, flower:0, water:0, yellow:0, blue:0, purple:0, grass:0, roof:0 };
+
+function pickBlockLine(type, rec){
+  if(type === 'door') return {en:"Ooh, a door! Who lives in here?", ko:"우와, 문이다! 누가 여기 살까?"};
+  if(type === 'pink'){
+    if(state.comboPink >= 3) return {en:"Whoa, so pink! Are we building a princess house?", ko:"우와, 너무 분홍분홍! 공주님 집을 짓는 거야?"};
+    const pinkLines = [
+      {en:"A pink block! It's so pretty!", ko:"분홍 블록이야! 정말 예뻐!"},
+      {en:"Pink! Like cotton candy!", ko:"분홍! 솜사탕 같아!"}
+    ];
+    return pinkLines[(state.comboPink - 1) % pinkLines.length] || pinkLines[0];
+  }
+  if(type === 'tree') return {en:"Nice tree! Let's make a little forest!", ko:"멋진 나무야! 작은 숲을 만들어 보자!"};
+  if(rec && rec.y >= 3) return {en:"Wow, it's so tall! A super tall tower!", ko:"와, 정말 높다! 엄청 높은 탑이야!"};
+  if(state.metrics.placed === 1) return {en:"Yay! Your first block! Great job!", ko:"와! 첫 번째 블록이야! 정말 잘했어!"};
+  if(state.metrics.placed > 0 && state.metrics.placed % 5 === 0) return {en:"Wow, " + state.metrics.placed + " blocks! You're a great builder!", ko:"와, 블록 " + state.metrics.placed + "개! 너 정말 훌륭한 건축가야!"};
+  const arr = BLOCK_LINES[type] || BLOCK_LINES.brick;
+  const i = lineIdx[type] || 0; lineIdx[type] = (i + 1) % arr.length;
+  return arr[i % arr.length];
+}
+
+function onBlockPlaced(rec){
+  const type = rec.type;
+  state.metrics.placed++;
+  if(type === 'door') state.metrics.doors++;
+  if(type === 'tree') state.metrics.trees++;
+  if(type === 'pink') state.metrics.pink++;
+  if(type === 'flower') state.metrics.flowers++;
+  if(type === 'water') state.metrics.water++;
+  if(type === 'glass') state.metrics.glass++;
+  state.comboPink = (type === 'pink') ? state.comboPink + 1 : 0;
+  sfx('place');
+  const line = pickBlockLine(type, rec);
+  if(type === 'door') renderChips(CHIPS_DOOR);
+  else if(type === 'tree') renderChips(CHIPS_TREE);
+  else if(type === 'pink') renderChips(CHIPS_PINK);
+  else if(type === 'flower') renderChips(CHIPS_FLOWER);
+  // 미션 먼저 체크(완료 애니메이션 예약) 후 즉시 블록 반응
+  checkMissionsAfterChange();
+  sayAnnie(line, {});
+  scheduleSaveWorld();
+}
+
+function onBlockBroken(rec){
+  state.metrics.broken++;
+  if(rec && rec.type === 'pink') state.comboPink = 0;
+  sfx('break');
+  const line = BREAK_LINES[state.metrics.broken % BREAK_LINES.length];
+  sayAnnie(line, {});
+  scheduleSaveWorld();
+}
+
+function onNearAnimal(kind){
+  if(kind === 'dog'){
+    sayAnnie({en:"Look! A cute dog! Say hello! Hello, puppy!", ko:"봐! 귀여운 강아지야! 인사해 보자! 안녕, 강아지!"}, {});
+    renderChips(CHIPS_DOG);
+    state.lastTopic = 'dog';
+  } else if(kind === 'sheep'){
+    sayAnnie({en:"Look! A fluffy sheep! Baa, baa!", ko:"봐! 복슬복슬한 양이야! 메에에~"}, {});
+    renderChips(CHIPS_SHEEP);
+    state.lastTopic = 'sheep';
+  } else if(kind === 'butterfly'){
+    sayAnnie({en:"Look at the butterfly! It's so pretty!", ko:"나비를 봐! 정말 예뻐!"}, {});
+    renderChips(CHIPS_BUTTERFLY);
+    state.lastTopic = 'butterfly';
+  }
+}
+
+function onPlaceInvalid(msg){
+  sfx('err');
+  const line = msg === 'full'
+    ? {en:"Wow, so many blocks! Let's play with these for now!", ko:"와, 블록이 정말 많다! 이걸로 먼저 놀아 보자!"}
+    : {en:"Hmm, we can't build there! Move a little and try again!", ko:"음, 거기엔 못 놓아! 조금 움직여서 다시 해 보자!"};
+  sayAnnie(line, {});
+}
+function onBreakInvalid(){
+  sfx('err');
+  sayAnnie({en:"There's no block to break! Point at a block and try again!", ko:"부술 블록이 없어! 블록을 바라보고 다시 눌러 봐!"}, {});
+}
+
+/* ============================================================
+   3D 월드 엔진
+   ============================================================ */
+async function boot(){
+  let THREE = null;
+  const CDNS = [
+    'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.min.js',
+    'https://unpkg.com/three@0.159.0/build/three.module.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.159.0/three.module.min.js'
+  ];
+  for(let i = 0; i < CDNS.length && !THREE; i++){
+    try{
+      const mod = await import(CDNS[i]);
+      if(mod && mod.Scene) THREE = mod;
+    }catch(e){ THREE = null; }
+  }
+  if(!THREE){
+    $('#loader').classList.add('done');
+    $('#fatal').hidden = false;
+    window.__bootErr = 'three-load-fail';
+    return;
+  }
+  try{
+    worldApi = bootWorld(THREE);
+  }catch(e){
+    $('#loader').classList.add('done');
+    $('#fatal').hidden = false;
+    window.__bootErr = String(e && e.stack || e);
+    return;
+  }
+  // 저장된 월드 복원
+  try{
+    const raw = localStorage.getItem(LS.world);
+    if(raw){
+      const w = JSON.parse(raw);
+      if(w && Array.isArray(w.blocks) && w.blocks.length <= 200){
+        worldApi.restoreWorld(w);
+      }
+    }
+  }catch(e){}
+  worldApi.updateAvatar(state.mode);
+  updateMissionUI();
+  state.ready = true;
+  window.__beReady = true;
+  document.body.dataset.ready = '1';
+  $('#loader').classList.add('done');
+  // 첫 인사
+  setTimeout(() => {
+    state.greetPending = true;
+    sayAnnie((MODES[state.mode] || MODES.hyungwon).greeting, {});
+    // 아직 화면을 한 번도 누르지 않았다면, 첫 터치 때 인사말을 다시 들려준다(모바일 자동재생 제한 대비)
+    if(!audioUnlocked) state.greetPending = true;
+  }, 420);
+}
+
+function bootWorld(THREE){
+  const canvas = document.getElementById('glcanvas');
+  let renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+  }catch(e){ throw new Error('webgl-unavailable'); }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if(THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xcdeeff, 24, 46);
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 120);
+
+  /* ---------- 조명 ---------- */
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xbfe8a8, 1.25);
+  scene.add(hemi);
+  const sunLight = new THREE.DirectionalLight(0xfff2d0, 2.15);
+  sunLight.position.set(-6, 13, 7);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 1024;
+  sunLight.shadow.mapSize.height = 1024;
+  sunLight.shadow.camera.left = -9; sunLight.shadow.camera.right = 9;
+  sunLight.shadow.camera.top = 9; sunLight.shadow.camera.bottom = -9;
+  sunLight.shadow.camera.near = 1; sunLight.shadow.camera.far = 32;
+  sunLight.shadow.bias = -0.0008;
+  scene.add(sunLight);
+  const fillLight = new THREE.DirectionalLight(0xbfe4ff, 0.55);
+  fillLight.position.set(7, 6, -8);
+  scene.add(fillLight);
+
+  /* ---------- 상수 ---------- */
+  const BUILD_MIN = -3, BUILD_MAX = 3, MAX_LEVEL = 4, MAX_BLOCKS = 180;
+  const cellKey = (x, y, z) => x + ',' + y + ',' + z;
+  const POND = new Set();
+  [[4,-1],[5,-1],[4,-2],[5,-2],[4,-3],[5,-3]].forEach(p => POND.add(p[0] + ',' + p[1]));
+  const inPond = (x, z) => POND.has(x + ',' + z);
+  const inIsland = (cx, cz) => Math.abs(cx) <= 7 && Math.abs(cz) <= 7 && (Math.abs(cx) + Math.abs(cz)) <= 11;
+
+  const blockMap = new Map();
+  const blockGroup = new THREE.Group();
+  scene.add(blockGroup);
+
+  /* ---------- 텍스처 그리기 (픽셀 아트) ---------- */
+  function pixelTex(base, paint){
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    const R = (col, px, py, pw, ph) => { g.fillStyle = col; g.fillRect(px * 4, py * 4, pw * 4, ph * 4); };
+    try{ paint(g, R); }catch(e){}
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    if(THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const TEX = {
+    grass: {
+      side: pixelTex('#6fd052', (g, R) => { R('#7fdb5e', 1, 1, 3, 2); R('#63c449', 9, 4, 3, 2); R('#8ee36d', 4, 9, 2, 2); R('#5cbd43', 12, 11, 3, 3); R('#7adc58', 7, 12, 2, 2); }),
+      top: pixelTex('#84df63', (g, R) => { R('#91e872', 2, 3, 2, 2); R('#78d858', 10, 2, 3, 2); R('#7cd95b', 6, 9, 2, 3); R('#93ea75', 12, 10, 2, 3); R('#71d053', 1, 12, 2, 2); })
+    },
+    brick: {
+      side: pixelTex('#d98462', (g, R) => {
+        R('#f0b196', 0, 0, 16, 1); R('#f0b196', 0, 5, 16, 1); R('#f0b196', 0, 10, 16, 1);
+        R('#f0b196', 4, 1, 1, 4); R('#f0b196', 11, 1, 1, 4); R('#f0b196', 8, 6, 1, 4); R('#f0b196', 1, 6, 1, 4); R('#f0b196', 14, 6, 1, 4); R('#f0b196', 4, 11, 1, 4); R('#f0b196', 11, 11, 1, 4);
+        R('#c56f50', 6, 2, 3, 2); R('#c56f50', 12, 12, 3, 2);
+      }),
+      top: pixelTex('#e39a79', (g, R) => { R('#f0b196', 0, 0, 16, 1); R('#c56f50', 4, 4, 4, 3); R('#f0b196', 0, 8, 16, 1); R('#d98462', 10, 10, 4, 3); })
+    },
+    door: {
+      side: pixelTex('#a8673a', (g, R) => {
+        R('#7c4826', 0, 0, 16, 1); R('#7c4826', 0, 15, 16, 1); R('#7c4826', 0, 0, 1, 16); R('#7c4826', 15, 0, 1, 16);
+        R('#c98a55', 3, 2, 4, 5); R('#c98a55', 9, 2, 4, 5); R('#c98a55', 3, 9, 4, 5); R('#c98a55', 9, 9, 4, 5);
+        R('#8f542d', 4, 3, 2, 3); R('#8f542d', 10, 3, 2, 3); R('#8f542d', 4, 10, 2, 3); R('#8f542d', 10, 10, 2, 3);
+        R('#ffd84d', 12, 8, 2, 2);
+      }),
+      top: pixelTex('#b97a45', (g, R) => { R('#c98a55', 2, 2, 5, 5); R('#8f542d', 9, 8, 4, 4); })
+    },
+    glass: {
+      side: pixelTex('#9adff5', (g, R) => {
+        R('#ffffff', 2, 2, 4, 1); R('#ffffff', 2, 3, 2, 2); R('#e9fbff', 9, 9, 4, 1); R('#e9fbff', 11, 10, 2, 3);
+        R('#7ccbe8', 0, 0, 16, 1); R('#7ccbe8', 0, 15, 16, 1); R('#7ccbe8', 0, 0, 1, 16); R('#7ccbe8', 15, 0, 1, 16);
+      }),
+      top: pixelTex('#c4eefc', (g, R) => { R('#ffffff', 3, 3, 3, 1); R('#ffffff', 10, 9, 3, 1); R('#8fd9f0', 0, 0, 16, 1); })
+    },
+    flower: {
+      side: pixelTex('#6fd052', (g, R) => {
+        R('#58b843', 2, 10, 2, 4); R('#58b843', 11, 11, 2, 3);
+        R('#ff8fb8', 1, 4, 3, 3); R('#ffe36e', 2, 5, 1, 1);
+        R('#ffffff', 10, 3, 3, 3); R('#ffd84d', 11, 4, 1, 1);
+        R('#ff8fb8', 6, 8, 2, 2);
+      }),
+      top: pixelTex('#77d658', (g, R) => { R('#ff8fb8', 3, 3, 4, 4); R('#ffe36e', 4, 4, 2, 2); R('#ffffff', 9, 8, 3, 3); R('#ffd84d', 10, 9, 1, 1); R('#ffb0d0', 8, 2, 2, 2); })
+    },
+    water: {
+      side: pixelTex('#54b8ff', (g, R) => { R('#8fd8ff', 2, 3, 5, 1); R('#8fd8ff', 9, 8, 5, 1); R('#3a9ee9', 4, 12, 6, 1); R('#a9e4ff', 11, 2, 3, 1); }),
+      top: pixelTex('#6cc8ff', (g, R) => { R('#a9e6ff', 3, 4, 4, 1); R('#a9e6ff', 9, 10, 4, 1); R('#4bb0f5', 2, 10, 3, 1); R('#d4f3ff', 11, 3, 2, 1); })
+    },
+    pink: {
+      side: pixelTex('#ff8fc8', (g, R) => { R('#ffc2e2', 2, 2, 4, 4); R('#ff6fb3', 9, 8, 4, 4); R('#ffd6ec', 11, 3, 2, 2); R('#ff6fb3', 3, 11, 2, 2); }),
+      top: pixelTex('#ffa6d4', (g, R) => { R('#ffd6ec', 3, 3, 3, 3); R('#ff7dbd', 9, 9, 3, 3); R('#ffffff', 11, 3, 2, 2); })
+    },
+    yellow: {
+      side: pixelTex('#ffd84d', (g, R) => { R('#fff0a6', 2, 2, 4, 4); R('#f2b92b', 9, 9, 4, 4); R('#fff6c9', 11, 3, 2, 2); }),
+      top: pixelTex('#ffe066', (g, R) => { R('#fff3b0', 3, 3, 4, 4); R('#ffc933', 9, 8, 4, 4); R('#ffffff', 10, 3, 2, 2); })
+    },
+    blue: {
+      side: pixelTex('#58b5ff', (g, R) => { R('#a6d9ff', 2, 2, 4, 4); R('#3a94e8', 9, 9, 4, 4); R('#d4eeff', 11, 3, 2, 2); }),
+      top: pixelTex('#75c6ff', (g, R) => { R('#c2e6ff', 3, 3, 4, 4); R('#4aa4f0', 9, 8, 4, 4); R('#ffffff', 10, 3, 2, 2); })
+    },
+    purple: {
+      side: pixelTex('#a98bff', (g, R) => { R('#d1beff', 2, 2, 4, 4); R('#8663e8', 9, 9, 4, 4); R('#eadfff', 11, 3, 2, 2); }),
+      top: pixelTex('#bba2ff', (g, R) => { R('#e2d6ff', 3, 3, 4, 4); R('#9978f0', 9, 8, 4, 4); R('#ffffff', 10, 3, 2, 2); })
+    },
+    roof: {
+      side: pixelTex('#e9665c', (g, R) => {
+        R('#ff9a8e', 0, 0, 16, 1); R('#ff9a8e', 0, 6, 16, 1); R('#ff9a8e', 0, 12, 16, 1);
+        R('#c84a42', 4, 1, 2, 5); R('#c84a42', 12, 1, 2, 5); R('#c84a42', 8, 7, 2, 5); R('#c84a42', 1, 7, 2, 5); R('#c84a42', 14, 7, 2, 5); R('#c84a42', 4, 13, 2, 3); R('#c84a42', 12, 13, 2, 3);
+      }),
+      top: pixelTex('#f07a6f', (g, R) => { R('#ffb0a5', 0, 0, 16, 1); R('#c84a42', 5, 3, 3, 4); R('#ffb0a5', 0, 8, 16, 1); R('#c84a42', 11, 11, 3, 3); })
+    },
+    tree: {
+      side: pixelTex('#48ae51', (g, R) => {
+        R('#a9713f', 7, 8, 2, 8); R('#8f5c31', 6, 10, 1, 6); R('#c28a52', 9, 9, 1, 6);
+        R('#6fd464', 2, 2, 4, 3); R('#8ee67d', 9, 2, 4, 3); R('#5cc257', 4, 5, 3, 2); R('#7bda6d', 11, 5, 3, 2); R('#3d9a46', 1, 6, 3, 2);
+      }),
+      top: pixelTex('#5fc45d', (g, R) => { R('#82dc76', 2, 2, 4, 4); R('#4fb051', 9, 3, 4, 3); R('#6fd064', 4, 9, 4, 4); R('#3f9e46', 11, 10, 3, 3); })
+    }
+  };
+  const MATS = {};
+  BLOCKS.forEach(b => {
+    const tx = TEX[b.id] || TEX.brick;
+    const side = new THREE.MeshLambertMaterial({map:tx.side});
+    const top = new THREE.MeshLambertMaterial({map:tx.top});
+    const bottom = new THREE.MeshLambertMaterial({color:b.hex});
+    if(b.id === 'glass'){ side.transparent = true; side.opacity = .68; top.transparent = true; top.opacity = .68; }
+    if(b.id === 'water'){ side.transparent = true; side.opacity = .82; top.transparent = true; top.opacity = .82; }
+    MATS[b.id] = [side, side, top, bottom, side, side];
+  });
+  const blockGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  /* ---------- 섬 바닥 (InstancedMesh) ---------- */
+  const dummy = new THREE.Object3D();
+  function makeInstanced(geo, mat, items, castShadow, receiveShadow){
+    if(!items.length) return null;
+    const m = new THREE.InstancedMesh(geo, mat, items.length);
+    const col = new THREE.Color();
+    items.forEach((it, i) => {
+      dummy.position.set(it.x, it.y, it.z);
+      dummy.scale.set(it.sx || 1, it.sy || 1, it.sz || 1);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      if(it.c){ col.set(it.c); m.setColorAt(i, col); }
+    });
+    if(m.instanceColor) m.instanceColor.needsUpdate = true;
+    m.castShadow = !!castShadow; m.receiveShadow = !!receiveShadow;
+    scene.add(m);
+    return m;
+  }
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  const grassCols = ['#7ed957','#76d350','#89e262','#72ce4c'];
+  const sandCols = ['#ffe1a3','#ffd88f','#ffe8b8'];
+  const dirtCols = ['#b97a4c','#aa6c41','#c28354'];
+  const stoneCols = ['#97a4b6','#8895a8','#a4b0c1'];
+  const bottomCols = ['#6f7d91','#5f6c80'];
+  const topItems = [], waterItems = [], dirtItems = [], stoneItems = [], bottomItems = [];
+  let tileIdx = 0;
+  for(let cx = -7; cx <= 7; cx++){
+    for(let cz = -7; cz <= 7; cz++){
+      if(!inIsland(cx, cz)) continue;
+      tileIdx++;
+      const isP = inPond(cx, cz);
+      const isGrass = Math.abs(cx) <= 6 && Math.abs(cz) <= 6 && !isP;
+      if(isP){
+        waterItems.push({x:cx, y:-0.14, z:cz, sx:.99, sy:.34, sz:.99, c:'#59bfff'});
+        dirtItems.push({x:cx, y:-0.6, z:cz, c:'#b98a54'});
+      } else {
+        const pal = isGrass ? grassCols : sandCols;
+        topItems.push({x:cx, y:-0.25, z:cz, c:pal[(cx * 7 + cz * 13 + 300) % pal.length]});
+      }
+      const s = Math.abs(cx) + Math.abs(cz);
+      if(s <= 10) dirtItems.push({x:cx, y:-0.75, z:cz, c:dirtCols[(cx + cz + 30) % dirtCols.length]});
+      if(s <= 8) stoneItems.push({x:cx, y:-1.25, z:cz, c:stoneCols[(cx * 3 + cz + 30) % stoneCols.length]});
+      if(s <= 5) bottomItems.push({x:cx, y:-1.75, z:cz, c:bottomCols[(cx + cz + 20) % bottomCols.length]});
+    }
+  }
+  // 섬 아래 작은 뾰족한 바위
+  [[0,-2.2,-0.2],[-1,-2.2,0.5],[1,-2.2,0.5],[-2,-2.2,1],[2,-2.2,1],[0,-2.2,1.5],[-1,-2.2,-1.2],[1,-2.2,-1.2]].forEach((p,i) => {
+    bottomItems.push({x:p[0], y:p[1], z:p[2], sx:.9 - (i%3)*.15, c:'#667489'});
+  });
+  makeInstanced(boxGeo, new THREE.MeshLambertMaterial({color:0xffffff}), topItems, false, true);
+  makeInstanced(boxGeo, new THREE.MeshLambertMaterial({color:0xffffff}), dirtItems, false, true);
+  makeInstanced(boxGeo, new THREE.MeshLambertMaterial({color:0xffffff}), stoneItems, false, true);
+  makeInstanced(boxGeo, new THREE.MeshLambertMaterial({color:0xffffff}), bottomItems, false, false);
+  const waterMat = new THREE.MeshLambertMaterial({color:0xffffff, transparent:true, opacity:.86});
+  const waterInst = makeInstanced(boxGeo, waterMat, waterItems, false, false);
+  // 연못 수련잎 · 연꽃
+  const lilyGeo = new THREE.CylinderGeometry(.26, .26, .05, 10);
+  [[4.15,-1.15,'#57c95b'],[4.9,-2.05,'#65d467'],[4.25,-2.35,'#4bbb53']].forEach((l) => {
+    const lily = new THREE.Mesh(lilyGeo, new THREE.MeshLambertMaterial({color:l[2]}));
+    lily.position.set(l[0], 0.045, l[1]); scene.add(lily);
+    const dot = new THREE.Mesh(new THREE.BoxGeometry(.11,.06,.11), new THREE.MeshLambertMaterial({color:0xff9ad0}));
+    dot.position.set(l[0] + .08, .075, l[1] + .05); scene.add(dot);
+  });
+
+  /* ---------- 장식 나무 · 꽃 · 바위 · 구름 · 해 ---------- */
+  const decor = new THREE.Group(); scene.add(decor);
+  const matCache = {};
+  const lam = (c) => { if(!matCache[c]) matCache[c] = new THREE.MeshLambertMaterial({color:c}); return matCache[c]; };
+  function addBox(parent, w, h, d, x, y, z, color, cast, recv){
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(color));
+    m.position.set(x, y, z); m.castShadow = cast !== false; m.receiveShadow = recv !== false; parent.add(m); return m;
+  }
+  function makeTree(x, z, sc, leaf1, leaf2){
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(sc || 1);
+    addBox(g, .42, 1.15, .42, 0, .575, 0, '#a9713f');
+    addBox(g, 1.18, .82, 1.18, 0, 1.42, 0, leaf1 || '#4fc35b');
+    addBox(g, .74, .55, .74, 0, 2.02, 0, leaf2 || '#66d86c');
+    addBox(g, .56, .5, .56, .58, 1.22, .12, leaf1 || '#4fc35b');
+    addBox(g, .5, .44, .5, -.5, 1.35, -.2, leaf2 || '#5ed068');
+    addBox(g, .44, .4, .44, .1, 1.6, .55, leaf2 || '#5ed068');
+    decor.add(g); return g;
+  }
+  makeTree(-6.2, -1.6, 1.0, '#4fc35b', '#6bdc70');
+  makeTree(6.2, -4.0, 1.06, '#49bb58', '#63d56b');
+  makeTree(4.9, -6.3, .9, '#55c962', '#77df79');
+  makeTree(-2.2, -6.5, 1.0, '#4fc35b', '#6bdc70');
+  makeTree(6.3, 1.7, 1.1, '#49bb58', '#63d56b');
+  makeTree(-6.4, 2.3, .96, '#55c962', '#77df79');
+  makeTree(-2.9, 5.9, .95, '#4fc35b', '#6bdc70');
+  makeTree(3.1, 6.0, 1.0, '#49bb58', '#63d56b');
+  // 꽃밭 (ul 씨앗 고정)
+  let seed = 20261231;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const flowerCols = ['#ff8fb8','#ffd84d','#ffffff','#ff9d82','#b388ff','#7fd4ff'];
+  for(let i = 0; i < 34; i++){
+    const a = rnd() * Math.PI * 2, r = 4.7 + rnd() * 2.3;
+    const x = Math.round(Math.cos(a) * r * 1.05), z = Math.round(Math.sin(a) * r * 1.05);
+    const fx = x + (rnd() - .5) * .45, fz = z + (rnd() - .5) * .45;
+    if(!inIsland(Math.round(fx), Math.round(fz)) || inPond(Math.round(fx), Math.round(fz))) continue;
+    if(Math.abs(fx) <= 4.35 && Math.abs(fz) <= 4.35) continue; // 짓는 영역은 깔끔하게
+    const g = new THREE.Group(); g.position.set(fx, 0, fz);
+    addBox(g, .07, .3, .07, 0, .15, 0, '#3fae4a', false, false);
+    addBox(g, .22, .17, .22, 0, .38, 0, flowerCols[i % flowerCols.length], false, false);
+    addBox(g, .09, .09, .09, 0, .48, 0, '#ffe36e', false, false);
+    decor.add(g);
+  }
+  // 작은 바위·풀숲
+  [[-5.4, 0.4, '#a4b0c1'],[-5.1, .9, '#8f9cae'],[6.1, 1.2, '#a4b0c1'],[6.0, 1.8, '#8f9cae'],[-5.9, 1.2, '#a4b0c1']].forEach(r => addBox(decor, .5, .34, .5, r[0], .17, r[1], r[2]));
+  const bushGeo = new THREE.BoxGeometry(.6, .44, .6);
+  [[5.6, 1.5, '#58c062'], [6.0, .9, '#6bd072'], [-5.8, .1, '#58c062'], [2.2, 5.6, '#6bd072'], [-1.8, -5.7, '#58c062']].forEach(b => {
+    const m = new THREE.Mesh(bushGeo, lam(b[2])); m.position.set(b[0], .22, b[1]); m.castShadow = true; decor.add(m);
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(.42,.34,.42), lam('#6bd072')); m2.position.set(b[0]+.2,.42,b[1]-.05); m2.castShadow = true; decor.add(m2);
+  });
+
+  // 구름
+  const clouds = [];
+  function makeCloud(x, y, z, sc){
+    const g = new THREE.Group();
+    const cm = new THREE.MeshLambertMaterial({color:0xffffff});
+    [[0,0,0,2.0,.6,1.0],[1.15,.22,.1,1.1,.56,.8],[-1.05,.12,-.1,1.1,.5,.8],[.4,.45,.05,.95,.55,.8],[-.4,.38,-.05,.9,.5,.7]].forEach(p => {
+      const m = new THREE.Mesh(boxGeo, cm); m.position.set(p[0], p[1], p[2]); m.scale.set(p[3], p[4], p[5]); g.add(m);
+    });
+    g.position.set(x, y, z); g.scale.setScalar(sc || 1);
+    g.traverse(o => { if(o.isMesh){ o.castShadow = false; o.receiveShadow = false; } });
+    scene.add(g); clouds.push({g:g, speed:rand(.12,.3), baseX:x, baseY:y, phase:rand(0,6)});
+    return g;
+  }
+  makeCloud(-9, 8.5, -12, 1.2);
+  makeCloud(8, 9.6, -14, 1.0);
+  makeCloud(12, 7.2, -5, .8);
+  makeCloud(-12, 6.8, -4, .75);
+  makeCloud(2, 10.5, -17, 1.3);
+  makeCloud(-3, 11.2, -10, .7);
+
+  // 해
+  (function makeSun(){
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(64,64,4,64,64,62);
+    grd.addColorStop(0,'rgba(255,255,220,1)'); grd.addColorStop(.28,'rgba(255,238,140,.95)'); grd.addColorStop(.55,'rgba(255,225,110,.35)'); grd.addColorStop(1,'rgba(255,225,110,0)');
+    g.fillStyle = grd; g.fillRect(0,0,128,128);
+    const t = new THREE.CanvasTexture(c); if(THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
+    sp.position.set(-12, 10, -20); sp.scale.set(12, 12, 1); scene.add(sp);
+  })();
+
+  // 멀리 떠 있는 작은 섬들
+  const miniIslands = [];
+  function makeMiniIsland(x, y, z, sc){
+    const g = new THREE.Group();
+    addBox(g, 2.4, .34, 2.4, 0, 0, 0, '#7ed957', false, false);
+    addBox(g, 2.1, .6, 2.1, 0, -.46, 0, '#b97a4c', false, false);
+    addBox(g, 1.4, .5, 1.4, 0, -.98, 0, '#97a4b6', false, false);
+    const t = new THREE.Group(); t.position.set(.3, .17, -.2);
+    addBox(t, .22, .7, .22, 0, .35, 0, '#a9713f', false, false);
+    addBox(t, .8, .6, .8, 0, .92, 0, '#55c962', false, false);
+    addBox(t, .5, .4, .5, 0, 1.36, 0, '#77df79', false, false);
+    g.add(t);
+    g.position.set(x, y, z); g.scale.setScalar(sc || 1);
+    scene.add(g); miniIslands.push({g:g, baseY:y, phase:rand(0,6)});
+  }
+  makeMiniIsland(-11.5, 2.6, -10, 1.1);
+  makeMiniIsland(11.5, 3.4, -8, .9);
+  makeMiniIsland(10.5, 1.2, 5, .7);
+
+  /* ---------- 캐릭터 만들기 ---------- */
+  const sphereGeo = new THREE.SphereGeometry(1, 10, 8);
+  function facePlane(w, h, color, opacity){
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color:color, transparent:opacity != null, opacity:opacity == null ? 1 : opacity}));
+  }
+  function personCfg(id){
+    if(id === 'yunjin') return {kind:'yunjin', name:'윤진', emoji:'🦊', skin:0xffd9b8, hair:0x4a3027, shirt:0xff7fae, shirt2:0xff4f86, pants:0x9dc7ee, shoe:0x5f93c8, skirt:0, pigtails:true, bow:0xff4f86, glasses:false, flower:false, bun:false, labelColor:'#e64583'};
+    if(id === 'mom') return {kind:'mom', name:'엄마', emoji:'👩', skin:0xffd9b8, hair:0x241c1c, shirt:0xffd9bf, shirt2:0xffffff, pants:0x8fa7e8, shoe:0x5b6fb5, skirt:0, pigtails:false, bow:0, glasses:false, flower:false, bun:true, labelColor:'#7a5cf0'};
+    return {kind:'hyungwon', name:'형원', emoji:'🐣', skin:0xffe0c4, hair:0x4d352c, shirt:0xff6f96, shirt2:0xff4f86, pants:0xfff4ee, shoe:0xe03c6b, skirt:0xffa8c8, pigtails:false, bow:0, glasses:true, flower:true, bun:true, labelColor:'#2f9a41'};
+  }
+  function makeLabelSprite(text, color){
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    const g = c.getContext('2d');
+    g.clearRect(0,0,256,96);
+    const rr = (x,y,w,h,r) => { g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+    g.fillStyle = 'rgba(255,255,255,.95)'; rr(14,14,228,68,32); g.fill();
+    g.lineWidth = 7; g.strokeStyle = color || '#ff6fa5'; g.stroke();
+    g.fillStyle = '#23304b'; g.font = '700 42px Jua, "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 128, 50);
+    const t = new THREE.CanvasTexture(c); if(THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, transparent:true, depthWrite:false}));
+    sp.scale.set(1.28, .48, 1);
+    return sp;
+  }
+  function makePerson(id){
+    const cfg = personCfg(id);
+    const g = new THREE.Group();
+    const M = c => new THREE.MeshLambertMaterial({color:c});
+    const skinM = M(cfg.skin), hairM = M(cfg.hair), shirtM = M(cfg.shirt), pantsM = M(cfg.pants), shoeM = M(cfg.shoe);
+    // 다리 (pivot)
+    const legL = new THREE.Group(); legL.position.set(-.16, .63, 0);
+    const lm = new THREE.Mesh(new THREE.BoxGeometry(.22, .52, .24), pantsM); lm.position.y = -.26; legL.add(lm);
+    const ls = new THREE.Mesh(new THREE.BoxGeometry(.24, .14, .34), shoeM); ls.position.set(0, -.55, .05); legL.add(ls);
+    g.add(legL);
+    const legR = legL.clone(); legR.position.x = .16; g.add(legR);
+    // 몸통
+    const body = new THREE.Mesh(new THREE.BoxGeometry(.62, .56, .4), shirtM); body.position.y = .94; g.add(body);
+    if(cfg.skirt){
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(.68, .26, .46), M(cfg.skirt)); sk.position.y = .7; g.add(sk);
+    }
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(.34, .1, .42), M(cfg.shirt2)); collar.position.set(0, 1.2, .01); g.add(collar);
+    // 팔 (pivot)
+    const armL = new THREE.Group(); armL.position.set(-.41, 1.13, 0);
+    const am = new THREE.Mesh(new THREE.BoxGeometry(.16, .46, .18), shirtM); am.position.y = -.22; armL.add(am);
+    const ah = new THREE.Mesh(new THREE.BoxGeometry(.15, .13, .17), skinM); ah.position.y = -.49; armL.add(ah);
+    armL.rotation.z = -.1; g.add(armL);
+    const armR = armL.clone(); armR.position.x = .41; armR.rotation.z = .1; g.add(armR);
+    // 머리
+    const head = new THREE.Group(); head.position.y = 1.43; g.add(head);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(.66, .62, .62), skinM); head.add(face);
+    // 머리카락
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.73, .24, .7), hairM); cap.position.y = .3; head.add(cap);
+    const backH = new THREE.Mesh(new THREE.BoxGeometry(.7, .44, .16), hairM); backH.position.set(0, .04, -.29); head.add(backH);
+    const bang = new THREE.Mesh(new THREE.BoxGeometry(.7, .15, .1), hairM); bang.position.set(0, .225, .3); head.add(bang);
+    const bangL = new THREE.Mesh(new THREE.BoxGeometry(.16, .26, .1), hairM); bangL.position.set(-.29, .12, .3); head.add(bangL);
+    const bangR = bangL.clone(); bangR.position.x = .29; head.add(bangR);
+    if(cfg.pigtails){
+      const pg = new THREE.SphereGeometry(.16, 10, 8);
+      const p1 = new THREE.Mesh(pg, hairM); p1.position.set(-.44, .0, .02); p1.scale.set(.9, 1.25, .9); head.add(p1);
+      const p2 = p1.clone(); p2.position.x = .44; head.add(p2);
+      const bowM = M(cfg.bow || 0xff4f86);
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(.14, .1, .14), bowM); b1.position.set(-.43, .17, .04); head.add(b1);
+      const b2 = b1.clone(); b2.position.x = .43; head.add(b2);
+    }
+    if(cfg.bun){
+      const bun = new THREE.Mesh(sphereGeo, hairM); bun.position.set(cfg.kind === 'mom' ? 0 : -.3, cfg.kind === 'mom' ? .4 : .38, cfg.kind === 'mom' ? -.16 : .02);
+      bun.scale.set(cfg.kind === 'mom' ? .25 : .14, cfg.kind === 'mom' ? .22 : .14, cfg.kind === 'mom' ? .25 : .14); head.add(bun);
+      if(cfg.kind === 'hyungwon'){ const bun2 = bun.clone(); bun2.position.set(.3, .38, .02); head.add(bun2); }
+    }
+    if(cfg.flower){
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.16), M(0xffd84d)); fl.position.set(.32, .24, .33); head.add(fl);
+      const fl2 = new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.08), M(0xff8fb8)); fl2.position.set(.32, .24, .42); head.add(fl2);
+    }
+    // 얼굴
+    const eyeM = new THREE.MeshBasicMaterial({color:0x2e2622});
+    [-.15, .15].forEach(x => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(.085, .125, .04), eyeM); eye.position.set(x, .05, .31); head.add(eye);
+      const glint = facePlane(.032, .036, 0xffffff); glint.position.set(x - .02, .09, .335); head.add(glint);
+    });
+    [-.22, .22].forEach(x => {
+      const cheek = facePlane(.13, .085, 0xff9bb9, .72); cheek.position.set(x, -.08, .315); head.add(cheek);
+    });
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(.11, .045, .03), new THREE.MeshBasicMaterial({color:0xb54a4a})); mouth.position.set(0, -.11, .315); head.add(mouth);
+    if(cfg.glasses){
+      const gm = new THREE.MeshBasicMaterial({color:0x33333d});
+      [-.15, .15].forEach(x => {
+        const lens = facePlane(.16, .13, 0xbfe9ff, .25); lens.position.set(x, .05, .34); head.add(lens);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(.19, .025, .02), gm); top.position.set(x, .125, .35); head.add(top);
+        const bot = new THREE.Mesh(new THREE.BoxGeometry(.19, .025, .02), gm); bot.position.set(x, -.02, .35); head.add(bot);
+        const side = new THREE.Mesh(new THREE.BoxGeometry(.025, .15, .02), gm); side.position.set(x + (x < 0 ? -.085 : .085), .05, .35); head.add(side);
+      });
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(.11, .025, .02), gm); bridge.position.set(0, .075, .35); head.add(bridge);
+    }
+    const label = makeLabelSprite(cfg.emoji + ' ' + cfg.name, cfg.labelColor);
+    label.scale.set(.96, .36, 1);
+    label.position.set(0, 2.26, 0); g.add(label);
+    g.traverse(o => { if(o.isMesh){ if(o.material && !o.material.isMeshBasicMaterial){ o.castShadow = true; o.receiveShadow = true; } } });
+    g.userData.parts = {legL:legL, legR:legR, armL:armL, armR:armR, head:head, body:body, label:label};
+    g.userData.cfg = cfg;
+    return g;
+  }
+
+  /* ---------- 애니(Annie) 만들기 ---------- */
+  function makeAnnie(){
+    const g = new THREE.Group();
+    const M = c => new THREE.MeshLambertMaterial({color:c});
+    const skinM = M(0xffe1c7), hairM = M(0xb85c3e), dressM = M(0x43d6c4), whiteM = M(0xffffff);
+    const dress = new THREE.Mesh(new THREE.BoxGeometry(.54, .5, .42), dressM); dress.position.y = 1.0; g.add(dress);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(.62, .12, .48), whiteM); trim.position.y = .74; g.add(trim);
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(.38, .1, .44), whiteM); collar.position.y = 1.24; g.add(collar);
+    const star = new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.08), M(0xffd84d)); star.position.set(0,1.12,.23); star.rotation.z = Math.PI/4; g.add(star);
+    // 팔
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(.13, .38, .14), dressM); armL.position.set(-.37, 1.05, .02); armL.rotation.z = .35; g.add(armL);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(.13, .38, .14), dressM); armR.position.set(.37, 1.08, .06); armR.rotation.z = -.55; g.add(armR);
+    // 요술봉
+    const wand = new THREE.Group(); wand.position.set(.5, 1.18, .16); wand.rotation.z = -.35;
+    const stick = new THREE.Mesh(new THREE.BoxGeometry(.05, .56, .05), M(0xffd84d)); stick.position.y = .16; wand.add(stick);
+    const wstar = new THREE.Mesh(new THREE.OctahedronGeometry(.12, 0), M(0xffe36e)); wstar.position.y = .48; wand.add(wstar);
+    const wstar2 = wstar.clone(); wstar2.rotation.z = Math.PI/4; wand.add(wstar2);
+    g.add(wand);
+    // 머리
+    const head = new THREE.Group(); head.position.y = 1.63; g.add(head);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(.7, .64, .64), skinM); head.add(face);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.77, .24, .72), hairM); cap.position.y = .31; head.add(cap);
+    const backH = new THREE.Mesh(new THREE.BoxGeometry(.74, .46, .16), hairM); backH.position.set(0, .04, -.3); head.add(backH);
+    const bang = new THREE.Mesh(new THREE.BoxGeometry(.74, .15, .1), hairM); bang.position.set(0, .23, .31); head.add(bang);
+    const bangL = new THREE.Mesh(new THREE.BoxGeometry(.17, .28, .1), hairM); bangL.position.set(-.31, .12, .31); head.add(bangL);
+    const bangR = bangL.clone(); bangR.position.x = .31; head.add(bangR);
+    [-1, 1].forEach(sx => {
+      const bun = new THREE.Mesh(sphereGeo, hairM); bun.position.set(sx * .37, .4, -.04); bun.scale.set(.17, .17, .17); head.add(bun);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.12), M(0xffd84d)); tie.position.set(sx * .3, .31, .2); tie.rotation.z = Math.PI/4; head.add(tie);
+    });
+    // 얼굴 — 반짝이는 큰 눈
+    [-.17, .17].forEach(x => {
+      const white = facePlane(.15, .18, 0xffffff); white.position.set(x, .055, .325); head.add(white);
+      const pupil = new THREE.Mesh(new THREE.BoxGeometry(.09, .14, .03), new THREE.MeshBasicMaterial({color:0x3a2a26})); pupil.position.set(x + (x < 0 ? .012 : -.012), .045, .342); head.add(pupil);
+      const glint = facePlane(.036, .042, 0xffffff); glint.position.set(x + (x < 0 ? -.015 : -.035), .09, .36); head.add(glint);
+    });
+    [-.25, .25].forEach(x => { const cheek = facePlane(.14, .09, 0xff9bb9, .78); cheek.position.set(x, -.1, .325); head.add(cheek); });
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(.13, .05, .03), new THREE.MeshBasicMaterial({color:0xc24949})); mouth.position.set(0, -.13, .33); head.add(mouth);
+    // 날개
+    const wingMat = new THREE.MeshBasicMaterial({color:0xd4f6ff, transparent:true, opacity:.62, side:THREE.DoubleSide});
+    const wingGeo = new THREE.PlaneGeometry(.62, .44);
+    const wingL = new THREE.Group(); wingL.position.set(-.2, 1.4, -.28);
+    const wl1 = new THREE.Mesh(wingGeo, wingMat); wl1.position.set(-.36, .12, 0); wl1.rotation.y = .5; wl1.rotation.z = .25; wingL.add(wl1);
+    const wl2 = new THREE.Mesh(wingGeo, wingMat); wl2.position.set(-.3, -.2, 0); wl2.scale.setScalar(.72); wl2.rotation.y = .5; wl2.rotation.z = -.2; wingL.add(wl2);
+    g.add(wingL);
+    const wingR = new THREE.Group(); wingR.position.set(.2, 1.4, -.28);
+    const wr1 = new THREE.Mesh(wingGeo, wingMat); wr1.position.set(.36, .12, 0); wr1.rotation.y = -.5; wr1.rotation.z = -.25; wingR.add(wr1);
+    const wr2 = new THREE.Mesh(wingGeo, wingMat); wr2.position.set(.3, -.2, 0); wr2.scale.setScalar(.72); wr2.rotation.y = -.5; wr2.rotation.z = .2; wingR.add(wr2);
+    g.add(wingR);
+    g.traverse(o => { if(o.isMesh && !o.material.transparent){ o.castShadow = true; } });
+    g.userData.parts = {head:head, armL:armL, armR:armR, wingL:wingL, wingR:wingR, wand:wand, dress:dress};
+    return g;
+  }
+
+  /* ---------- 아바타 배치 ---------- */
+  let child = null;
+  function updateAvatar(modeId){
+    const oldPos = child ? child.position.clone() : new THREE.Vector3(0, 0, 2.3);
+    const oldRot = child ? child.rotation.y : Math.PI;
+    if(child){ scene.remove(child); child = null; }
+    child = makePerson(modeId || state.mode);
+    child.position.copy(oldPos); child.rotation.y = oldRot;
+    scene.add(child);
+  }
+  updateAvatar(state.mode);
+
+  const annie = makeAnnie(); scene.add(annie);
+  annie.position.set(1.0, .38, 2.1);
+  const annieShadow = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({color:0x1d3a5e, transparent:true, opacity:.16, depthWrite:false}));
+  annieShadow.rotation.x = -Math.PI / 2; annieShadow.position.y = 0.02; scene.add(annieShadow);
+
+  /* ---------- 동물 친구들 ---------- */
+  function makeDog(){
+    const g = new THREE.Group();
+    const cream = '#fff3df', brown = '#b97a4a', dark = '#33261f';
+    addBox(g, .44, .34, .62, 0, .44, 0, cream);
+    addBox(g, .28, .05, .34, .06, .62, -.08, brown);
+    addBox(g, .44, .42, .42, 0, .68, .35, cream);
+    addBox(g, .15, .3, .17, -.27, .76, .3, brown);
+    addBox(g, .15, .3, .17, .27, .76, .3, brown);
+    addBox(g, .22, .15, .16, 0, .58, .57, '#fffaf2');
+    addBox(g, .09, .07, .07, 0, .61, .66, dark);
+    addBox(g, .07, .09, .04, -.12, .74, .565, dark);
+    addBox(g, .07, .09, .04, .12, .74, .565, dark);
+    addBox(g, .11, .07, .03, 0, .53, .65, '#ff8fa3');
+    [[-.15,-.2],[.15,-.2],[-.15,.2],[.15,.2]].forEach(p => addBox(g, .12, .3, .12, p[0], .15, p[1], cream));
+    const tail = new THREE.Group(); tail.position.set(0, .55, -.31);
+    const tm = addBox(tail, .1, .34, .1, 0, .14, 0, brown); tm.position.y = .14;
+    tail.rotation.x = .55; g.add(tail);
+    g.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+    g.userData.parts = {tail:tail, head:null};
+    return g;
+  }
+  function makeSheep(){
+    const g = new THREE.Group();
+    const wool = '#fffaf0', wool2 = '#ffffff', dark = '#4a4046';
+    addBox(g, .62, .5, .78, 0, .56, 0, wool);
+    addBox(g, .4, .34, .4, 0, .88, -.1, wool2);
+    addBox(g, .36, .32, .36, 0, .84, .14, wool2);
+    addBox(g, .36, .28, .36, .2, .72, -.25, wool);
+    addBox(g, .36, .28, .36, -.2, .72, .25, wool);
+    addBox(g, .32, .34, .32, 0, .68, .48, dark);
+    addBox(g, .12, .1, .12, -.21, .76, .44, dark);
+    addBox(g, .12, .1, .12, .21, .76, .44, dark);
+    addBox(g, .06, .07, .04, -.1, .73, .65, 0xffffff ? '#ffffff' : '#ffffff');
+    addBox(g, .06, .07, .04, .1, .73, .65, '#ffffff');
+    addBox(g, .09, .06, .05, 0, .63, .65, '#2f2a2d');
+    [[-.2,-.28],[.2,-.28],[-.2,.26],[.2,.26]].forEach(p => addBox(g, .1, .3, .1, p[0], .15, p[1], dark));
+    addBox(g, .2, .2, .2, 0, .7, -.44, wool2);
+    g.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; } });
+    return g;
+  }
+  function makeButterfly(color){
+    const g = new THREE.Group();
+    const body = addBox(g, .04, .04, .18, 0, 0, 0, '#4a3b52', false, false);
+    const wm = new THREE.MeshBasicMaterial({color:color, transparent:true, opacity:.9, side:THREE.DoubleSide});
+    const wg = new THREE.PlaneGeometry(.24, .2);
+    const wl = new THREE.Mesh(wg, wm); wl.position.set(-.13, .01, .02); wl.rotation.x = -Math.PI/2; g.add(wl);
+    const wr = new THREE.Mesh(wg, wm); wr.position.set(.13, .01, .02); wr.rotation.x = -Math.PI/2; g.add(wr);
+    g.userData.parts = {wl:wl, wr:wr};
+    g.userData.isButterfly = true;
+    return g;
+  }
+  const dog = makeDog(); scene.add(dog);
+  const dogState = {kind:'dog', g:dog, x:-2.2, z:-1.1, homeX:-2.2, homeZ:-1.1, tx:-2.2, tz:-1.1, radius:2.4, speed:.8, timer:1.4, yaw:.4, walk:0, inZone:false, coolUntil:0, happy:0, near:false};
+  const sheep = makeSheep(); scene.add(sheep);
+  const sheepState = {kind:'sheep', g:sheep, x:3.1, z:-2.9, homeX:3.1, homeZ:-2.9, tx:3.1, tz:-2.9, radius:2.3, speed:.42, timer:2.2, yaw:-.6, walk:0, inZone:false, coolUntil:0, happy:0, near:false};
+  const butterflies = [];
+  [
+    {color:0xff9ad0, cx:2.3, cz:-.4, r:1.1, sp:1.5, ph:0},
+    {color:0xffd84d, cx:-2.8, cz:-3.0, r:1.2, sp:1.25, ph:2},
+    {color:0x7fd4ff, cx:3.9, cz:1.9, r:1.0, sp:1.7, ph:4}
+  ].forEach(b => {
+    const g = makeButterfly(b.color); scene.add(g);
+    butterflies.push({g:g, cx:b.cx, cz:b.cz, r:b.r, sp:b.sp, ph:b.ph, x:b.cx, z:b.cz, y:1.0, inZone:false, coolUntil:0});
+  });
+  dogState.g.position.set(dogState.x, 0, dogState.z);
+  sheepState.g.position.set(sheepState.x, 0, sheepState.z);
+
+  /* ---------- 블록 놓기 · 부수기 ---------- */
+  const ghostMat = new THREE.MeshBasicMaterial({color:0xff8fc8, transparent:true, opacity:.5, depthWrite:false});
+  const ghost = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.04, 1.04), ghostMat);
+  const ghostEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.05, 1.05, 1.05)), new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:.92}));
+  ghost.add(ghostEdge); ghost.visible = false; ghost.renderOrder = 6; scene.add(ghost);
+
+  let selectedHex = 0xff8fc8;
+  function setSelected(id){
+    const b = BLOCK_BY_ID[id];
+    if(!b) return;
+    selectedHex = b.hex;
+    ghostMat.color.setHex(b.hex);
+  }
+  setSelected(state.selectedBlock);
+
+  function makeBlockMesh(type, x, y, z, animate){
+    const mats = MATS[type] || MATS.brick;
+    const mesh = new THREE.Mesh(blockGeo, mats);
+    mesh.position.set(x, y + .5, z);
+    mesh.castShadow = !(type === 'glass' || type === 'water');
+    mesh.receiveShadow = true;
+    const rec = {type:type, x:x, y:y, z:z, mesh:mesh, spawn: animate ? 0 : 1, bornPerf: performance.now()};
+    mesh.userData.block = rec;
+    if(animate){ mesh.scale.setScalar(.15); }
+    blockGroup.add(mesh);
+    blockMap.set(cellKey(x, y, z), rec);
+    return rec;
+  }
+  function removeBlockMesh(rec){
+    if(!rec) return;
+    try{ blockGroup.remove(rec.mesh); }catch(e){}
+    blockMap.delete(cellKey(rec.x, rec.y, rec.z));
+  }
+
+  /* ---------- 파티클 ---------- */
+  const particles = [];
+  const particleGeo = new THREE.BoxGeometry(.13, .13, .13);
+  const particleMats = {};
+  function pmat(hex){ if(!particleMats[hex]) particleMats[hex] = new THREE.MeshBasicMaterial({color:hex}); return particleMats[hex]; }
+  function burstParticles(x, y, z, colors, count, power){
+    if(particles.length > 90) return;
+    for(let i = 0; i < count; i++){
+      const c = colors[i % colors.length];
+      const m = new THREE.Mesh(particleGeo, pmat(c));
+      m.position.set(x + rand(-.25,.25), y + rand(-.2,.3), z + rand(-.25,.25));
+      scene.add(m);
+      const ang = rand(0, Math.PI * 2), sp = rand(.8, 2.0) * (power || 1);
+      particles.push({m:m, vx:Math.cos(ang)*sp, vy:rand(2.0, 4.0)*(power||1), vz:Math.sin(ang)*sp, life:0, max:rand(.55,.95), rot:rand(-4,4)});
+    }
+  }
+  function burstBlock(x, y, z, hex){ burstParticles(x, y, z, [hex, 0xffffff], 8, .8); }
+  function celebrateWorld(){
+    const p = child ? child.position : new THREE.Vector3(0, 0, 0);
+    burstParticles(p.x, 1.4, p.z, [0xff8fc8, 0xffd84d, 0x7ed957, 0x58b5ff, 0xb388ff, 0xff9d82], 32, 1.15);
+    if(annie && annie.userData.parts){ annie.userData.talkT = 1.6; }
+  }
+
+  /* ---------- 월드 저장/복원 ---------- */
+  function serializeWorld(){
+    const blocks = [];
+    blockMap.forEach(rec => blocks.push({t:rec.type, x:rec.x, y:rec.y, z:rec.z}));
+    return {
+      v:1,
+      blocks:blocks,
+      metrics:Object.assign({}, state.metrics),
+      missionsDone:Object.assign({}, state.missionsDone),
+      comboPink:state.comboPink,
+      savedAt:Date.now()
+    };
+  }
+  function clearAllBlocks(){
+    for(let i = blockGroup.children.length - 1; i >= 0; i--) blockGroup.remove(blockGroup.children[i]);
+    blockMap.clear();
+  }
+  function restoreWorld(w){
+    clearAllBlocks();
+    (w.blocks || []).forEach(b => {
+      if(!BLOCK_BY_ID[b.t]) return;
+      const x = Number(b.x) | 0, y = Number(b.y) | 0, z = Number(b.z) | 0;
+      if(x < BUILD_MIN || x > BUILD_MAX || z < BUILD_MIN || z > BUILD_MAX || y < 0 || y >= MAX_LEVEL) return;
+      if(blockMap.has(cellKey(x, y, z))) return;
+      if(blockMap.size >= MAX_BLOCKS) return;
+      makeBlockMesh(b.t, x, y, z, false);
+    });
+    if(w.metrics && typeof w.metrics === 'object'){
+      ['placed','broken','doors','trees','pink','flowers','water','glass'].forEach(k => {
+        if(typeof w.metrics[k] === 'number' && w.metrics[k] >= 0) state.metrics[k] = w.metrics[k];
+      });
+    }
+    if(w.missionsDone && typeof w.missionsDone === 'object'){
+      MISSIONS.forEach(m => { if(w.missionsDone[m.id]) state.missionsDone[m.id] = true; });
+    }
+    if(typeof w.comboPink === 'number') state.comboPink = w.comboPink;
+    updateMissionUI();
+  }
+  function resetWorld(){
+    clearAllBlocks();
+    state.metrics = {placed:0, broken:0, doors:0, trees:0, pink:0, flowers:0, water:0, glass:0};
+    state.missionsDone = {};
+    state.comboPink = 0;
+    clearMissionCheerTimers();
+    updateMissionUI();
+    saveWorld();
+    burstParticles(0, 1, 0, [0xffffff, 0xffd84d, 0x7ed957, 0xff8fc8], 20, 1);
+    sayAnnie({en:"Fresh start! Let's build something new together!", ko:"새로 시작! 같이 새로운 걸 지어 보자!"}, {});
+  }
+
+  /* ---------- 타겟 계산 ---------- */
+  const raycaster = new THREE.Raycaster();
+  const centerNDC = new THREE.Vector2(0, 0);
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const tmpPt = new THREE.Vector3();
+  let ghostTarget = null;
+  let lastHitRec = null;
+  let placeBtnOff = false;
+
+  function targetValid(t){
+    if(!t) return false;
+    if(t.x < BUILD_MIN || t.x > BUILD_MAX || t.z < BUILD_MIN || t.z > BUILD_MAX) return false;
+    if(t.y < 0 || t.y >= MAX_LEVEL) return false;
+    if(inPond(t.x, t.z)) return false;
+    if(blockMap.has(cellKey(t.x, t.y, t.z))) return false;
+    if(blockMap.size >= MAX_BLOCKS) return false;
+    // 아이가 서 있는 칸의 아래 2층(머리 높이까지)에는 블록을 놓지 않는다
+    if(child && t.y <= 1){
+      const dx = t.x - child.position.x, dz = t.z - child.position.z;
+      if(dx*dx + dz*dz < .55) return false;
+    }
+    return true;
+  }
+  function distToChild2(t){
+    if(!child) return 0;
+    const dx = t.x - child.position.x, dz = t.z - child.position.z;
+    return dx*dx + dz*dz;
+  }
+  function computeTarget(){
+    raycaster.setFromCamera(centerNDC, camera);
+    const hits = raycaster.intersectObjects(blockGroup.children, false);
+    let hit = null;
+    for(let i = 0; i < hits.length; i++){
+      if(hits[i].distance <= 18){ hit = hits[i]; break; }
+    }
+    let target = null, hitRec = null;
+    if(hit && hit.object && hit.object.userData.block){
+      hitRec = hit.object.userData.block;
+      const n = hit.face ? hit.face.normal : {x:0, y:1, z:0};
+      const faceTarget = {x: hitRec.x + Math.round(n.x), y: hitRec.y + Math.round(n.y), z: hitRec.z + Math.round(n.z)};
+      if(targetValid(faceTarget)){
+        target = faceTarget;
+      } else {
+        // 카메라 쪽(아이 쪽) 면을 맞았을 때는 블록 위에 쌓는 걸 우선한다
+        const top = {x: hitRec.x, y: hitRec.y + 1, z: hitRec.z};
+        if(targetValid(top)){
+          target = top;
+        } else {
+          const opts = [[0,1],[0,-1],[1,0],[-1,0]]
+            .map(d => ({x: hitRec.x + d[0], y: hitRec.y, z: hitRec.z + d[1]}))
+            .filter(targetValid)
+            .sort((a, b) => distToChild2(b) - distToChild2(a));
+          target = opts.length ? opts[0] : faceTarget;
+        }
+      }
+    }
+    if(!target){
+      tmpPt.set(0, 0, 0);
+      if(raycaster.ray.intersectPlane(groundPlane, tmpPt)){
+        const cx = Math.round(tmpPt.x), cz = Math.round(tmpPt.z);
+        if(cx >= BUILD_MIN && cx <= BUILD_MAX && cz >= BUILD_MIN && cz <= BUILD_MAX){
+          let cy = 0;
+          while(blockMap.has(cellKey(cx, cy, cz)) && cy < MAX_LEVEL) cy++;
+          let cand = {x:cx, y:cy, z:cz};
+          if(!targetValid(cand) && child){
+            // 아이 발밑이면 앞쪽 칸으로 한두 칸 옮겨 본다
+            for(let step = 1; step <= 2 && !targetValid(cand); step++){
+              const fx = Math.round(child.position.x - Math.sin(camYaw) * step);
+              const fz = Math.round(child.position.z - Math.cos(camYaw) * step);
+              let fy = 0;
+              while(blockMap.has(cellKey(fx, fy, fz)) && fy < MAX_LEVEL) fy++;
+              const ahead = {x:fx, y:fy, z:fz};
+              if(targetValid(ahead)) cand = ahead;
+            }
+          }
+          target = cand;
+        }
+      }
+    }
+    const valid = target ? targetValid(target) : false;
+    ghostTarget = target ? {x:target.x, y:target.y, z:target.z, valid:valid} : null;
+    lastHitRec = hitRec;
+    if(ghostTarget && valid){
+      ghost.visible = true;
+      ghost.position.set(target.x, target.y + .5, target.z);
+    } else {
+      ghost.visible = false;
+    }
+    const off = !(ghostTarget && ghostTarget.valid);
+    if(off !== placeBtnOff){
+      placeBtnOff = off;
+      const pb = document.getElementById('placeBtn');
+      if(pb) pb.classList.toggle('off', off);
+    }
+    state.ghost = ghostTarget ? {valid:valid, x:target.x, y:target.y, z:target.z} : {valid:false};
+  }
+
+  function placeSelected(){
+    computeTarget();
+    if(!ghostTarget){ onPlaceInvalid('invalid'); return false; }
+    if(!ghostTarget.valid){
+      if(blockMap.size >= MAX_BLOCKS) onPlaceInvalid('full'); else onPlaceInvalid('invalid');
+      return false;
+    }
+    const {x, y, z} = ghostTarget;
+    const rec = makeBlockMesh(state.selectedBlock, x, y, z, true);
+    burstBlock(x, y + .6, z, BLOCK_BY_ID[state.selectedBlock].hex);
+    computeTarget();
+    onBlockPlaced(rec);
+    return true;
+  }
+  function breakSelected(){
+    computeTarget();
+    if(lastHitRec){
+      const rec = lastHitRec;
+      burstBlock(rec.x, rec.y + .5, rec.z, BLOCK_BY_ID[rec.type] ? BLOCK_BY_ID[rec.type].hex : 0xffffff);
+      removeBlockMesh(rec);
+      ghost.visible = false;
+      onBlockBroken(rec);
+      computeTarget();
+      return true;
+    }
+    onBreakInvalid();
+    return false;
+  }
+
+  /* ---------- 이동 · 카메라 ---------- */
+  const joy = {x:0, y:0, active:false, pid:null};
+  const keys = {up:false, down:false, left:false, right:false};
+  let camYaw = -.26, camPitch = .68, camDist = 12.4;
+  let walkT = 0, moveAmt = 0, lastFacing = Math.PI;
+  const tmpV = new THREE.Vector3();
+  const tmpV2 = new THREE.Vector3();
+
+  function isDesktopWide(){ return window.innerWidth >= 900; }
+  function resize(){
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    const asp = w / h;
+    camera.aspect = asp;
+    // 세로 폰에서는 시야가 좁아지므로 화각을 넓히고 카메라를 멀리 둔다
+    camera.fov = asp < .75 ? 60 : (asp < 1.05 ? 54 : 46);
+    camera.updateProjectionMatrix();
+    camDist = asp < .75 ? 12.4 : (asp < 1.05 ? 10.4 : 9.6);
+    measureBubble();
+  }
+
+  function blockedAt(x, z){
+    if(Math.abs(x) > 6.3 || Math.abs(z) > 6.3) return true;
+    if(Math.abs(x) + Math.abs(z) > 11.4) return true;
+    // 연못
+    for(let dx = -1; dx <= 1; dx++) for(let dz = -1; dz <= 1; dz++){
+      const cx = Math.round(x) + dx, cz = Math.round(z) + dz;
+      if(!inPond(cx, cz)) continue;
+      const nx = clamp(x, cx - .5, cx + .5), nz = clamp(z, cz - .5, cz + .5);
+      const ddx = x - nx, ddz = z - nz;
+      if(ddx*ddx + ddz*ddz < .09) return true; // 반지름 0.3
+    }
+    // 1층 블록과 충돌
+    for(let dx = -1; dx <= 1; dx++) for(let dz = -1; dz <= 1; dz++){
+      const cx = Math.round(x) + dx, cz = Math.round(z) + dz;
+      if(!blockMap.has(cellKey(cx, 0, cz))) continue;
+      const nx = clamp(x, cx - .5, cx + .5), nz = clamp(z, cz - .5, cz + .5);
+      const ddx = x - nx, ddz = z - nz;
+      if(ddx*ddx + ddz*ddz < .11) return true; // 반지름 ~0.33
+    }
+    return false;
+  }
+
+  function updateChild(dt, t){
+    let kx = 0, ky = 0;
+    if(keys.left) kx -= 1; if(keys.right) kx += 1;
+    if(keys.up) ky -= 1; if(keys.down) ky += 1;
+    if(joy.active){ kx += joy.x; ky += joy.y; }
+    const mag = Math.hypot(kx, ky);
+    let moving = false;
+    if(mag > .08 && child){
+      const nkx = kx / Math.max(1, mag), nky = ky / Math.max(1, mag);
+      const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
+      const rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
+      let dx = fwdX * (-nky) + rgtX * nkx;
+      let dz = fwdZ * (-nky) + rgtZ * nkx;
+      const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+      const sp = 3.25 * Math.min(1, mag) * dt;
+      let nx = child.position.x + dx * sp;
+      if(!blockedAt(nx, child.position.z)) child.position.x = nx;
+      let nz = child.position.z + dz * sp;
+      if(!blockedAt(child.position.x, nz)) child.position.z = nz;
+      const targetRot = Math.atan2(dx, dz);
+      let diff = targetRot - child.rotation.y;
+      while(diff > Math.PI) diff -= Math.PI * 2;
+      while(diff < -Math.PI) diff += Math.PI * 2;
+      child.rotation.y += diff * Math.min(1, dt * 11);
+      lastFacing = targetRot;
+      moving = true;
+      walkT += dt * 8.5;
+    }
+    moveAmt = lerp(moveAmt, moving ? 1 : 0, Math.min(1, dt * 10));
+    if(child && child.userData.parts){
+      const p = child.userData.parts;
+      const sw = Math.sin(walkT) * .62 * moveAmt;
+      if(p.legL) p.legL.rotation.x = sw;
+      if(p.legR) p.legR.rotation.x = -sw;
+      if(p.armL) p.armL.rotation.x = -sw * .8;
+      if(p.armR) p.armR.rotation.x = sw * .8;
+      const bob = Math.abs(Math.sin(walkT * 1)) * .045 * moveAmt + Math.sin(t * 2.2) * .012;
+      child.position.y = bob;
+      if(p.head) p.head.rotation.z = Math.sin(walkT * .5) * .035 * moveAmt;
+      if(p.body) p.body.scale.y = 1 + Math.sin(t * 2.2) * .012;
+    }
+  }
+
+  function updateCamera(dt, immediate){
+    if(!child) return;
+    const tx = child.position.x, ty = 1.12, tz = child.position.z;
+    const horiz = Math.cos(camPitch) * camDist;
+    const dx = Math.sin(camYaw) * horiz;
+    const dz = Math.cos(camYaw) * horiz;
+    const dy = Math.sin(camPitch) * camDist;
+    const want = tmpV.set(tx + dx, ty + dy, tz + dz);
+    if(immediate) camera.position.copy(want);
+    else camera.position.lerp(want, 1 - Math.pow(0.0009, dt));
+    camera.lookAt(tx, ty + .12, tz);
+  }
+
+  function updateAnnie(dt, t){
+    if(!child) return;
+    const rgtX = Math.cos(camYaw), rgtZ = -Math.sin(camYaw);
+    const fwdX = -Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
+    const tx = child.position.x - rgtX * 1.32 - fwdX * .06;
+    const tz = child.position.z - rgtZ * 1.32 - fwdZ * .06;
+    const k = 1 - Math.pow(0.002, dt);
+    annie.position.x = lerp(annie.position.x, tx, k);
+    annie.position.z = lerp(annie.position.z, tz, k);
+    const ud = annie.userData;
+    ud.talkT = Math.max(0, (ud.talkT || 0) - dt);
+    const talk = Math.min(1, ud.talkT);
+    const hover = .38 + Math.sin(t * 2.3) * .07 + Math.sin(t * 13) * .055 * talk;
+    annie.position.y = hover;
+    // 아이 쪽도 보고, 카메라 쪽도 보도록 부드럽게 섞어서 얼굴이 잘 보이게
+    const faceChild = Math.atan2(child.position.x - annie.position.x, child.position.z - annie.position.z);
+    const faceCam = Math.atan2(camera.position.x - annie.position.x, camera.position.z - annie.position.z);
+    let faceDiff = faceChild - faceCam;
+    while(faceDiff > Math.PI) faceDiff -= Math.PI * 2;
+    while(faceDiff < -Math.PI) faceDiff += Math.PI * 2;
+    const face = faceCam + faceDiff * .32;
+    let diff = face - annie.rotation.y;
+    while(diff > Math.PI) diff -= Math.PI * 2;
+    while(diff < -Math.PI) diff += Math.PI * 2;
+    annie.rotation.y += diff * Math.min(1, dt * 6);
+    const p = ud.parts;
+    const flap = Math.sin(t * (8 + talk * 8)) * (.35 + talk * .25);
+    if(p.wingL) p.wingL.rotation.y = flap;
+    if(p.wingR) p.wingR.rotation.y = -flap;
+    if(p.head) p.head.rotation.z = Math.sin(t * 1.8) * .05 + Math.sin(t * 9) * .05 * talk;
+    if(p.armL) p.armL.rotation.z = .35 + Math.sin(t * 2.1) * .1;
+    if(p.armR) p.armR.rotation.z = -.55 - talk * .35 + Math.sin(t * 2.4) * .08;
+    if(p.wand) p.wand.rotation.z = -.35 + Math.sin(t * 2.6) * .08;
+    annie.scale.setScalar(1 + Math.sin(t * 7) * .035 * talk);
+    annieShadow.position.set(annie.position.x, .025, annie.position.z);
+    const sc = 1 - Math.min(.5, (annie.position.y - .38) * .5);
+    annieShadow.scale.set(sc, sc, sc);
+  }
+
+  function updateGhostScale(dt, t){
+    // 블록 등장 애니메이션
+    for(let i = blockGroup.children.length - 1; i >= 0; i--){
+      const m = blockGroup.children[i];
+      const rec = m.userData.block;
+      if(!rec || rec.spawn >= 1) continue;
+      rec.spawn = Math.min(1, (performance.now() - rec.bornPerf) / 260);
+      const s = rec.spawn;
+      const back = 1 + 2.2 * Math.pow(s - 1, 3) + 1.2 * Math.pow(s - 1, 2);
+      m.scale.setScalar(Math.max(.05, back));
+    }
+    if(ghost.visible){
+      const s = 1 + Math.sin(t * 5) * .035;
+      ghost.scale.set(s, s, s);
+      ghost.rotation.y = 0;
+    }
+  }
+
+  /* ---------- 동물 업데이트 ---------- */
+  function animalPickTarget(a){
+    for(let tries = 0; tries < 12; tries++){
+      const ang = rand(0, Math.PI * 2), r = rand(.4, a.radius);
+      const nx = a.homeX + Math.cos(ang) * r, nz = a.homeZ + Math.sin(ang) * r;
+      if(Math.abs(nx) > 5.9 || Math.abs(nz) > 5.9) continue;
+      if(Math.abs(nx) + Math.abs(nz) > 10.8) continue;
+      if(inPond(Math.round(nx), Math.round(nz))) continue;
+      if(blockMap.has(cellKey(Math.round(nx), 0, Math.round(nz)))) continue;
+      a.tx = nx; a.tz = nz; return;
+    }
+    a.tx = a.homeX; a.tz = a.homeZ;
+  }
+  function updateAnimals(dt, t){
+    [dogState, sheepState].forEach((a, idx) => {
+      a.timer -= dt;
+      const dx = a.tx - a.x, dz = a.tz - a.z;
+      const dist = Math.hypot(dx, dz);
+      if(dist < .14 || a.timer <= 0){
+        if(a.timer <= 0 || dist < .14) animalPickTarget(a);
+        a.timer = rand(2.4, 5.2);
+      }
+      let moved = false;
+      if(dist > .12){
+        const sp = a.speed * dt;
+        const dirX = dx / (dist || 1), dirZ = dz / (dist || 1);
+        const nx = a.x + dirX * sp, nz = a.z + dirZ * sp;
+        if(!blockedAtForAnimal(nx, nz)){ a.x = nx; a.z = nz; moved = true; }
+        else { animalPickTarget(a); }
+        const tr = Math.atan2(dirX, dirZ);
+        let df = tr - a.yaw;
+        while(df > Math.PI) df -= Math.PI * 2;
+        while(df < -Math.PI) df += Math.PI * 2;
+        a.yaw += df * Math.min(1, dt * 6);
+        a.walk += dt * (idx === 0 ? 9 : 6) * (moved ? 1 : 0);
+      }
+      a.happy = Math.max(0, (a.happy || 0) - dt);
+      a.g.position.set(a.x, 0, a.z);
+      a.g.rotation.y = a.yaw;
+      if(a.kind === 'dog'){
+        const hop = Math.abs(Math.sin(a.walk)) * .06;
+        a.g.position.y = hop + (a.happy > 0 ? Math.abs(Math.sin(t * 12)) * .12 : 0);
+        const tail = a.g.userData.parts.tail;
+        if(tail) tail.rotation.z = Math.sin(t * (8 + (a.happy > 0 ? 10 : 0))) * .5;
+      } else {
+        a.g.position.y = 0;
+        a.g.rotation.z = Math.sin(a.walk) * .025;
+        const headBob = Math.sin(t * 1.7 + 1) * .03;
+        a.g.children.forEach(c => { if(c.position && Math.abs(c.position.z - .48) < .01) c.position.y = .68 + headBob; });
+      }
+    });
+    // 나비
+    butterflies.forEach((b, i) => {
+      const ang = t * b.sp + b.ph;
+      const nx = b.cx + Math.cos(ang) * b.r + Math.sin(t * 1.3 + i) * .25;
+      const nz = b.cz + Math.sin(ang * 1.15) * b.r * .8;
+      const ny = 1.05 + Math.sin(t * 3.1 + i * 2) * .28;
+      b.x = nx; b.z = nz; b.y = ny;
+      b.g.position.set(nx, ny, nz);
+      b.g.rotation.y = ang + Math.PI / 2;
+      const f = Math.abs(Math.sin(t * 14 + i));
+      if(b.g.userData.parts){
+        b.g.userData.parts.wl.rotation.y = f * .95 + .15;
+        b.g.userData.parts.wr.rotation.y = -f * .95 - .15;
+      }
+    });
+  }
+  function blockedAtForAnimal(x, z){
+    if(Math.abs(x) > 6.2 || Math.abs(z) > 6.2) return true;
+    if(Math.abs(x) + Math.abs(z) > 11.3) return true;
+    if(inPond(Math.round(x), Math.round(z))) return true;
+    if(blockMap.has(cellKey(Math.round(x), 0, Math.round(z)))) return true;
+    return false;
+  }
+
+  let proxTimer = 0, lastAnimalSay = -99;
+  function checkProximity(){
+    if(!child) return;
+    const px = child.position.x, pz = child.position.z;
+    let announced = false;
+    [dogState, sheepState].forEach(a => {
+      const d = Math.hypot(a.x - px, a.z - pz);
+      a.near = d < 2.0;
+      if(d < 2.0 && !a.inZone && time > a.coolUntil){
+        if(!announced && time - lastAnimalSay > 4.5){
+          a.inZone = true; a.coolUntil = time + 26; a.happy = 1.8;
+          announced = true; lastAnimalSay = time; onNearAnimal(a.kind);
+        }
+      } else if(d > 3.1){ a.inZone = false; }
+    });
+    butterflies.forEach(b => {
+      const d = Math.hypot(b.x - px, b.z - pz);
+      b.near = d < 1.6;
+      if(d < 1.6 && !b.inZone && time > b.coolUntil){
+        if(!announced && time - lastAnimalSay > 4.5){
+          b.inZone = true; b.coolUntil = time + 32;
+          announced = true; lastAnimalSay = time; onNearAnimal('butterfly');
+        }
+      } else if(d > 2.5){ b.inZone = false; }
+    });
+  }
+
+  /* ---------- 입력: 캔버스 드래그 회전, 조이스틱, 키보드 ---------- */
+  let dragging = false, dragId = null, lastPX = 0, lastPY = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if(dragging) return;
+    dragging = true; dragId = e.pointerId; lastPX = e.clientX; lastPY = e.clientY;
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    unlockAudio();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if(!dragging || e.pointerId !== dragId) return;
+    const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+    lastPX = e.clientX; lastPY = e.clientY;
+    camYaw -= dx * 0.0062;
+    camPitch = clamp(camPitch + dy * 0.0042, 0.18, 0.98);
+  });
+  function endDrag(e){ if(dragging && (!e || e.pointerId === dragId)){ dragging = false; dragId = null; } }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camDist = clamp(camDist + e.deltaY * 0.004, 4.4, 9.2);
+  }, {passive:false});
+
+  const joyEl = document.getElementById('joystick');
+  const knobEl = document.getElementById('joyKnob');
+  function updateJoyFromEvent(e){
+    const r = joyEl.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const maxR = r.width * .32;
+    const len = Math.hypot(dx, dy);
+    if(len > maxR){ dx = dx / len * maxR; dy = dy / len * maxR; }
+    joy.x = dx / maxR; joy.y = dy / maxR;
+    knobEl.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+  }
+  function resetJoy(){
+    joy.active = false; joy.x = 0; joy.y = 0; joy.pid = null;
+    knobEl.style.transform = 'translate(-50%,-50%)';
+  }
+  joyEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joy.active = true; joy.pid = e.pointerId;
+    try{ joyEl.setPointerCapture(e.pointerId); }catch(err){}
+    updateJoyFromEvent(e); unlockAudio();
+  });
+  joyEl.addEventListener('pointermove', (e) => { if(joy.active && e.pointerId === joy.pid){ e.preventDefault(); updateJoyFromEvent(e); } });
+  joyEl.addEventListener('pointerup', (e) => { if(e.pointerId === joy.pid) resetJoy(); });
+  joyEl.addEventListener('pointercancel', (e) => { if(e.pointerId === joy.pid) resetJoy(); });
+
+  function onKeyDown(e){
+    const tg = e.target;
+    if(tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
+    const k = e.key;
+    if(k === 'ArrowUp' || k === 'w' || k === 'W'){ keys.up = true; e.preventDefault(); unlockAudio(); }
+    else if(k === 'ArrowDown' || k === 's' || k === 'S'){ keys.down = true; e.preventDefault(); unlockAudio(); }
+    else if(k === 'ArrowLeft' || k === 'a' || k === 'A'){ keys.left = true; e.preventDefault(); unlockAudio(); }
+    else if(k === 'ArrowRight' || k === 'd' || k === 'D'){ keys.right = true; e.preventDefault(); unlockAudio(); }
+    else if(k === ' ' || k === '+' || k === '=' || k === 'e' || k === 'E'){ e.preventDefault(); unlockAudio(); placeSelected(); }
+    else if(k === '-' || k === '_' || k === 'x' || k === 'X' || k === 'Backspace'){ e.preventDefault(); unlockAudio(); breakSelected(); }
+    else if(/^[1-9]$/.test(k)){ const b = BLOCKS[parseInt(k,10) - 1]; if(b) selectBlock(b.id, true); }
+    else if(k === '0'){ const b = BLOCKS[9]; if(b) selectBlock(b.id, true); }
+  }
+  function onKeyUp(e){
+    const k = e.key;
+    if(k === 'ArrowUp' || k === 'w' || k === 'W') keys.up = false;
+    else if(k === 'ArrowDown' || k === 's' || k === 'S') keys.down = false;
+    else if(k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false;
+    else if(k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false;
+  }
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = false; resetJoy(); endDrag(); });
+
+  /* ---------- 말풍선 위치 ---------- */
+  let bubbleW = 0, bubbleH = 0, lastMeasure = -1;
+  measureBubble = function(){
+    if(!elBubble || elBubble.hidden) return;
+    const w = elBubble.offsetWidth, h = elBubble.offsetHeight;
+    if(w) bubbleW = w;
+    if(h) bubbleH = h;
+  };
+  function updateBubblePosition(t){
+    if(!elBubble || elBubble.hidden) return;
+    if(t - lastMeasure > .45){ lastMeasure = t; measureBubble(); }
+    if(!bubbleW || !bubbleH) measureBubble();
+    const v = tmpV2.set(annie.position.x, annie.position.y + 2.28, annie.position.z);
+    v.project(camera);
+    if(v.z > 1){ elBubble.style.opacity = '0'; return; }
+    const sx = (v.x * .5 + .5) * window.innerWidth;
+    const sy = (-v.y * .5 + .5) * window.innerHeight;
+    const pad = 8;
+    const minTop = isDesktopWide() ? 70 : 58;
+    const maxLeft = Math.max(pad, window.innerWidth - bubbleW - pad);
+    let left = clamp(sx - bubbleW / 2, pad, maxLeft);
+    // 폰에서는 말풍선을 하늘 쪽 위에 고정해 블록 섬을 가리지 않게, 데스크톱에서는 애니 머리 위에 띄운다
+    let top = isDesktopWide() ? clamp(sy - bubbleH - 10, minTop, Math.max(minTop, window.innerHeight * .58)) : minTop;
+    elBubble.style.transform = 'translate3d(' + Math.round(left) + 'px,' + Math.round(top) + 'px,0)';
+    const tailX = clamp(sx - left, 22, Math.max(22, bubbleW - 22));
+    elBubble.style.setProperty('--tailX', Math.round(tailX) + 'px');
+    if(elBubble.classList.contains('show')) elBubble.style.opacity = '';
+  }
+
+  /* ---------- 메인 루프 ---------- */
+  let lastPerf = performance.now();
+  let time = 0, fps = 60, fpsAcc = 0, fpsFrames = 0, frameCount = 0;
+  resize();
+  updateCamera(0, true);
+  computeTarget();
+
+  function animate(now){
+    requestAnimationFrame(animate);
+    let dt = (now - lastPerf) / 1000; lastPerf = now;
+    if(!(dt > 0)) dt = .016;
+    dt = Math.min(dt, .05);
+    time += dt;
+    frameCount++;
+    updateChild(dt, time);
+    updateCamera(dt, false);
+    updateAnnie(dt, time);
+    updateAnimals(dt, time);
+    proxTimer += dt;
+    if(proxTimer > .22){ proxTimer = 0; checkProximity(); }
+    updateGhostScale(dt, time);
+    computeTarget();
+    // 파티클
+    for(let i = particles.length - 1; i >= 0; i--){
+      const p = particles[i];
+      p.life += dt;
+      if(p.life >= p.max){ scene.remove(p.m); particles.splice(i, 1); continue; }
+      p.vy -= 7.5 * dt;
+      p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
+      if(p.m.position.y < .08){ p.m.position.y = .08; p.vy *= -.35; p.vx *= .7; p.vz *= .7; }
+      p.m.rotation.x += p.rot * dt; p.m.rotation.z += p.rot * dt * .7;
+      const k = 1 - p.life / p.max;
+      p.m.scale.setScalar(Math.max(.05, k * 1.1));
+    }
+    // 구름 · 미니 섬 · 연못 반짝임
+    for(let i = 0; i < clouds.length; i++){
+      const c = clouds[i];
+      c.g.position.x = c.baseX + Math.sin(time * .06 * c.speed + c.phase) * 2.4 + time * c.speed * .35;
+      if(c.g.position.x > 20) c.baseX -= 40;
+      c.g.position.y = c.baseY + Math.sin(time * .5 + c.phase) * .12;
+    }
+    for(let i = 0; i < miniIslands.length; i++){
+      const m = miniIslands[i]; m.g.position.y = m.baseY + Math.sin(time * .7 + m.phase) * .25;
+    }
+    if(waterInst && waterMat){
+      waterMat.opacity = .82 + Math.sin(time * 2.1) * .045;
+    }
+    renderer.render(scene, camera);
+    updateBubblePosition(time);
+    fpsAcc += dt; fpsFrames++;
+    if(fpsAcc >= .5){ fps = Math.round(fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
+  }
+  requestAnimationFrame(animate);
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 180));
+  try{ window.visualViewport && window.visualViewport.addEventListener('resize', resize); }catch(e){}
+
+  /* ---------- API ---------- */
+  return {
+    isReady: function(){ return true; },
+    updateAvatar: updateAvatar,
+    setSelected: setSelected,
+    placeSelected: placeSelected,
+    breakSelected: breakSelected,
+    resetWorld: resetWorld,
+    serializeWorld: serializeWorld,
+    restoreWorld: restoreWorld,
+    react: function(){ if(annie && annie.userData){ annie.userData.talkT = 1.35; } },
+    celebrate: celebrateWorld,
+    snapshot: function(){
+      return {
+        ready:true, three:THREE.REVISION,
+        render:{calls:renderer.info.render.calls, triangles:renderer.info.render.triangles},
+        blocks:blockMap.size,
+        blockList:Array.from(blockMap.values()).map(r => ({t:r.type, x:r.x, y:r.y, z:r.z})),
+        lastBlockType:lastHitRec ? lastHitRec.type : null,
+        child:child ? {x:+child.position.x.toFixed(2), y:+child.position.y.toFixed(2), z:+child.position.z.toFixed(2)} : null,
+        annie:{x:+annie.position.x.toFixed(2), y:+annie.position.y.toFixed(2), z:+annie.position.z.toFixed(2)},
+        camera:{x:+camera.position.x.toFixed(2), y:+camera.position.y.toFixed(2), z:+camera.position.z.toFixed(2), yaw:+camYaw.toFixed(2), pitch:+camPitch.toFixed(2), dist:+camDist.toFixed(2)},
+        ghost:state.ghost ? Object.assign({}, state.ghost) : null,
+        fps:fps, frames:frameCount,
+        animals:[{kind:'dog', x:+dogState.x.toFixed(2), z:+dogState.z.toFixed(2), near:!!dogState.near}, {kind:'sheep', x:+sheepState.x.toFixed(2), z:+sheepState.z.toFixed(2), near:!!sheepState.near}].concat(
+          butterflies.map(b => ({kind:'butterfly', x:+b.x.toFixed(2), z:+b.z.toFixed(2), near:!!b.near}))
+        ),
+        walkT:walkT
+      };
+    },
+    // 테스트용: 아이를 특정 위치로 순간이동
+    teleportChild: function(x, z){ if(child && !blockedAt(x, z)){ child.position.x = x; child.position.z = z; dogState.inZone = false; dogState.coolUntil = 0; sheepState.inZone = false; sheepState.coolUntil = 0; butterflies.forEach(b => { b.inZone = false; b.coolUntil = 0; }); lastAnimalSay = -99; return true; } return false; },
+    setCamera: function(yaw, pitch){ if(typeof yaw === 'number') camYaw = yaw; if(typeof pitch === 'number') camPitch = clamp(pitch, .18, .98); updateCamera(0, true); computeTarget(); },
+    setJoystick: function(x, y){ joy.active = true; joy.x = x; joy.y = y; }
+  };
+}
+
+/* ============================================================
+   오디오 언락 · 상호작용 바인딩
+   ============================================================ */
+function unlockAudio(){
+  if(!audioUnlocked){
+    audioUnlocked = true;
+    initAudio();
+    if(audioCtx && audioCtx.state === 'suspended'){ try{ audioCtx.resume().catch(()=>{}); }catch(e){} }
+    // 첫 터치 전에 시도했던 인사말을 한 번 더 들려준다
+    if(state.greetPending && state.lastAnnie){
+      state.greetPending = false;
+      const pending = state.lastAnnie;
+      setTimeout(() => { if(state.lastAnnie === pending) speakAnnieLine(pending, {slow:false}); }, 90);
+    }
+  } else if(audioCtx && audioCtx.state === 'suspended'){
+    try{ audioCtx.resume().catch(()=>{}); }catch(e){}
+  }
+}
+document.addEventListener('pointerdown', unlockAudio, true);
+
+/* ---------- 버튼 이벤트 ---------- */
+$('#placeBtn').addEventListener('click', () => {
+  unlockAudio();
+  if(!worldApi){ showToast('블록 섬을 준비하고 있어요!'); return; }
+  worldApi.placeSelected();
+});
+$('#breakBtn').addEventListener('click', () => {
+  unlockAudio();
+  if(!worldApi){ showToast('블록 섬을 준비하고 있어요!'); return; }
+  worldApi.breakSelected();
+});
+
+$('#missionBtn').addEventListener('click', () => {
+  const p = $('#missionPanel');
+  const show = p.hidden;
+  p.hidden = !show;
+  $('#missionBtn').setAttribute('aria-expanded', show ? 'true' : 'false');
+  sfx('tap');
+});
+$('#missionClose').addEventListener('click', () => {
+  $('#missionPanel').hidden = true;
+  $('#missionBtn').setAttribute('aria-expanded', 'false');
+});
+
+$('#settingsBtn').addEventListener('click', () => { sfx('tap'); openSettings(); });
+$('#modeBtn').addEventListener('click', () => { sfx('tap'); openSettings(); });
+$('#settingsClose').addEventListener('click', closeSettings);
+$('#settingsModal').addEventListener('click', (e) => { if(e.target === $('#settingsModal')) closeSettings(); });
+
+$$('#subtitleSeg .segBtn').forEach(b => b.addEventListener('click', () => { setSubtitle(b.dataset.sub, {toast:true}); sfx('tap'); }));
+$('#subtitleBtn').addEventListener('click', () => {
+  const order = ['both','en','off'];
+  const next = order[(order.indexOf(state.subtitle) + 1) % order.length];
+  setSubtitle(next, {toast:true});
+  sfx('tap');
+});
+$('#slowBtn').addEventListener('click', () => {
+  unlockAudio();
+  if(state.lastAnnie) speakAnnieLine(state.lastAnnie, {slow:true});
+  sfx('tap');
+});
+$('#saveBubbleBtn').addEventListener('click', () => {
+  if(!state.lastAnnie) return;
+  const added = addNote(state.lastAnnie.en, state.lastAnnie.ko || '', 'annie');
+  renderBubble();
+  showToast(added ? '📒 오늘의 영어 노트에 저장했어요!' : '📒 이미 노트에 저장된 표현이에요!');
+  sfx('tap');
+});
+$('#rcSlow').addEventListener('click', () => {
+  unlockAudio();
+  if(state.lastRecast) speakEnglishSlow(state.lastRecast.en);
+  sfx('tap');
+});
+$('#rcClose').addEventListener('click', hideRecast);
+
+$('#sfxToggle').addEventListener('click', () => {
+  state.sfx = !state.sfx; saveSettings(); syncSettingsUI(); if(state.sfx) sfx('tap');
+});
+$('#voiceSelect').addEventListener('change', (e) => {
+  state.voice = e.target.value === 'shimmer' ? 'shimmer' : 'nova';
+  saveSettings();
+  showToast(state.voice === 'shimmer' ? '✨ 애니 목소리: shimmer (밝은)' : '✨ 애니 목소리: nova (다정한)');
+});
+$('#saveKeyBtn').addEventListener('click', () => {
+  const inp = $('#apiKeyInput');
+  const val = inp.value.trim();
+  if(!val){ showToast('키를 입력하거나, 없으면 그냥 내장 대화를 써요!'); return; }
+  if(!/^sk-[A-Za-z0-9_\-]{16,}$/.test(val)){
+    showToast('sk-로 시작하는 OpenAI API 키를 넣어 주세요!');
+    return;
+  }
+  state.apiKey = val; state.aiOn = true; state.aiFailShown = false;
+  saveSettings(); syncSettingsUI();
+  inp.value = '';
+  showToast('🔑 키를 이 기기에만 저장했어요! 이제 진짜 AI 대화가 켜져요.');
+});
+$('#clearKeyBtn').addEventListener('click', () => {
+  state.apiKey = ''; state.aiFailShown = false; ttsCache.clear();
+  saveSettings(); syncSettingsUI();
+  showToast('키를 지웠어요. 내장 대화로 계속 놀 수 있어요!');
+});
+$('#aiToggle').addEventListener('click', () => {
+  state.aiOn = !state.aiOn; saveSettings(); syncSettingsUI();
+  showToast(state.aiOn ? 'AI 대화를 켰어요' : 'AI 대화를 껐어요 — 내장 대화로 놀아요');
+});
+let resetArm = 0;
+$('#resetWorldBtn').addEventListener('click', () => {
+  const btn = $('#resetWorldBtn');
+  const now = Date.now();
+  if(now - resetArm > 3000){
+    resetArm = now;
+    btn.classList.add('arm');
+    btn.textContent = '한 번 더 누르면 블록을 모두 지워요!';
+    return;
+  }
+  resetArm = 0;
+  btn.classList.remove('arm');
+  btn.textContent = '월드 새로 시작 (놓은 블록 지우기)';
+  if(worldApi){ worldApi.resetWorld(); showToast('🧹 블록 섬을 새로 시작했어요!'); }
+});
+
+/* ---------- 설치 안내 ---------- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvt = e;
+  const b = $('#installBtn'); if(b) b.hidden = false;
+  const n = $('#installNote'); if(n) n.hidden = true;
+});
+$('#installBtn').addEventListener('click', async () => {
+  if(installEvt){
+    try{ installEvt.prompt(); const c = await installEvt.userChoice; installEvt = null; showToast(c && c.outcome === 'accepted' ? '📲 앱으로 설치했어요!' : '언제든 설정에서 다시 설치할 수 있어요!'); }catch(e){}
+  } else {
+    $('#installNote').hidden = false;
+  }
+});
+try{
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  if(standalone){ $('#installBtn').hidden = true; $('#installNote').hidden = true; }
+  else if(!('beforeinstallprompt' in window)){ /* 사파리 등: 설정에 수동 안내 */ }
+}catch(e){}
+
+/* ---------- 노트 모달 ---------- */
+$('#noteBtn').addEventListener('click', () => { sfx('tap'); openNotes(); });
+$('#noteClose').addEventListener('click', closeNotes);
+$('#noteModal').addEventListener('click', (e) => { if(e.target === $('#noteModal')) closeNotes(); });
+$('#noteList').addEventListener('click', (e) => {
+  const play = e.target.closest('.niPlay');
+  if(play){ unlockAudio(); speakEnglishSlow(play.dataset.en); return; }
+  const del = e.target.closest('.niDel');
+  if(del){
+    state.notes = state.notes.filter(n => n.id !== del.dataset.id);
+    saveNotes(); updateNoteBadge(); renderNotesModal(); renderBubble();
+    showToast('표현을 지웠어요');
+  }
+});
+$('#noteClearBtn').addEventListener('click', () => {
+  if(!state.notes.length) return;
+  state.notes = []; saveNotes(); updateNoteBadge(); renderNotesModal(); renderBubble();
+  showToast('노트를 비웠어요');
+});
+
+/* ---------- 채팅 · 마이크 ---------- */
+function sendChat(){
+  const inp = $('#chatInput');
+  const v = inp.value.trim();
+  if(!v) return;
+  inp.value = '';
+  unlockAudio();
+  sfx('tap');
+  respondToChild(v);
+  try{ inp.blur(); }catch(e){}
+}
+$('#sendBtn').addEventListener('click', sendChat);
+$('#chatInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){ e.preventDefault(); sendChat(); }
+});
+$('#micLangBtn').addEventListener('click', () => {
+  state.micLang = state.micLang === 'ko' ? 'en' : 'ko';
+  saveSettings();
+  $('#micLangBtn').textContent = state.micLang === 'ko' ? 'KO' : 'EN';
+  showToast(state.micLang === 'ko' ? '🎤 마이크: 한국어로 듣기 (한국말 → 영어 리캐스트!)' : '🎤 마이크: 영어로 듣기 (English)');
+  sfx('tap');
+});
+
+let recognition = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+state.micSupported = !!SR;
+function setListening(on){
+  state.listening = on;
+  const b = $('#micBtn');
+  b.classList.toggle('listening', on);
+  b.textContent = on ? '⏹' : '🎤';
+  if(on){
+    const inp = $('#chatInput');
+    inp.placeholder = '듣고 있어요… 말해 보세요!';
+    showToast(state.micLang === 'ko' ? '🎤 듣고 있어요… 한국말로 말해 보세요!' : '🎤 Listening… speak in English!', 4000);
+  } else {
+    updateModeUI();
+  }
+}
+function stopListening(){
+  if(recognition){ try{ recognition.stop(); }catch(e){} }
+  recognition = null;
+  setListening(false);
+}
+$('#micBtn').addEventListener('click', () => {
+  unlockAudio();
+  if(state.listening){ stopListening(); return; }
+  if(!SR){
+    showToast('이 브라우저는 마이크 듣기를 지원하지 않아요. 키보드나 답변 칩을 눌러 줘!', 3200);
+    return;
+  }
+  try{
+    stopSpeech();
+    recognition = new SR();
+    recognition.lang = state.micLang === 'ko' ? 'ko-KR' : 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (ev) => {
+      let txt = '';
+      try{ txt = ev.results[0][0].transcript || ''; }catch(e){}
+      txt = txt.trim();
+      if(txt){
+        state.lastChild = txt;
+        // 들은 말을 입력창에 잠깐 보여 주고 바로 대화
+        const inp = $('#chatInput'); inp.value = txt;
+        respondToChild(txt);
+        setTimeout(() => { if(inp.value === txt) inp.value = ''; }, 1200);
+      }
+    };
+    recognition.onerror = (ev) => {
+      const code = ev && ev.error;
+      if(code === 'not-allowed' || code === 'service-not-allowed') showToast('마이크 권한이 필요해요. 브라우저 설정에서 마이크를 허용해 줘!', 3200);
+      else if(code === 'no-speech') showToast('못 들었어요! 한 번 더 말해 볼까?', 2200);
+      else if(code !== 'aborted') showToast('마이크를 쓸 수 없어요. 키보드나 칩을 눌러 줘!', 2600);
+    };
+    recognition.onend = () => { recognition = null; setListening(false); };
+    setListening(true);
+    recognition.start();
+  }catch(e){
+    recognition = null; setListening(false);
+    showToast('마이크를 시작하지 못했어요. 키보드나 칩을 눌러 줘!', 2600);
+  }
+});
+
+/* ---------- 외부(테스트) 훅 ---------- */
+window.BlockEnglish = {
+  version:'1.0',
+  isReady: function(){ return !!(state.ready && worldApi); },
+  getState: function(){
+    const snap = worldApi && worldApi.snapshot ? worldApi.snapshot() : null;
+    return {
+      ready:state.ready, mode:state.mode, subtitle:state.subtitle, voice:state.voice, sfx:state.sfx,
+      micLang:state.micLang, listening:state.listening, micSupported:state.micSupported,
+      openaiActive:openaiEnabled(), aiOn:state.aiOn, hasKey:!!state.apiKey,
+      selectedBlock:state.selectedBlock, chips:state.chips.slice(),
+      lastAnnie:state.lastAnnie, lastRecast:state.lastRecast, lastChild:state.lastChild, lastEngine:state.lastEngine, lastSpoken:state.lastSpoken,
+      lastTopic:state.lastTopic, metrics:Object.assign({}, state.metrics), missionsDone:Object.assign({}, state.missionsDone),
+      missions:MISSIONS.map(m => ({id:m.id, title:m.title, progress:missionProgress(m), goal:m.goal, done:!!state.missionsDone[m.id] || missionProgress(m) >= m.goal})),
+      comboPink:state.comboPink, notes:state.notes.map(n => ({en:n.en, ko:n.ko, kind:n.kind})),
+      saySeq:state.saySeq, history:state.history.slice(-8), world:snap, bootErr:window.__bootErr || null
+    };
+  },
+  selectBlock: function(id){ selectBlock(id, false); },
+  place: function(){ return worldApi ? worldApi.placeSelected() : false; },
+  breakBlock: function(){ return worldApi ? worldApi.breakSelected() : false; },
+  setMode: function(id, opts){ applyMode(id, Object.assign({greet:true}, opts || {})); },
+  respond: function(text){ return respondToChild(text); },
+  speakSlow: function(){ if(state.lastAnnie) speakAnnieLine(state.lastAnnie, {slow:true}); },
+  teleport: function(x, z){ return worldApi ? worldApi.teleportChild(x, z) : false; },
+  setCamera: function(yaw, pitch){ if(worldApi) worldApi.setCamera(yaw, pitch); },
+  resetWorld: function(){ if(worldApi) worldApi.resetWorld(); },
+  openNotes: openNotes,
+  openSettings: openSettings
+};
+
+/* ============================================================
+   초기화
+   ============================================================ */
+function init(){
+  loadSettings();
+  loadNotes();
+  // 저장된 설정이 없으면 모드 기본 자막 사용
+  try{
+    const raw = localStorage.getItem(LS.settings);
+    if(!raw) state.subtitle = (MODES[state.mode] || MODES.hyungwon).subtitle;
+  }catch(e){}
+  updateNoteBadge();
+  renderPalette();
+  renderModeList();
+  selectBlock(state.selectedBlock, false);
+  updateModeUI();
+  renderChips(defaultChips());
+  updateMissionUI();
+  updateSubtitleUI();
+  // 데스크톱에서는 미션 패널을 열어 둔다
+  try{
+    if(window.matchMedia('(min-width:900px)').matches && window.innerHeight >= 560){
+      $('#missionPanel').hidden = false;
+      $('#missionBtn').setAttribute('aria-expanded', 'true');
+    }
+  }catch(e){}
+  // 설치 수동 안내(사파리·파이어폭스처럼 beforeinstallprompt 가 없는 경우)
+  try{
+    if(!('beforeinstallprompt' in window) && !((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true)){
+      const ib = $('#installBtn'); if(ib) ib.hidden = false;
+      const note = $('#installNote'); if(note) note.hidden = false;
+    }
+  }catch(e){}
+  // 서비스 워커 (이 페이지 전용 scope)
+  try{
+    if(navigator.serviceWorker){
+      navigator.serviceWorker.register('./block-english-sw.js?v=1', {scope:'./block-english.html'}).catch(() => {});
+    }
+  }catch(e){}
+  // 3D 부트
+  boot();
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>
