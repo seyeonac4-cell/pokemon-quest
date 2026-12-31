@@ -4,7 +4,7 @@
  * 전략: 같은 출처 = 네트워크 우선(최신본) → 오프라인 캐시 폴백
  *       다른 출처(Three.js CDN · Google Fonts) = 캐시 우선 → 없으면 받아서 담아 둠
  */
-const CACHE = 'block-english-v3';
+const CACHE = 'block-english-v4';
 const CDN_CACHE = 'block-english-cdn-v1';
 const FILES = [
   './block-english.html',
@@ -15,7 +15,9 @@ const FILES = [
   './assets/block-english/icon-maskable-512.png'
 ];
 const CDN_SEEDS = [
-  'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.min.js'
+  'https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.min.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js'
 ];
 
 self.addEventListener('install', function (event) {
