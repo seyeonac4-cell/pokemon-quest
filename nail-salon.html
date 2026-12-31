@@ -172,6 +172,7 @@ header{flex:0 0 auto; display:flex; align-items:center; gap:6px; min-height:38px
   box-shadow:0 2px 0 #EBD3E4, 0 3px 8px rgba(170,110,160,.12);white-space:nowrap}
 .mini:active{transform:translateY(1px);box-shadow:0 1px 0 #EBD3E4}
 .mini.hot{background:linear-gradient(180deg,#FF9EC4,#FF6FA8);color:#fff;box-shadow:0 2px 0 #DC4E8A}
+.mini.on{background:linear-gradient(180deg,#9ED4FF,#62AFFF);color:#fff;box-shadow:0 2px 0 #3F8EE0, 0 0 0 2px #fff, 0 0 0 4px #8CC7FF}
 .stickers{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .stk{background:#fff;border-radius:12px;padding:3px 1px 2px;display:flex;flex-direction:column;align-items:center;gap:0;
   box-shadow:0 2px 6px rgba(170,110,160,.12)}
@@ -309,6 +310,7 @@ header{flex:0 0 auto; display:flex; align-items:center; gap:6px; min-height:38px
 
   <div class="handbar" id="handBar">
     <button class="mini photo" id="btnHandPhoto">📷 내 손 사진</button>
+    <button class="mini" id="btnOrient" aria-label="손 방향 바꾸기" title="네일샵 시점 ↔ 내 손 시점">🔄 손 방향</button>
     <button class="mini" id="btnAdjustNails" hidden>🎯 손톱 위치 조정</button>
     <button class="mini" id="btnHandToggle" hidden>🖐️ 기본 손으로</button>
     <button class="mini" id="btnHandDelete" hidden>🗑️ 사진 지우기</button>
@@ -342,6 +344,7 @@ header{flex:0 0 auto; display:flex; align-items:center; gap:6px; min-height:38px
         <button class="mini hot" id="btnFillOne">한 번에 칠하기</button>
         <button class="mini" id="btnFillAll">모든 손톱 칠하기</button>
         <button class="mini" id="btnErase">지우기</button>
+        <button class="mini" id="btnRub" aria-label="문질러 지우기">🧽 문질러 지우기</button>
         <button class="mini rb" id="btnRainbowGlitter">🌈 무지개 글리터</button>
       </div>
     </div>
@@ -545,6 +548,7 @@ var state={
   mute:!!store.get('mute',false),
   ordersDone: store.get('ordersDone',[]) || [],
   handMode:'default', nailGeo:cloneNails(DEFAULT_NAILS), adjust:false, adjustSel:2, customNails:null,
+  orient: store.get('orient','shop')==='my' ? 'my' : 'shop',
   fingers:null
 };
 var gallery = store.get('gallery', []) || [];
@@ -567,7 +571,8 @@ var PHOTO_TINTS=[
 
 function makeLayer(){ var c=document.createElement('canvas'); c.width=NCW; c.height=NCH; return c; }
 state.fingers=FINGER_DEFS.map(function(){
-  var f={ shape:'round', layer:makeLayer(), lctx:null, deco:[], cured:false, colors:[], glitter:false };
+  var f={ shape:'round', layer:makeLayer(), lctx:null, deco:[], cured:false, colors:[], glitter:false,
+          wet:null, wetCtx:null, wetUsed:false, fillAnim:null };
   f.lctx=f.layer.getContext('2d');
   return f;
 });
@@ -624,6 +629,47 @@ function sfx(k, vol){
   try{ a.currentTime=0; a.volume=(vol==null?0.85:vol); var p=a.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
   audioState.played.push(k);
   if(audioState.played.length>60) audioState.played.shift();
+}
+/* ---------- 부드러운 Web Audio "슥-" 브러시 소리 (소리 켜져 있을 때만 · 과하지 않게) ---------- */
+var swAudio={ ctx:null, buf:null, swishes:0, last:0 };
+function ensureSwAudio(){
+  if(swAudio.ctx){
+    try{ if(swAudio.ctx.state==='suspended') swAudio.ctx.resume(); }catch(e){}
+    return swAudio.ctx;
+  }
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    var ac=new AC();
+    var len=Math.floor(ac.sampleRate*0.5);
+    var buf=ac.createBuffer(1,len,ac.sampleRate); var d=buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+    swAudio.ctx=ac; swAudio.buf=buf;
+    try{ if(ac.state==='suspended') ac.resume(); }catch(e){}
+    return ac;
+  }catch(e){ return null; }
+}
+function swishSound(intensity){
+  if(state.mute) return;
+  var ac=ensureSwAudio(); if(!ac) return;
+  var now=ac.currentTime;
+  if(now-swAudio.last < 0.12) return;
+  swAudio.last=now;
+  try{
+    var src=ac.createBufferSource(); src.buffer=swAudio.buf;
+    var bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=0.85;
+    var f0=820+Math.random()*320;
+    bp.frequency.setValueAtTime(f0, now);
+    bp.frequency.linearRampToValueAtTime(f0+520, now+0.14);
+    var gn=ac.createGain();
+    var amp=0.030+0.035*Math.max(0,Math.min(1,intensity||0.5));
+    gn.gain.setValueAtTime(0.0001, now);
+    gn.gain.linearRampToValueAtTime(amp, now+0.035);
+    gn.gain.exponentialRampToValueAtTime(0.0001, now+0.17);
+    src.connect(bp); bp.connect(gn); gn.connect(ac.destination);
+    src.start(now); src.stop(now+0.22);
+    swAudio.swishes++;
+  }catch(e){}
+  if(audioState.played.indexOf('swish')<0) audioState.played.push('swish');
 }
 
 /* ============================================================
@@ -761,6 +807,28 @@ function drawNailUnit(g, gi, f, noStroke){
   g.save(); g.clip(path);
   if(hasBase){
     g.globalAlpha=0.94; g.drawImage(f.layer, 0, 0); g.globalAlpha=1;
+    /* 지금 칠하는 중인 젖은 붓결(오프스크린 wet 마스크) */
+    if(f.wetUsed && f.wet){
+      g.globalAlpha=0.96; g.drawImage(f.wet, 0, 0); g.globalAlpha=1;
+    }
+    /* 한 번에 칠하기 붓질 스위프 애니메이션 (붓이 지나간 곳부터 칠해진다) */
+    if(f.fillAnim && f.fillAnim.temp){
+      var fa=f.fillAnim;
+      var fp=Math.max(0, Math.min(1, (performance.now()-fa.start-fa.delay)/fa.dur));
+      if(fp>0){
+        var fe=fp*fp*(3-2*fp);
+        var ry=-34 + fe*(NCH+72);
+        var a2=fp*Math.PI*4;
+        g.save();
+        g.beginPath();
+        g.moveTo(-12,-12); g.lineTo(NCW+12,-12);
+        g.lineTo(NCW+12, ry + Math.sin((NCW+12)*0.071 + a2)*11);
+        for(var wxp=NCW; wxp>=-12; wxp-=10) g.lineTo(wxp, ry + Math.sin(wxp*0.071 + a2)*11);
+        g.closePath(); g.clip();
+        g.globalAlpha=0.94; g.drawImage(fa.temp, 0, 0); g.globalAlpha=1;
+        g.restore();
+      }
+    }
     /* 젤 광택 그라데이션 */
     var bd=g.createLinearGradient(0,0,0,NCH);
     bd.addColorStop(0,'rgba(255,255,255,.26)'); bd.addColorStop(0.32,'rgba(255,255,255,0)');
@@ -867,6 +935,8 @@ function drawAdjustOverlay(g){
     g.textAlign='center'; g.textBaseline='middle';
     var ly = n.cy - n.ry - 11; if(ly < 10) ly = Math.min(SH-10, n.cy + n.ry + 11);
     var lx = clamp(n.cx, 18, SW-18);
+    /* 글자 칩은 손 방향(180° 회전)과 상관없이 항상 똑바로 보이게 */
+    g.translate(lx, ly); if(isShopView()) g.rotate(Math.PI); g.translate(-lx, -ly);
     var tw = g.measureText(FINGER_NAMES[i]).width + 12;
     g.fillStyle = sel ? 'rgba(255,111,168,.96)' : 'rgba(255,255,255,.92)';
     g.beginPath(); if(g.roundRect) g.roundRect(lx-tw/2, ly-8, tw, 16, 8); else g.rect(lx-tw/2, ly-8, tw, 16); g.fill();
@@ -877,8 +947,11 @@ function drawAdjustOverlay(g){
 }
 function drawHandScene(g, opts){
   opts=opts||{};
+  g.save();
+  /* 🔄 네일샵 시점(기본): 손목이 위, 손가락 끝이 아래 — 무대 중앙 기준 180° 회전 */
+  if(isShopView()){ g.translate(SW/2, SH/2); g.rotate(Math.PI); g.translate(-SW/2, -SH/2); }
   drawPhotoBase(g);
-  if(state.adjust){ drawAdjustOverlay(g); return; }
+  if(state.adjust){ drawAdjustOverlay(g); g.restore(); return; }
   for(var gi=0; gi<5; gi++){
     var n=state.nailGeo[gi];
     g.save();
@@ -894,10 +967,14 @@ function drawHandScene(g, opts){
       g.restore();
     }
   }
+  g.restore();
 }
 function drawZoomScene(g){
   var gi=state.selected, f=state.fingers[gi], n=state.nailGeo[gi];
   var img=currentHandImg();
+  g.save();
+  /* 확대 보기에도 현재 손 방향을 그대로 유지 */
+  if(isShopView()){ g.translate(ZOOM_CX, ZOOM_CY); g.rotate(Math.PI); g.translate(-ZOOM_CX, -ZOOM_CY); }
   if(img){
     g.save();
     g.translate(ZOOM_CX, ZOOM_CY);
@@ -912,6 +989,7 @@ function drawZoomScene(g){
   g.scale(ZOOM_Z, ZOOM_Z);
   g.translate(-NCW/2, -NCH/2);
   drawNailUnit(g, gi, f);
+  g.restore();
   g.restore();
 }
 
@@ -959,13 +1037,159 @@ function drawParticles(g, dt){
   }
 }
 
+/* ============================================================
+   5.5. 🖌️ 따라오는 매니큐어 붓 커서 (3D풍 · 검은 캡 + 진주 화이트 대 + 고른 색 묻은 브러시 끝)
+   ============================================================ */
+function roundRectPath(g, x, y, w, h, r){
+  if(g.roundRect){ g.beginPath(); g.roundRect(x, y, w, h, r); return; }
+  g.beginPath();
+  g.moveTo(x+r, y); g.lineTo(x+w-r, y); g.quadraticCurveTo(x+w, y, x+w, y+r);
+  g.lineTo(x+w, y+h-r); g.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  g.lineTo(x+r, y+h); g.quadraticCurveTo(x, y+h, x, y+h-r);
+  g.lineTo(x, y+r); g.quadraticCurveTo(x, y, x+r, y); g.closePath();
+}
+/* 로컬 좌표: 붓 끝이 (0,0), 손잡이는 위(-y)로 뻗는다 */
+function drawBrushIcon(g, x, y, ang, pal, scale, erase, alpha){
+  g.save();
+  var al=(alpha==null?1:alpha);
+  g.globalAlpha=al;
+  g.translate(x, y);
+  g.rotate(ang);
+  g.scale(scale, scale);
+
+  /* 살짝 떠 있는 그림자 */
+  g.save(); g.globalAlpha=al*0.16; g.fillStyle='#4A2350';
+  g.beginPath(); g.ellipse(4, 5, 15, 6, 0.1, 0, Math.PI*2); g.fill(); g.restore();
+
+  /* 1) 가는 대(진주 화이트) */
+  var hg=g.createLinearGradient(-7,0,7,0);
+  hg.addColorStop(0,'#D9CCE4'); hg.addColorStop(0.28,'#FFFFFF'); hg.addColorStop(0.55,'#FFF7FC'); hg.addColorStop(0.82,'#E2D3EC'); hg.addColorStop(1,'#BFA9D2');
+  g.fillStyle=hg;
+  roundRectPath(g, -6.5, -98, 13, 62, 6); g.fill();
+  g.lineWidth=1; g.strokeStyle='rgba(120,80,130,.25)'; g.stroke();
+
+  /* 2) 검은 글로시 캡 */
+  var cg2=g.createLinearGradient(-8,0,8,0);
+  cg2.addColorStop(0,'#15151C'); cg2.addColorStop(0.22,'#4E4E60'); cg2.addColorStop(0.45,'#1E1E28'); cg2.addColorStop(0.8,'#0C0C12'); cg2.addColorStop(1,'#2E2E3C');
+  g.fillStyle=cg2;
+  roundRectPath(g, -8, -108, 16, 38, 6); g.fill();
+  g.fillStyle='rgba(255,255,255,.35)';
+  roundRectPath(g, -4.6, -103, 2.2, 24, 1.1); g.fill();
+  var rg=g.createLinearGradient(-8,0,8,0);
+  rg.addColorStop(0,'#D9C39A'); rg.addColorStop(0.4,'#FFF4D6'); rg.addColorStop(1,'#C6A86C');
+  g.fillStyle=rg; g.fillRect(-8, -73, 16, 3);
+  g.fillStyle='rgba(255,255,255,.92)'; star4(g, 0, -90, 3.4);
+
+  /* 3) 메탈 페룰 */
+  var fg=g.createLinearGradient(-9,0,9,0);
+  fg.addColorStop(0,'#8F93A4'); fg.addColorStop(0.22,'#F4F5FA'); fg.addColorStop(0.5,'#C6CAD7'); fg.addColorStop(0.74,'#FFFFFF'); fg.addColorStop(1,'#9BA0B0');
+  g.fillStyle=fg;
+  roundRectPath(g, -8.5, -46, 17, 19, 2.5); g.fill();
+  g.fillStyle='rgba(60,50,80,.28)'; g.fillRect(-8.5, -42, 17, 1.4); g.fillRect(-8.5, -31, 17, 1.4);
+
+  /* 4) 브러시 끝 / 솜 리무버 팁 */
+  if(erase){
+    var cgr=g.createRadialGradient(-3, -12, 2, 0, -8, 15);
+    cgr.addColorStop(0,'#FFFFFF'); cgr.addColorStop(0.55,'#F6F2FA'); cgr.addColorStop(1,'#CFC6DC');
+    g.fillStyle=cgr;
+    g.beginPath();
+    g.moveTo(-9.5,-27);
+    g.bezierCurveTo(-14,-20,-14,-6,-7,1);
+    g.bezierCurveTo(-3,4,3,4,7,1);
+    g.bezierCurveTo(14,-6,14,-20,9.5,-27);
+    g.closePath(); g.fill();
+    g.lineWidth=1; g.strokeStyle='rgba(120,100,140,.35)'; g.stroke();
+    g.strokeStyle='rgba(150,130,170,.35)'; g.lineWidth=0.9;
+    g.beginPath(); g.arc(-4,-14,4,0.2,1.7); g.stroke();
+    g.beginPath(); g.arc(5,-10,4.5,-1.2,0.9); g.stroke();
+    g.beginPath(); g.arc(0,-18,3.2,0.6,2.6); g.stroke();
+    var dgr=g.createRadialGradient(3,-3,0.5,4,-1,6);
+    dgr.addColorStop(0,'rgba(255,255,255,.95)'); dgr.addColorStop(0.5,'rgba(255,170,215,.75)'); dgr.addColorStop(1,'rgba(255,120,190,.35)');
+    g.fillStyle=dgr; g.beginPath(); g.ellipse(4, -1.5, 5.2, 4.2, 0.2, 0, Math.PI*2); g.fill();
+    g.strokeStyle='rgba(200,90,150,.5)'; g.lineWidth=1; g.stroke();
+    g.fillStyle='rgba(255,255,255,.95)'; g.beginPath(); g.arc(2.4,-3,1.3,0,7); g.fill();
+  } else {
+    var pg;
+    if(pal.kind==='rainbow'){ pg=rainbowGrad(g, -11, -27, 11, 0, 0); }
+    else {
+      pg=g.createLinearGradient(0,-28,0,2);
+      pg.addColorStop(0, mix(pal.hex,'#ffffff',0.22));
+      pg.addColorStop(0.45, pal.hex);
+      pg.addColorStop(1, mix(pal.hex,'#ffffff',0.32));
+    }
+    g.fillStyle=pg;
+    g.beginPath();
+    g.moveTo(-9.5,-28);
+    g.bezierCurveTo(-11.5,-20,-12,-8,-6,0.5);
+    g.bezierCurveTo(-2.5,3.2,2.5,3.2,6,0.5);
+    g.bezierCurveTo(12,-8,11.5,-20,9.5,-28);
+    g.closePath();
+    if(pal.kind==='syrup'){ g.save(); g.globalAlpha=al*0.88; g.fill(); g.restore(); } else g.fill();
+    g.save(); g.clip();
+    g.strokeStyle='rgba(255,255,255,.34)'; g.lineWidth=1.1;
+    for(var i=-2;i<=2;i++){ g.beginPath(); g.moveTo(i*3.4, -27); g.quadraticCurveTo(i*4.2, -12, i*1.9, 2); g.stroke(); }
+    g.strokeStyle='rgba(70,20,60,.22)'; g.lineWidth=0.9;
+    g.beginPath(); g.moveTo(-6.4,-27); g.quadraticCurveTo(-7.4,-12,-3.5,1); g.stroke();
+    g.beginPath(); g.moveTo(6.4,-27); g.quadraticCurveTo(7.4,-12,3.5,1); g.stroke();
+    g.fillStyle='rgba(255,255,255,.6)';
+    g.beginPath(); g.ellipse(-4.6,-16,2.6,7.6,-0.18,0,Math.PI*2); g.fill();
+    g.fillStyle='rgba(255,255,255,.45)';
+    g.beginPath(); g.ellipse(3.6,-7,1.4,3.2,0.25,0,Math.PI*2); g.fill();
+    if(pal.kind==='glitter'){
+      var cols=['#ffffff','#FFF2B0',pal.hex];
+      for(var d=0;d<9;d++){
+        var dx=(-7+Math.random()*14), dy=(-24+Math.random()*22);
+        g.fillStyle=cols[(Math.random()*cols.length)|0]; g.globalAlpha=al*0.92;
+        star4(g, dx, dy, 1.1+Math.random()*1.6);
+      }
+      g.globalAlpha=al;
+    } else if(pal.kind==='rainbow'){
+      for(var s=0;s<6;s++){
+        var sx=(-6.5+Math.random()*13), sy=(-23+Math.random()*20);
+        g.fillStyle=RB_COLORS[(Math.random()*RB_COLORS.length)|0];
+        star5(g, sx, sy, 2.4+Math.random()*1.6, 1.1, Math.random()*Math.PI); g.fill();
+      }
+    }
+    g.restore();
+    g.lineWidth=0.9; g.strokeStyle='rgba(90,40,80,.35)'; g.stroke();
+    /* 끝에 맺힌 매니큐어 방울 */
+    g.fillStyle=pal.kind==='rainbow' ? '#FF7AD9' : pal.hex;
+    g.beginPath(); g.ellipse(0, 2.2, 4.6, 3.6, 0, 0, Math.PI*2); g.fill();
+    g.fillStyle='rgba(255,255,255,.85)'; g.beginPath(); g.arc(-1.3, 1.1, 1.25, 0, 7); g.fill();
+    g.lineWidth=0.8; g.strokeStyle='rgba(90,40,80,.3)'; g.beginPath(); g.ellipse(0,2.2,4.6,3.6,0,0,Math.PI*2); g.stroke();
+  }
+  g.restore();
+}
+function drawBrushLayer(g){
+  if(state.adjust || state.curing) return;
+  var now=performance.now();
+  /* 한 번에 칠하기 붓질 스위프 애니메이션 */
+  for(var gi=0; gi<5; gi++){
+    var f=state.fingers[gi]; var fa=f.fillAnim; if(!fa) continue;
+    var p=(now-fa.start-fa.delay)/fa.dur; if(p<0) continue; if(p>1) p=1;
+    var e=p*p*(3-2*p);
+    var qx=120+Math.sin(p*Math.PI*4)*58, qy=14+e*(NCH-28);
+    var sp;
+    if(state.view==='zoom') sp=zoomNailToStage(qx,qy);
+    else { var hp=nailToHand(gi,qx,qy); sp=canonToRaw(hp.x,hp.y); }
+    var ang=0.45+Math.cos(p*Math.PI*4)*0.3;
+    drawBrushIcon(g, sp.x+1, sp.y+1, ang, fa.pal, state.view==='zoom'?1.55:0.72, false, 0.96);
+  }
+  /* 사용자를 따라오는 붓 커서 */
+  if(!brush.visible || brush.alpha<=0) return;
+  var wob=Math.sin(now*0.011)*0.05 + Math.sin(now*0.023)*0.025;
+  var lean=brush.down ? Math.max(-0.22, Math.min(0.22, brush.vx*0.012)) : 0;
+  var sc=(state.view==='zoom'?1.7:0.84);
+  drawBrushIcon(g, brush.x, brush.y, 0.45+wob+lean, brush.pal, sc, brush.erase, brush.alpha);
+}
+
 var wideBackdrop={key:'', cv:null};
 function drawWideBackdrop(v){
   if(state.view==='zoom') return;
   var img=currentHandImg(); if(!img) return;
   if(v.cw/v.ch <= (SW/SH)*1.08) return;
   var tag = state.handMode==='custom' ? ('c'+imgState.customDataUrl.length+':'+imgState.customDataUrl.slice(-20)) : 'd';
-  var key=state.handMode+'|'+tag+'|'+state.skinTone+'|'+v.cw+'x'+v.ch;
+  var key=state.handMode+'|'+tag+'|'+state.skinTone+'|'+state.orient+'|'+v.cw+'x'+v.ch;
   if(wideBackdrop.key!==key || !wideBackdrop.cv){
     var c=document.createElement('canvas'); c.width=v.cw; c.height=v.ch;
     var g=c.getContext('2d');
@@ -974,6 +1198,7 @@ function drawWideBackdrop(v){
     var cs=Math.max(v.cw/(r.w||1), v.ch/(r.h||1));
     var dw=r.w*cs, dh=r.h*cs, dx=(v.cw-dw)/2, dy=(v.ch-dh)/2;
     g.save();
+    if(isShopView()){ g.translate(v.cw/2, v.ch/2); g.rotate(Math.PI); g.translate(-v.cw/2, -v.ch/2); }
     try{ if('filter' in g) g.filter='blur(22px) saturate(1.06)'; }catch(e){}
     g.drawImage(img, dx, dy, dw, dh);
     g.restore();
@@ -997,19 +1222,33 @@ function drawStage(ts){
   drawStageBg(ctx);
   if(state.view==='zoom') drawZoomScene(ctx); else drawHandScene(ctx);
   drawParticles(ctx, dt);
+  drawBrushLayer(ctx);
   ctx.restore();
 }
 
 function frame(ts){
-  if(dirty || particles.length){ drawStage(ts); dirty=false; }
+  var live=brush.visible || fillAnimsActive();
+  if(!brush.down && brush.visible){
+    brush.alpha -= 0.10;
+    if(brush.alpha<=0){ brush.alpha=0; brush.visible=false; }
+  }
+  updateFillAnims(performance.now());
+  if(dirty || particles.length || live){ drawStage(ts); dirty=false; }
   requestAnimationFrame(frame);
 }
 
 /* ---------- 좌표 변환 ---------- */
-function evToStage(e){
+function evToStageRaw(e){
   var r=canvas.getBoundingClientRect();
   var cx=(e.clientX-r.left), cy=(e.clientY-r.top);
   return { x:(cx-viewInfo.ox)/viewInfo.scale, y:(cy-viewInfo.oy)/viewInfo.scale };
+}
+/* 🔄 네일샵 시점(180° 회전)에서는 무대 좌표를 캔버스 중심 반대쪽으로 뒤집어 표준(내 손) 좌표로 변환 */
+function rawToCanon(x,y){ return (isShopView() && state.view!=='zoom') ? {x:SW-x, y:SH-y} : {x:x, y:y}; }
+function canonToRaw(x,y){ return (isShopView() && state.view!=='zoom') ? {x:SW-x, y:SH-y} : {x:x, y:y}; }
+function evToStage(e){
+  var p=evToStageRaw(e);
+  return rawToCanon(p.x, p.y);
 }
 function pointInNail(gi, x, y, pad){
   var n=state.nailGeo[gi];
@@ -1031,10 +1270,13 @@ function nailToHand(gi, qx, qy){
   return { x:n.cx + lx*c - ly*s, y:n.cy + lx*s + ly*c };
 }
 function stageToZoomNail(x,y){
+  if(isShopView()){ x=ZOOM_CX*2-x; y=ZOOM_CY*2-y; }
   return { qx:(x-ZOOM_CX)/ZOOM_Z + NCW/2, qy:(y-ZOOM_CY)/ZOOM_Z + NCH/2 };
 }
 function zoomNailToStage(qx,qy){
-  return { x: ZOOM_CX + (qx-NCW/2)*ZOOM_Z, y: ZOOM_CY + (qy-NCH/2)*ZOOM_Z };
+  var x= ZOOM_CX + (qx-NCW/2)*ZOOM_Z, y= ZOOM_CY + (qy-NCH/2)*ZOOM_Z;
+  if(isShopView()){ x=ZOOM_CX*2-x; y=ZOOM_CY*2-y; }
+  return { x:x, y:y };
 }
 var hitCanvas=document.createElement('canvas'); hitCanvas.width=10; hitCanvas.height=10;
 var hitCtx=hitCanvas.getContext('2d');
@@ -1055,63 +1297,145 @@ function getNailAt(sx, sy){
 }
 
 /* ============================================================
-   6. 페인팅 · 파츠 · 되돌리기
+   6. 페인팅 · 붓질 · 파츠 · 되돌리기
    ============================================================ */
-function paintDab(f, x, y, pal){
-  var g=f.lctx; g.save(); g.clip(PATHS[f.shape]);
-  var r=26;
-  if(pal.kind==='rainbow'){
-    g.globalAlpha=0.30; g.fillStyle=rainbowGrad(g, x-r, y-r, x+r, y+r, 0.25);
-    g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); g.globalAlpha=1;
-    rainbowStarDots(g, x, y, r*1.25, 20);
-  } else if(pal.kind==='glitter'){
-    g.globalAlpha=0.52; g.fillStyle=pal.hex; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); g.globalAlpha=1;
-    glitterDots(g, x, y, r*1.2, 16, pal.hex);
-  } else {
-    g.globalAlpha = pal.kind==='syrup'?0.6:1;
-    g.fillStyle=pal.hex; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill();
-  }
-  g.restore();
+var PAINT_R=30, ERASE_R=34;
+var BRISTLE_OFF=[-0.66,-0.4,-0.14,0.14,0.4,0.66];
+var brush={ visible:false, down:false, x:0, y:0, lx:0, ly:0, vx:0, ang:0.45, alpha:0, pal:null, erase:false, spk:0 };
+function isShopView(){ return state.orient!=='my'; }
+/* 손톱 마스크(타원 + 손톱 모양) 안으로만 칠한다 — 손톱 밖 피부에는 절대 묻지 않는다 */
+function clipNailMask(g, shape){
+  g.beginPath(); g.ellipse(120, 150, 119, 149, 0, 0, Math.PI*2); g.clip();
+  g.clip(PATHS[shape]);
 }
-function paintSeg(f, x0,y0,x1,y1, pal){
-  var g=f.lctx; g.save(); g.clip(PATHS[f.shape]);
-  var r=26;
+function wetOf(f){
+  if(!f.wet){ f.wet=makeLayer(); f.wetCtx=f.wet.getContext('2d'); }
+  return f.wet;
+}
+function commitWet(f){
+  if(!f.wetUsed || !f.wet) return;
+  var g=f.lctx; g.setTransform(1,0,0,1,0,0);
+  g.save(); clipNailMask(g, f.shape); g.drawImage(f.wet, 0, 0); g.restore();
+  f.wetCtx.setTransform(1,0,0,1,0,0); f.wetCtx.clearRect(0,0,NCW,NCH); f.wetUsed=false;
+}
+/* 젖은 붓결 한 번(점) — 붓이 처음 닿을 때 */
+function dabWet(f, x, y, pal){
+  wetOf(f); var g=f.wetCtx; var r=PAINT_R*0.88;
+  g.save(); clipNailMask(g, f.shape);
   if(pal.kind==='rainbow'){
-    g.globalAlpha=0.28; g.strokeStyle=rainbowGrad(g, x0, y0, x1+1, y1+1, 0.25); g.lineWidth=r*1.8; g.lineCap='round'; g.lineJoin='round';
-    g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke(); g.globalAlpha=1;
-    var rlen=Math.hypot(x1-x0, y1-y0), rn=Math.max(2, Math.ceil(rlen/5));
+    g.globalAlpha=0.28; g.fillStyle=rainbowGrad(g, x-r, y-r, x+r, y+r, 0.2);
+    g.beginPath(); g.arc(x,y,r*1.08,0,Math.PI*2); g.fill(); g.globalAlpha=1;
+    for(var i=0;i<16;i++){ var a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*r*1.25; drawRainbowDot(g, x+Math.cos(a)*d, y+Math.sin(a)*d, 1.5+Math.random()*3); }
+  } else if(pal.kind==='glitter'){
+    g.globalAlpha=0.4; g.fillStyle=pal.hex; g.beginPath(); g.arc(x,y,r*1.08,0,Math.PI*2); g.fill(); g.globalAlpha=1;
+    glitterDots(g, x, y, r*1.3, 18, pal.hex);
+  } else {
+    var al=pal.kind==='syrup'?0.48:1;
+    var gr=g.createRadialGradient(x-r*0.32,y-r*0.32,r*0.1, x,y,r*1.1);
+    gr.addColorStop(0, mix(pal.hex,'#ffffff',0.45)); gr.addColorStop(0.55, pal.hex); gr.addColorStop(1, mix(pal.hex,'#ffffff',0.06));
+    g.globalAlpha=al; g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*1.04,0,Math.PI*2); g.fill();
+    g.globalAlpha=al*0.55; g.fillStyle='rgba(255,255,255,.85)';
+    g.beginPath(); g.ellipse(x-r*0.3, y-r*0.34, r*0.3, r*0.14, -0.5, 0, Math.PI*2); g.fill();
+    g.globalAlpha=1;
+  }
+  g.restore(); f.wetUsed=true;
+}
+/* 젖은 붓결 스트로크 — 붓결(빗질 자국) · 젖은 광택 · 작은 물방울 하이라이트 */
+function strokeWet(f, x0,y0,x1,y1, pal){
+  wetOf(f); var g=f.wetCtx; var r=PAINT_R;
+  g.save(); clipNailMask(g, f.shape);
+  g.lineCap='round'; g.lineJoin='round';
+  var dx=x1-x0, dy=y1-y0, len=Math.hypot(dx,dy);
+  var nx=len>0.001? -dy/len : 1, ny=len>0.001? dx/len : 0;
+  function line(ox, oy){
+    g.beginPath(); g.moveTo(x0+ox, y0+oy); g.lineTo(x1+ox, y1+oy); g.stroke();
+  }
+  if(pal.kind==='rainbow'){
+    g.strokeStyle=rainbowGrad(g, x0-r, y0-r, x1+r, y1+r, 0.18);
+    g.globalAlpha=0.27; g.lineWidth=r*1.68; line(0,0);
+    for(var i=0;i<BRISTLE_OFF.length;i++){
+      var o=BRISTLE_OFF[i]*r*0.9;
+      g.globalAlpha=0.25; g.strokeStyle=RB_COLORS[(i+2)%RB_COLORS.length]; g.lineWidth=r*0.26; line(nx*o, ny*o);
+    }
+    g.globalAlpha=0.5; g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=r*0.12; line(-r*0.36,-r*0.36);
+    g.globalAlpha=0.42; g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=r*0.08; line(r*0.5, r*0.42);
+    g.globalAlpha=1;
+    var rn=Math.max(2, Math.ceil(len/4.5));
     for(var q=0;q<=rn;q++){
       var rt=rn?q/rn:0;
-      var rpx=x0+(x1-x0)*rt+(Math.random()-0.5)*r*1.75;
-      var rpy=y0+(y1-y0)*rt+(Math.random()-0.5)*r*1.75;
-      drawRainbowDot(g, rpx, rpy, 1.6+Math.random()*3.3);
+      var rpx=x0+dx*rt+(Math.random()-0.5)*r*1.6, rpy=y0+dy*rt+(Math.random()-0.5)*r*1.6;
+      drawRainbowDot(g, rpx, rpy, 1.5+Math.random()*3.2);
     }
   } else if(pal.kind==='glitter'){
-    g.globalAlpha=0.4; g.strokeStyle=pal.hex; g.lineWidth=r*1.8; g.lineCap='round'; g.lineJoin='round';
-    g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke(); g.globalAlpha=1;
-    var len=Math.hypot(x1-x0, y1-y0), n=Math.max(1, Math.ceil(len/6));
-    for(var k=0;k<=n;k++){
-      var t=n?k/n:0;
-      var px=x0+(x1-x0)*t+(Math.random()-0.5)*r*1.75;
-      var py=y0+(y1-y0)*t+(Math.random()-0.5)*r*1.75;
-      drawSparkleDot(g, px, py, 1.5+Math.random()*3.1, pal.hex);
+    g.globalAlpha=0.34; g.strokeStyle=pal.hex; g.lineWidth=r*1.7; line(0,0);
+    for(var i2=0;i2<BRISTLE_OFF.length;i2++){
+      var o2=BRISTLE_OFF[i2]*r*0.9;
+      g.globalAlpha=0.3; g.strokeStyle=mix(pal.hex,'#ffffff',i2%2?0.75:0.35); g.lineWidth=r*0.26; line(nx*o2, ny*o2);
+    }
+    g.globalAlpha=0.5; g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=r*0.12; line(-r*0.36,-r*0.36);
+    g.globalAlpha=1;
+    var gn=Math.max(2, Math.ceil(len/4.5));
+    for(var k=0;k<=gn;k++){
+      var t=gn?k/gn:0;
+      var px=x0+dx*t+(Math.random()-0.5)*r*1.6, py=y0+dy*t+(Math.random()-0.5)*r*1.6;
+      drawSparkleDot(g, px, py, 1.4+Math.random()*3.0, pal.hex);
     }
   } else {
-    g.globalAlpha = pal.kind==='syrup'?0.55:1;
-    g.strokeStyle=pal.hex; g.lineWidth=r*2; g.lineCap='round'; g.lineJoin='round';
-    g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke();
+    var al=pal.kind==='syrup'?0.48:1;
+    var lite=mix(pal.hex,'#ffffff',0.42), lite2=mix(pal.hex,'#ffffff',0.72), darkc=mix(pal.hex,'#3d1f2e',0.24);
+    /* 부드러운 바깥 젖은 가장자리 */
+    g.globalAlpha=al*0.18; g.strokeStyle=lite; g.lineWidth=r*2.02; line(0,0);
+    /* 본체 */
+    g.globalAlpha=al; g.strokeStyle=pal.hex; g.lineWidth=r*1.78; line(0,0);
+    /* 가운데 밝은 젤 결 */
+    g.globalAlpha=al*0.16; g.strokeStyle=lite2; g.lineWidth=r*0.86; line(0,0);
+    /* 붓결(빗질 자국) */
+    for(var b=0;b<BRISTLE_OFF.length;b++){
+      var ob=BRISTLE_OFF[b]*r*0.9;
+      g.globalAlpha=al*(b%2?0.2:0.3);
+      g.strokeStyle=(b%2)? lite2 : darkc;
+      g.lineWidth=r*0.16; line(nx*ob, ny*ob);
+    }
+    /* 젖은 광택 하이라이트 */
+    g.globalAlpha=al*0.52; g.strokeStyle='rgba(255,255,255,.88)'; g.lineWidth=r*0.13; line(-r*0.36,-r*0.36);
+    g.globalAlpha=al*0.3; g.strokeStyle='rgba(255,255,255,.8)'; g.lineWidth=r*0.08; line(r*0.5, r*0.42);
+    /* 작은 물방울 하이라이트 */
+    g.globalAlpha=1;
+    var drops=Math.max(1, Math.round(len/22));
+    for(var d2=0;d2<drops;d2++){
+      var dt2=Math.random(), dpx=x0+dx*dt2+(Math.random()-0.5)*r*1.3, dpy=y0+dy*dt2+(Math.random()-0.5)*r*1.3;
+      g.fillStyle='rgba(255,255,255,.72)'; g.beginPath(); g.arc(dpx, dpy, 1.1+Math.random()*1.6, 0, Math.PI*2); g.fill();
+    }
   }
+  g.restore(); f.wetUsed=true;
+}
+/* 🧽 솜/리무버 팁으로 문질러 지우기 */
+function eraseDab(f, x, y){
+  var g=f.lctx; g.setTransform(1,0,0,1,0,0);
+  g.save(); clipNailMask(g, f.shape);
+  g.globalCompositeOperation='destination-out';
+  g.globalAlpha=0.55; g.fillStyle='#000'; g.beginPath(); g.arc(x,y,ERASE_R*1.0,0,Math.PI*2); g.fill();
+  g.globalAlpha=1; g.beginPath(); g.arc(x,y,ERASE_R*0.68,0,Math.PI*2); g.fill();
+  g.restore();
+}
+function eraseStroke(f, x0,y0,x1,y1){
+  var g=f.lctx; g.setTransform(1,0,0,1,0,0);
+  g.save(); clipNailMask(g, f.shape);
+  g.globalCompositeOperation='destination-out';
+  g.lineCap='round'; g.lineJoin='round';
+  g.globalAlpha=0.55; g.strokeStyle='#000'; g.lineWidth=ERASE_R*2.0;
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke();
+  g.globalAlpha=1; g.lineWidth=ERASE_R*1.42;
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke();
   g.restore();
 }
 function addColor(f, pal){
   if(f.colors.indexOf(pal.id)<0) f.colors.push(pal.id);
   if(pal.kind==='glitter'||pal.kind==='rainbow') f.glitter=true;
 }
-function fillNail(gi, pal){
-  var f=state.fingers[gi]; var g=f.lctx;
-  g.setTransform(1,0,0,1,0,0);
-  g.clearRect(0,0,NCW,NCH);
-  g.save(); g.clip(PATHS[f.shape]);
+/* 한 손톱을 한 번에 꽉 채우는 그림(마스크 안으로만) */
+function paintFullInto(g, pal, shape){
+  g.save(); clipNailMask(g, shape);
   var grd=g.createLinearGradient(0,0,0,NCH);
   var lite=mix(pal.hex,'#ffffff',0.35), mid=pal.hex, dark=mix(pal.hex,'#ffffff',0.08);
   grd.addColorStop(0,lite); grd.addColorStop(0.5,mid); grd.addColorStop(1,dark);
@@ -1120,7 +1444,7 @@ function fillNail(gi, pal){
     g.globalAlpha=0.26; g.fillStyle='#ffffff';
     g.beginPath(); g.ellipse(80,112,17,58,-0.35,0,Math.PI*2); g.fill();
   } else if(pal.kind==='rainbow'){
-    g.fillStyle=rainbowGrad(g, 0, 0, NCW, NCH, 0.42); g.fillRect(0,0,NCW,NCH);
+    g.globalAlpha=1; g.fillStyle=rainbowGrad(g, 0, 0, NCW, NCH, 0.42); g.fillRect(0,0,NCW,NCH);
     rainbowStarDots(g, 120, 150, 170, 150);
   } else if(pal.kind==='glitter'){
     g.fillStyle=grd; g.fillRect(0,0,NCW,NCH);
@@ -1131,10 +1455,60 @@ function fillNail(gi, pal){
     g.beginPath(); g.ellipse(78,112,14,58,-0.3,0,Math.PI*2); g.fill();
   }
   g.restore();
+}
+function fillNail(gi, pal){
+  var f=state.fingers[gi];
+  if(f.fillAnim) applyFillAnim(f);
+  commitWet(f);
+  var g=f.lctx; g.setTransform(1,0,0,1,0,0);
+  g.clearRect(0,0,NCW,NCH);
+  paintFullInto(g, pal, f.shape);
   f.colors=[pal.id]; f.glitter=(pal.kind==='glitter'||pal.kind==='rainbow'); f.cured=false;
+}
+/* ---------- 한 번에 칠하기 붓질 스위프 애니메이션 ---------- */
+function startFillAnim(gi, pal, delay){
+  var f=state.fingers[gi];
+  if(f.fillAnim) applyFillAnim(f);
+  commitWet(f);
+  var temp=makeLayer(); paintFullInto(temp.getContext('2d'), pal, f.shape);
+  f.colors=[pal.id]; f.glitter=(pal.kind==='glitter'||pal.kind==='rainbow'); f.cured=false;
+  f.fillAnim={ temp:temp, pal:pal, start:performance.now(), delay:delay||0, dur:520, seed:Math.random()*6 };
+  dirty=true;
+}
+function applyFillAnim(f){
+  var a=f.fillAnim; if(!a) return; f.fillAnim=null;
+  var g=f.lctx; g.setTransform(1,0,0,1,0,0);
+  g.clearRect(0,0,NCW,NCH);
+  g.save(); clipNailMask(g, f.shape); g.drawImage(a.temp, 0, 0); g.restore();
+}
+function fillAnimsActive(){
+  for(var i=0;i<5;i++){ if(state.fingers[i].fillAnim) return true; }
+  return false;
+}
+function finishFillAnims(){
+  var any=false;
+  for(var i=0;i<5;i++){ if(state.fingers[i].fillAnim){ applyFillAnim(state.fingers[i]); any=true; } }
+  if(any) dirty=true;
+}
+function updateFillAnims(now){
+  for(var i=0;i<5;i++){
+    var f=state.fingers[i]; if(!f.fillAnim) continue;
+    var fa=f.fillAnim, p=(now-fa.start-fa.delay)/fa.dur;
+    if(p>=1){
+      applyFillAnim(f);
+      var cp;
+      if(state.view==='zoom'){ cp=zoomNailToStage(120,150); }
+      else { var h=nailToHand(i,120,150); cp=canonToRaw(h.x,h.y); }
+      spawnBurst(cp.x, cp.y, 5, [mix(fa.pal.hex,'#ffffff',0.4),'#FFFFFF', fa.pal.hex]);
+      dirty=true;
+    }
+  }
 }
 function clearFinger(gi){
   var f=state.fingers[gi];
+  f.fillAnim=null;
+  if(f.wet){ f.wetCtx.setTransform(1,0,0,1,0,0); f.wetCtx.clearRect(0,0,NCW,NCH); }
+  f.wetUsed=false;
   f.lctx.setTransform(1,0,0,1,0,0);
   f.lctx.clearRect(0,0,NCW,NCH);
   f.deco=[]; f.cured=false; f.colors=[]; f.glitter=false;
@@ -1142,6 +1516,8 @@ function clearFinger(gi){
 
 function snapFinger(i){
   var f=state.fingers[i];
+  if(f.fillAnim) applyFillAnim(f);
+  commitWet(f);
   return { i:i, layer:f.layer.toDataURL('image/png'), deco:f.deco.map(function(d){ return {type:d.type,qx:d.qx,qy:d.qy,size:d.size,rot:d.rot}; }),
            shape:f.shape, cured:f.cured, colors:f.colors.slice(), glitter:f.glitter };
 }
@@ -1163,6 +1539,7 @@ function drawLayerFromURL(f, url){
 var undoing=false;
 function undo(){
   if(undoing||state.curing) return;
+  finishFillAnims();
   var rec=undoStack.pop();
   if(!rec){ toast('되돌릴 게 없어요'); return; }
   undoing=true;
@@ -1303,6 +1680,7 @@ function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function cure(){
   if(state.curing) return Promise.resolve(false);
   state.curing=true; updateButtons();
+  finishFillAnims();
   pushUndo([0,1,2,3,4]);
   var lamp=$('#lamp'), glow=$('#uvGlow'), cnt=$('#uvCount'), num=cnt.querySelector('b');
   lamp.classList.add('down'); glow.classList.add('on'); cnt.hidden=false;
@@ -1336,6 +1714,7 @@ function updateButtons(){
    10. 갤러리 · PNG 저장
    ============================================================ */
 function renderHandCanvas(scale){
+  finishFillAnims();
   var c=document.createElement('canvas'); c.width=SW*scale; c.height=SH*scale;
   var g=c.getContext('2d'); g.scale(scale, scale);
   var bg=g.createLinearGradient(0,0,SW,SH);
@@ -1517,15 +1896,40 @@ function buildUI(){
 
 function selectColor(id){
   state.color=id; state.tool='paint';
+  brush.erase=false; brush.pal=PAL_MAP[id];
   updateSelectionUI();
   sfx('click',0.4);
   updateHint();
 }
 function selectSticker(id){
   state.sticker=id; state.tool='sticker';
+  brush.down=false; brush.visible=false;
   updateSelectionUI();
   sfx('click',0.4);
   updateHint();
+}
+function toggleRub(){
+  if(state.curing) return;
+  if(state.tool==='erase'){ state.tool='paint'; brush.erase=false; toast('🖌️ 다시 매니큐어 붓으로 칠해요!'); }
+  else { state.tool='erase'; brush.erase=true; toast('🧽 솜 리무버로 문질러 지워 보세요!'); }
+  updateSelectionUI(); sfx('click',0.4); updateHint();
+}
+function toggleOrient(){
+  state.orient = (state.orient==='shop') ? 'my' : 'shop';
+  store.set('orient', state.orient);
+  brush.down=false; brush.visible=false;
+  wideBackdrop.key='';
+  updateHud(false);
+  updateOrientUI();
+  dirty=true;
+  sfx('click',0.45);
+  toast(state.orient==='shop' ? '🔄 네일샵 시점 · 손끝이 아래로' : '🔄 내 손 시점 · 손끝이 위로');
+}
+function updateOrientUI(){
+  var b=$('#btnOrient'); if(!b) return;
+  b.classList.toggle('on', state.orient==='shop');
+  b.setAttribute('aria-pressed', state.orient==='shop' ? 'true' : 'false');
+  b.textContent = state.orient==='shop' ? '🔄 네일샵 시점' : '🔄 내 손 시점';
 }
 function selectFinger(i){
   state.selected=i; state.shape=state.fingers[i].shape;
@@ -1583,7 +1987,7 @@ function setSize(sz){
 function fillOne(){
   if(state.curing) return;
   pushUndo([state.selected]);
-  fillNail(state.selected, PAL_MAP[state.color]);
+  startFillAnim(state.selected, PAL_MAP[state.color], 0);
   sfx('brush',0.75);
   afterChange(); dirty=true; hideHint();
 }
@@ -1591,7 +1995,7 @@ function fillAll(){
   if(state.curing) return;
   pushUndo([0,1,2,3,4]);
   var pal=PAL_MAP[state.color];
-  for(var i=0;i<5;i++) fillNail(i, pal);
+  for(var i=0;i<5;i++) startFillAnim(i, pal, i*110);
   sfx('brush',0.8);
   afterChange(); dirty=true; hideHint();
 }
@@ -1663,11 +2067,12 @@ var hintHidden=false;
 function hideHint(){ hintHidden=true; var h=$('#hint'); h.style.opacity='0'; setTimeout(function(){ h.hidden=true; }, 320); }
 function updateHint(){
   var h=$('#hint'); if(hintHidden) return;
-  h.textContent = state.tool==='sticker' ? '👆 손톱을 톡 눌러 파츠를 붙여요!' : (state.color==='rainbow-glitter' ? '🌈 손톱을 문질러 무지개 별을 뿌려요!' : '👆 손톱을 문질러 칠해 보세요!');
+  h.textContent = state.tool==='sticker' ? '👆 손톱을 톡 눌러 파츠를 붙여요!' : (state.tool==='erase' ? '🧽 손톱을 문질러 지워 보세요!' : (state.color==='rainbow-glitter' ? '🌈 손톱을 문질러 무지개 별을 뿌려요!' : '👆 손톱을 문질러 칠해 보세요!'));
 }
 function updateSelectionUI(){
   $$('#palette .sw').forEach(function(b){ b.classList.toggle('active', b.dataset.color===state.color); });
   $$('#stickers .stk').forEach(function(b){ b.classList.toggle('active', b.dataset.sticker===state.sticker && state.tool==='sticker'); });
+  var rb=$('#btnRub'); if(rb) rb.classList.toggle('on', state.tool==='erase');
   $$('#sizeSeg button').forEach(function(b){ b.classList.toggle('active', b.dataset.size===state.size); });
   $$('#shapes .shp').forEach(function(b){ b.classList.toggle('active', b.dataset.shape===state.shape); });
   $$('#skins .sk').forEach(function(b){ b.classList.toggle('active', Number(b.dataset.skin)===state.skinTone); });
@@ -1935,12 +2340,33 @@ function buildAdjustUI(){
 /* ============================================================
    12. 포인터 조작 (칠하기 · 파츠 붙이기/옮기기 · 손톱 위치 조정)
    ============================================================ */
-var drag=null, lastBrush=0;
+var drag=null, lastBrush=0, lastSpark=0;
+function spawnPaintSpark(x, y, pal){
+  var cols;
+  if(pal.kind==='rainbow') cols=RB_COLORS.slice();
+  else if(pal.kind==='glitter') cols=['#ffffff','#FFF3B0', pal.hex];
+  else cols=['#ffffff', mix(pal.hex,'#ffffff',0.55), mix(pal.hex,'#ffffff',0.25)];
+  var n=1+(Math.random()<0.5?1:0);
+  for(var i=0;i<n;i++){
+    particles.push({ x:x+(Math.random()-0.5)*14, y:y+(Math.random()-0.5)*14,
+      vx:(Math.random()-0.5)*26, vy:-10-Math.random()*26, g:30,
+      life:0.3+Math.random()*0.3, max:0.6, size:1.4+Math.random()*2.2,
+      color: cols[(Math.random()*cols.length)|0], rot:Math.random()*6, vr:(Math.random()-0.5)*6, star:Math.random()<0.55 });
+  }
+  if(particles.length>260) particles.splice(0, particles.length-260);
+}
+function spawnErasePuff(x, y){
+  for(var i=0;i<2;i++){
+    particles.push({ x:x+(Math.random()-0.5)*12, y:y+(Math.random()-0.5)*12, vx:(Math.random()-0.5)*22, vy:-12-Math.random()*16, g:8,
+      life:0.35+Math.random()*0.25, max:0.6, size:1.8+Math.random()*2.2, color:'#ffffff', rot:0, vr:0, star:false });
+  }
+}
 canvas.addEventListener('pointerdown', function(e){
-  if(state.curing) return;
+  if(state.curing || fillAnimsActive()) return;
   e.preventDefault();
   try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
   var p=evToStage(e);
+  var raw=evToStageRaw(e);
   if(state.adjust){
     var agi=pickNailAt(p.x, p.y);
     if(agi<0) return;
@@ -1958,6 +2384,7 @@ canvas.addEventListener('pointerdown', function(e){
   hideHint();
   var f=state.fingers[hit.gi];
   if(state.tool==='sticker'){
+    brush.visible=false; brush.down=false;
     var idx=-1;
     for(var k=f.deco.length-1;k>=0;k--){
       var d=f.deco[k]; var dx=hit.qx-d.qx, dy=hit.qy-d.qy; var rad=STK_BASE*SIZES[d.size]*0.52;
@@ -1972,16 +2399,22 @@ canvas.addEventListener('pointerdown', function(e){
       sfx('pop',0.9);
       afterChange();
     }
+  } else if(state.tool==='erase'){
+    pushUndo([hit.gi]);
+    ensureSwAudio();
+    drag={ mode:'erase', gi:hit.gi, lx:hit.qx, ly:hit.qy, sx:p.x, sy:p.y, moved:false, painted:false };
+    brush.visible=true; brush.down=true; brush.alpha=1; brush.erase=true; brush.pal=null;
+    brush.x=raw.x; brush.y=raw.y; brush.lx=raw.x; brush.ly=raw.y; brush.vx=0; brush.t=performance.now();
   } else {
     pushUndo([hit.gi]);
     var pal=PAL_MAP[state.color];
     f.cured=false;
-    addColor(f, pal);
-    drag={ mode:'paint', gi:hit.gi, lx:hit.qx, ly:hit.qy };
-    paintDab(f, hit.qx, hit.qy, pal);
-    lastBrush=performance.now();
-    sfx('brush',0.55);
-    afterChange();
+    ensureSwAudio();
+    /* 누르는 순간에는 아직 안 칠한다 — 짧게 톡 탭이면 붓질 애니메이션으로 한 번에 채우고, 문지르면 그 자리를 따라 칠한다 */
+    drag={ mode:'paint', gi:hit.gi, lx:hit.qx, ly:hit.qy, sx:p.x, sy:p.y, moved:false, painted:false, pal:pal };
+    brush.visible=true; brush.down=true; brush.alpha=1; brush.erase=false; brush.pal=pal;
+    brush.x=raw.x; brush.y=raw.y; brush.lx=raw.x; brush.ly=raw.y; brush.vx=0; brush.t=performance.now();
+    lastBrush=0;
   }
   dirty=true;
 }, {passive:false});
@@ -1994,21 +2427,59 @@ canvas.addEventListener('pointermove', function(e){
     an.cx=clamp(ap.x-adjDrag.ox, 4, SW-4); an.cy=clamp(ap.y-adjDrag.oy, 4, SH-4);
     dirty=true; return;
   }
-  if(!drag || state.curing) return;
-  e.preventDefault();
-  var p=evToStage(e);
-  var q;
-  if(state.view==='zoom') q=stageToZoomNail(p.x,p.y);
-  else q=handToNail(drag.gi, p.x, p.y);
-  if(drag.mode==='paint'){
-    var f=state.fingers[drag.gi]; var pal=PAL_MAP[state.color];
-    paintSeg(f, drag.lx, drag.ly, q.qx, q.qy, pal);
-    drag.lx=q.qx; drag.ly=q.qy;
-    var now=performance.now(); if(now-lastBrush>420){ sfx('brush',0.42); lastBrush=now; }
+  var raw=evToStageRaw(e);
+  if(drag && !state.curing){
+    e.preventDefault();
+    var p=evToStage(e);
+    var q;
+    if(state.view==='zoom') q=stageToZoomNail(raw.x, raw.y);
+    else q=handToNail(drag.gi, p.x, p.y);
+    var now=performance.now();
+    var dt=Math.max(6, now-(brush.t||now));
+    var vx=(raw.x-brush.lx)/(dt/1000);
+    brush.vx=brush.vx*0.55 + vx*0.45;
+    brush.x=raw.x; brush.y=raw.y; brush.lx=raw.x; brush.ly=raw.y; brush.t=now; brush.alpha=1;
+    if(drag.mode==='paint' || drag.mode==='erase'){
+      var f=state.fingers[drag.gi];
+      if(!drag.moved){
+        var thr=(state.view==='zoom'?9:4.5);
+        if(Math.hypot(p.x-drag.sx, p.y-drag.sy) < thr){ dirty=true; return; }
+        drag.moved=true;
+        if(drag.mode==='paint'){ addColor(f, drag.pal); dabWet(f, drag.lx, drag.ly, drag.pal); }
+        else { eraseDab(f, drag.lx, drag.ly); }
+        drag.painted=true;
+        lastBrush=now;
+      }
+      if(drag.mode==='paint'){
+        strokeWet(f, drag.lx, drag.ly, q.qx, q.qy, drag.pal);
+        if(now-lastSpark>42){ lastSpark=now; spawnPaintSpark(raw.x, raw.y, drag.pal); }
+        swishSound(Math.min(1, Math.abs(vx)/260 + 0.25));
+        if(now-lastBrush>700){ sfx('brush',0.32); lastBrush=now; }
+      } else {
+        eraseStroke(f, drag.lx, drag.ly, q.qx, q.qy);
+        if(now-lastSpark>55){ lastSpark=now; spawnErasePuff(raw.x, raw.y); }
+        swishSound(0.4);
+      }
+      drag.lx=q.qx; drag.ly=q.qy;
+    } else if(drag.mode==='stick'){
+      var d=state.fingers[drag.gi].deco[drag.idx];
+      if(d){ d.qx=clamp(q.qx,10,NCW-10); d.qy=clamp(q.qy,10,NCH-10); }
+    }
     dirty=true;
-  } else if(drag.mode==='stick'){
-    var d=state.fingers[drag.gi].deco[drag.idx];
-    if(d){ d.qx=clamp(q.qx,10,NCW-10); d.qy=clamp(q.qy,10,NCH-10); dirty=true; }
+    return;
+  }
+  /* 데스크톱 마우스 호버: 손톱 위에 있으면 붓이 따라온다 */
+  if(!drag && !state.curing && e.pointerType==='mouse' && (state.tool==='paint'||state.tool==='erase') && !fillAnimsActive()){
+    var cp=rawToCanon(raw.x, raw.y);
+    var hov=getNailAt(cp.x, cp.y);
+    if(hov){
+      brush.visible=true; brush.down=false; brush.alpha=1; brush.erase=(state.tool==='erase'); brush.pal=PAL_MAP[state.color];
+      brush.x=raw.x; brush.y=raw.y; brush.lx=raw.x; brush.ly=raw.y; brush.vx=0; brush.t=performance.now();
+      canvas.style.cursor='none';
+      dirty=true;
+    } else if(brush.visible && !brush.down){
+      brush.visible=false; canvas.style.cursor=''; dirty=true;
+    }
   }
 }, {passive:false});
 
@@ -2019,12 +2490,45 @@ function endDrag(e){
     return;
   }
   if(!drag) return;
-  drag=null;
+  var d=drag; drag=null;
+  brush.down=false;
+  var cancelled = e && e.type==='pointercancel';
+  if(d.mode==='paint'){
+    var f=state.fingers[d.gi];
+    if(cancelled){
+      if(d.moved) commitWet(f);
+      if(!d.painted){ undoStack.pop(); updateUndoBtn(); }
+    } else if(!d.moved){
+      /* 짧게 톡 탭 → 붓질 애니메이션과 함께 한 번에 깔끔하게 채우기 */
+      startFillAnim(d.gi, d.pal, 0);
+      sfx('brush',0.75);
+      hideHint();
+    } else {
+      commitWet(f);
+    }
+  } else if(d.mode==='erase'){
+    var f2=state.fingers[d.gi];
+    if(cancelled){ if(!d.painted){ undoStack.pop(); updateUndoBtn(); } }
+    else if(!d.moved){
+      /* 톡 탭 → 그 손톱 깨끗이 지우기 */
+      clearFinger(d.gi);
+      sfx('spray',0.55);
+      toast('🧽 '+FINGER_DEFS[d.gi].name+' 손톱을 지웠어요');
+    } else {
+      if(!layerHasPaint(f2)){ f2.colors=[]; f2.glitter=false; f2.cured=false; }
+      sfx('spray',0.3);
+    }
+  }
   afterChange();
+  dirty=true;
+  canvas.style.cursor='';
   try{ if(e && e.pointerId!=null) canvas.releasePointerCapture(e.pointerId); }catch(_){}
 }
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', function(){
+  if(!brush.down && brush.visible){ brush.visible=false; canvas.style.cursor=''; dirty=true; }
+});
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 
 /* ============================================================
@@ -2038,6 +2542,8 @@ function bind(){
   $('#btnUndo').addEventListener('click', undo);
   $('#btnUndo2').addEventListener('click', undo);
   $('#btnHandPhoto').addEventListener('click', function(){ sfx('click',0.4); openPhotoPicker(); });
+  $('#btnOrient').addEventListener('click', toggleOrient);
+  $('#btnRub').addEventListener('click', toggleRub);
   $('#btnAdjustNails').addEventListener('click', enterAdjust);
   $('#btnHandToggle').addEventListener('click', toggleHand);
   $('#btnHandDelete').addEventListener('click', deleteHandPhoto);
@@ -2089,6 +2595,8 @@ function boot(){
   bind();
   initAudio();
   updateHud(false);
+  updateOrientUI();
+  brush.pal=PAL_MAP[state.color];
   refreshHandUI();
   loadSavedHand();
   updateSelectionUI();
@@ -2110,24 +2618,33 @@ function boot(){
         ordersDone: state.ordersDone.slice(), gallery:gallery.map(function(g){ return g.id; }), undo:undoStack.length,
         audioPlayed:audioState.played.slice(), audioErrors:audioState.errors.slice(), errs:(window.__errs||[]).slice(),
         lastPngName:lastPngName, particles:particles.length,
-        handMode:state.handMode, adjust:state.adjust, adjustSel:state.adjustSel,
+        handMode:state.handMode, adjust:state.adjust, adjustSel:state.adjustSel, orient:state.orient,
+        tool:state.tool, fillAnim:fillAnimsActive(), swishes:swAudio.swishes,
+        brushVisible:brush.visible, brushDown:brush.down,
         nails:state.nailGeo.map(function(n){ return {cx:Math.round(n.cx*100)/100, cy:Math.round(n.cy*100)/100, rx:Math.round(n.rx*100)/100, ry:Math.round(n.ry*100)/100, rot:Math.round(n.rot*1000)/1000}; }),
         hasCustom:!!customHandImg, photoSaved:imgState.saved, defaultReady:imgState.defaultReady, customReady:imgState.customReady,
         rainbowStars: state.fingers.reduce(function(n,f){ return n+f.deco.filter(function(d){ return d.type==='rainbowstar'; }).length; }, 0)
       };
     },
     stageToClient:function(sx, sy){
+      var rp=canonToRaw(sx, sy);
       var r=canvas.getBoundingClientRect();
-      return { x: r.left + viewInfo.ox + sx*viewInfo.scale, y: r.top + viewInfo.oy + sy*viewInfo.scale };
+      return { x: r.left + viewInfo.ox + rp.x*viewInfo.scale, y: r.top + viewInfo.oy + rp.y*viewInfo.scale };
     },
-    /* 테스트용: 손톱 정규화 좌표(-1..1) → 화면(client) 좌표 */
+    /* 손 방향·확대와 무관하게 화면(client)의 원하는 무대 좌표(표준) 위치 */
     clientPoint:function(gi, nx, ny){
       var qx=(nx+1)*NCW/2, qy=(ny+1)*NCH/2, st;
       if(state.view==='zoom') st=zoomNailToStage(qx,qy);
-      else st=nailToHand(gi, qx, qy);
+      else { st=nailToHand(gi, qx, qy); st=canonToRaw(st.x, st.y); }
       var r=canvas.getBoundingClientRect();
       return { x: r.left + viewInfo.ox + st.x*viewInfo.scale, y: r.top + viewInfo.oy + st.y*viewInfo.scale };
     },
+    /* 같은 손톱 위의 다른 정규화 좌표 → client 좌표 (붓질 드래그 테스트용) */
+    clientRaw:function(sx, sy){
+      var r=canvas.getBoundingClientRect();
+      return { x: r.left + viewInfo.ox + sx*viewInfo.scale, y: r.top + viewInfo.oy + sy*viewInfo.scale };
+    },
+    toggleOrient:toggleOrient, toggleRub:toggleRub,
     cure:cure, saveGallery:saveGallery, savePng:savePng, undo:undo,
     adjustSave:saveAdjust, adjustCancel:cancelAdjust
   };
