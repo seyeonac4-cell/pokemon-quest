@@ -145,6 +145,10 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0))}
 .tag.sm-strong{color:var(--up);background:var(--up-bg);font-weight:800}
 .tag.sm-early{color:var(--amber);background:var(--amber-bg);font-weight:800}
 .tag.sm-warn{color:var(--down);background:var(--down-bg);font-weight:800}
+.tag.str-pass{color:var(--up);background:var(--up-bg);font-weight:700}
+.tag.str-mid{color:var(--amber);background:var(--amber-bg);font-weight:700}
+.tag.str-low{color:var(--down);background:var(--down-bg);font-weight:800}
+.tag.str-none{color:var(--quiet);background:var(--fill);font-weight:700}
 .row-sm{font-size:11.5px;color:var(--text);opacity:.82;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
 .htag.warn{background:rgb(255 180 75/.30);color:#FFE2B8}
 .row-sub{font-size:11.5px;color:var(--quiet);line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
@@ -1028,12 +1032,31 @@ function ageBadge(s){
   if (!lab) return '';
   return '<span class="tag age ' + ageCls(sec) + '">' + lab + '</span>';
 }
+function strengthTxt(sm){
+  if (!sm) return '';
+  if (sm.strength == null) return '체강 미수신';
+  const v = Math.round(sm.strength);
+  return '체강(추정) ' + (v >= 999 ? '999%+' : v + '%');
+}
+function strengthBadge(s){
+  if (stockStale(s)) return '';
+  const sm = s && s.sm;
+  if (!sm || !sm.state) return '';
+  if (sm.state === 'sell_warn') return '';
+  const g = sm.strength_grade || (sm.strength == null ? 'none' : (sm.strength < 100 ? 'low' : (sm.strength < 120 ? 'mid' : 'pass')));
+  const cls = g === 'low' ? 'str-low' : (g === 'mid' ? 'str-mid' : (g === 'pass' ? 'str-pass' : 'str-none'));
+  const tip = sm.strength == null
+    ? '매수/매도 체결 구분 데이터가 없어 체결강도를 계산하지 못했어요(1분봉 부족)'
+    : '1분봉 ' + (sm.strength_bars || 0) + '개 OHLC로 근사한 추정치예요 — 실제 매수/매도 체결 비율이 아니에요';
+  return '<span class="tag ' + cls + '" title="' + tip + '">' + strengthTxt(sm) + '</span>';
+}
 function smBadge(s){
   if (stockStale(s)) return '<span class="tag ' + (stockAgeSec(s) >= 180 ? 'bad' : 'late') + '">세력 포착 차단 · 지연</span>';
   const sm = s.sm;
   if (!sm || !sm.state) return '';
   if (sm.state === 'strong') return '<span class="tag sm-strong">세력 강한 진입</span>';
   if (sm.state === 'early') return '<span class="tag sm-early">세력 초기 유입</span>';
+  if (sm.state === 'sell_warn') return '<span class="tag sm-warn">매도 우위 주의 · ' + strengthTxt(sm) + '</span>';
   if (sm.state === 'distribution') return '<span class="tag sm-warn">과열·이탈 주의</span>';
   return '';
 }
@@ -1050,6 +1073,7 @@ function stockBadges(s, opts){
   if (!blocked && s.signal === 'ENTRY') t.push('<span class="tag up">진입 의심' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
   if (!blocked && s.signal === 'EXIT') t.push('<span class="tag down">이탈 의심' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
   t.push(smBadge(s));
+  t.push(blocked ? '' : strengthBadge(s));
   if (isCoin(s)) t.push('<span class="tag up">동전주</span>');
   if (isRisk(s)) t.push('<span class="tag warn">위험</span>');
   if (s.overheat) t.push('<span class="tag warn">과열 +' + Math.round(s.day_pct) + '%</span>');
@@ -1273,7 +1297,7 @@ function renderHero(){
     const kindTxt = ts.kind === 'ENTRY' ? '세력 진입 의심' : '세력 이탈 의심';
     el.innerHTML =
       '<div class="hero-lab"><span>지금 가장 큰 신호</span><span class="hero-more">상세 ›</span></div>' +
-      '<div class="hero-kind"><span class="htag">' + kindTxt + '</span><span class="hero-age">' + hms(ts.signal_ts) + ' · ' + agoStr(ts.signal_age) + ' 전</span></div>' +
+      '<div class="hero-kind"><span class="htag">' + kindTxt + '</span>' + strengthBadge(ts) + '<span class="hero-age">' + hms(ts.signal_ts) + ' · ' + agoStr(ts.signal_age) + ' 전</span></div>' +
       '<div class="hero-tk"><span class="sym">' + esc(ts.ticker) + '</span>' + ((ts.ko_name || ts.name) ? '<span class="nm">' + esc(ts.ko_name || ts.name || '') + '</span>' : '') + heroCopyBtn(ts.ticker) + '</div>' +
       '<div class="hero-px">' + won(ts.price_krw) + '<span>' + usd(ts.price_usd) + '</span></div>' +
       '<div class="hero-mets">' +
@@ -1304,7 +1328,7 @@ function renderHero(){
     const smCls = sm.state === 'distribution' ? 'htag warn' : 'htag';
     el.innerHTML =
       '<div class="hero-lab"><span>지금 세력 포착 · 거래량·가격 패턴 추정</span><span class="hero-more">상세 ›</span></div>' +
-      '<div class="hero-kind"><span class="' + smCls + '">' + esc(sm.label || '') + '</span><span class="hero-age">' + (sm.age_sec != null ? agoStr(sm.age_sec) + ' 전 체결' : '') + '</span></div>' +
+      '<div class="hero-kind"><span class="' + smCls + '">' + esc(sm.label || '') + '</span>' + strengthBadge({ sm: sm }) + '<span class="hero-age">' + (sm.age_sec != null ? agoStr(sm.age_sec) + ' 전 체결' : '') + '</span></div>' +
       '<div class="hero-tk"><span class="sym">' + esc(sm.ticker) + '</span>' + ((sm.ko_name || sm.name) ? '<span class="nm">' + esc(sm.ko_name || sm.name || '') + '</span>' : '') + heroCopyBtn(sm.ticker) + '</div>' +
       '<div class="hero-px">' + won(sm.price_krw) + '<span>' + usd(sm.price_usd) + '</span></div>' +
       '<div class="hero-mets">' +
@@ -1625,12 +1649,14 @@ function renderSettings(){
     '<b>화면 자동 차단</b> — 서버가 준 체결 시각(age_sec)으로 화면에서도 매초 나이를 다시 계산해, 60초 이상 지연되면 노란 경고와 함께 세력 포착 표시·브라우저 알림을 자동으로 차단하고 3분(180초) 이상이면 빨간 경고로 바꿔요.',
     '<b>세력 상태(거래량·가격 패턴 추정)</b> — 5분 거래대금 $' + Math.round((th.sm_min_tv5_usd != null ? th.sm_min_tv5_usd : 50000) / 1000) + 'K 이상인 종목을 두 갈래로 판정해요. <b>① 거래량 배수 급증</b>: 최근 1분 거래량이 직전 20분 평균의 ' + (th.sm_vol_1m_warn != null ? th.sm_vol_1m_warn : 5) + '배↑(또는 5분 ' + (th.sm_vol_5m_warn != null ? th.sm_vol_5m_warn : 3) + '배↑)이고 가격이 오르며 고가권을 지키면 <b>초기 유입</b>, 1분 ' + (th.sm_vol_1m_strong != null ? th.sm_vol_1m_strong : 10) + '배↑(또는 5분 ' + (th.sm_vol_5m_strong != null ? th.sm_vol_5m_strong : 5) + '배↑)에 고가권 유지면 <b>강한 진입</b>. <b>② 지속 대금 돌파</b>: 거래량이 이미 붙어 배수가 1배 안팎이어도, 5분 거래대금 $' + Math.round((th.sm_sustain_tv5 != null ? th.sm_sustain_tv5 : 500000) / 10000) / 100 + 'M↑ + 1분 +' + (th.sm_sustain_1m != null ? th.sm_sustain_1m : 2.5) + '%↑(또는 3분 +' + (th.sm_sustain_3m != null ? th.sm_sustain_3m : 4) + '%↑) + 연속 양봉/상승 지속 + 고가권(고점 ' + (th.sm_sustain_high != null ? th.sm_sustain_high : -1.5) + '% 이내 또는 종가 위치 상단 ' + Math.round((th.sm_sustain_cpos != null ? th.sm_sustain_cpos : 0.6) * 100) + '%↑)이면 <b>초기 유입</b>, 5분 거래대금 $' + Math.round((th.sm_sustain_tv5_strong != null ? th.sm_sustain_tv5_strong : 1500000) / 10000) / 100 + 'M↑ + 1분 +' + (th.sm_sustain_strong_1m != null ? th.sm_sustain_strong_1m : 4) + '%↑(또는 3분 +' + (th.sm_sustain_strong_3m != null ? th.sm_sustain_strong_3m : 5) + '%↑)면 <b>강한 진입</b>. 대량 거래(배수 급증 또는 큰 거래대금) + 윗꼬리 ' + Math.round((th.sm_wick_risk != null ? th.sm_wick_risk : 0.45) * 100) + '%↑/장대음봉 + 고점 대비 밀림(또는 과열 뒤 고점 -' + Math.abs(th.cooling_drop != null ? th.cooling_drop : 5) + '%↓)은 <b>과열·이탈 주의</b>.',
     '<b>세력 추정의 한계</b> — 호가창·외인·기관 실체결이 아니라 1분봉 거래량·가격(몸통·윗꼬리·종가 위치) 패턴에서 계산한 추정치예요. 1분봉을 받는 종목(관심+상위 후보 최대 ' + (th.max_charts || 8) + '종목)만 계산돼요.',
+    '<b>체결강도(체강) 검증 필터</b> — 토스증권 Open API에는 체결강도 필드와 매수/매도 구분 체결 데이터가 없어서, 최근 10분 내 완료 1분봉 최대 ' + (th.str_est_bars || 5) + '개의 시·고·저·종가로 매수·매도 체결량을 근사한 <b>체강(추정) N%</b>만 씁니다(실측 표기 아님). <b>' + (th.str_min || 100) + '% 미만</b>이면 초기 유입·강한 진입을 모두 막고 <b>매도 우위 주의</b>로 강등하며 진입 신호·브라우저 알림도 보내지 않아요. <b>' + (th.str_min || 100) + '~' + (th.str_pass || 120) + '%</b>는 강한 진입만 차단(관망)하고 초기 유입만 남겨요. <b>' + (th.str_pass || 120) + '% 이상</b>은 정상 통과예요. 1분봉이 ' + (th.str_est_min_bars || 2) + '개 미만이라 근사도 못 하면 <b>체강 미수신</b>으로 정직하게 표시해요.',
+    '<b>추가 방어선(훼이크 차단)</b> — 체강 값과 상관없이 윗꼬리 ' + Math.round((th.def_wick != null ? th.def_wick : 0.35) * 100) + '% 이상(최근 5분 최대거래량 봉 또는 직전 완료봉) · 마지막 봉 종가 위치 ' + Math.round((th.def_cpos != null ? th.def_cpos : 0.60) * 100) + '% 미만 · 고점 대비 ' + (th.def_high != null ? th.def_high : -2) + '% 이하 · 장대음봉 · 거래량↑·가격↓ 괴리 중 하나라도 있으면 <b>강한 진입을 자동 차단</b>해요.',
     '<b>히스테리시스</b> — 진입 뒤 최소 ' + Math.round((th.min_hold || 120) / 60) + '분 유지, 신호 뒤 ' + Math.round((th.cooldown || 180) / 60) + '분 쿨다운. 서버(SQLite)가 상태를 기억해요.'
   ];
   $('#rules').innerHTML = rules.map(r => '<li>' + r + '</li>').join('');
   if ($('#footCharts')) $('#footCharts').textContent = String(th.max_charts || 8);
 
-  $('#aboutText').textContent = '시세·1분봉·순위는 내 PC에서 실행 중인 단독 서버에 토스증권 Open API 자격증명이 설정돼 있으면 토스증권 Open API를 먼저 씁니다 — 현재가(체결 시각 그대로), 1분봉, 후보 발굴(급등·급락·거래대금·거래량 랭킹), 한글 종목명·환율. 거래량(주, 주식 수)과 거래대금(금액, 원/$)은 다른 지표라 따로 표시해요 — 토스 랭킹이 있으면 거래대금(원)과 거래량(주) 순위를 구분해 보여주고, 종목별 당일 거래량(주)·거래대금(원)은 토스 랭킹 1d(당일 누적) 값이며 없으면 가격×거래량 추정($)이에요. 자격증명이 없거나 토큰·호출이 실패하면 서버가 CNBC(프리·애프터 실시간 체결 시각)·Yahoo 공개 시세로 자동 폴백하고 상태줄 배지에 정직하게 표시해요. 호가·ATS·체결강도는 없어요. 한글 종목명은 토스 종목정보 또는 네이버 해외주식에서 확인된 종목만 표시해요. 이 화면은 참고용이며 투자 판단은 본인 책임이에요.';
+  $('#aboutText').textContent = '시세·1분봉·순위는 내 PC에서 실행 중인 단독 서버에 토스증권 Open API 자격증명이 설정돼 있으면 토스증권 Open API를 먼저 씁니다 — 현재가(체결 시각 그대로), 1분봉, 후보 발굴(급등·급락·거래대금·거래량 랭킹), 한글 종목명·환율. 거래량(주, 주식 수)과 거래대금(금액, 원/$)은 다른 지표라 따로 표시해요 — 토스 랭킹이 있으면 거래대금(원)과 거래량(주) 순위를 구분해 보여주고, 종목별 당일 거래량(주)·거래대금(원)은 토스 랭킹 1d(당일 누적) 값이며 없으면 가격×거래량 추정($)이에요. 자격증명이 없거나 토큰·호출이 실패하면 서버가 CNBC(프리·애프터 실시간 체결 시각)·Yahoo 공개 시세로 자동 폴백하고 상태줄 배지에 정직하게 표시해요. 호가·ATS는 없고, 체결강도는 토스증권 Open API에 체결강도 필드·매수/매도 구분 체결 데이터가 없어 최근 1분봉 OHLC로 근사한 ‘체강(추정)’만 표시해요(근사도 안 되면 ‘체강 미수신’). 한글 종목명은 토스 종목정보 또는 네이버 해외주식에서 확인된 종목만 표시해요. 이 화면은 참고용이며 투자 판단은 본인 책임이에요.';
   const st = (d && d.stats) || {};
   const src = st.sources || {};
   const srcTxt = Object.keys(src).map(k => (SRC_LABEL[k] || k) + ' ' + (String(src[k]).indexOf('ok') === 0 ? String(src[k]).replace(/^ok/, 'OK') : src[k])).join(' · ');
@@ -1904,12 +1930,16 @@ function renderSheet(){
   if (stale) {
     html += '<b class="q">세력 포착 차단 — 지연 시세</b><p>체결 시각이 60초 이상 지나 세력 상태 표시를 껐어요.</p>';
   } else if (smObj && smObj.state) {
-    const smCls = smObj.state === 'strong' ? 'up' : (smObj.state === 'early' ? '' : (smObj.state === 'distribution' ? 'down' : ''));
+    const smCls = smObj.state === 'strong' ? 'up' : (smObj.state === 'early' ? '' : (smObj.state === 'distribution' || smObj.state === 'sell_warn' ? 'down' : ''));
     html += '<b class="' + smCls + '">' + esc(smObj.label || '조용') + '</b>' + (smObj.evidence ? '<p>' + esc(smObj.evidence) + '</p>' : '');
+    html += '<p><b>' + esc(strengthTxt(smObj)) + '</b>' + (smObj.strength != null
+      ? ' · 최근 ' + (smObj.strength_bars || 0) + '개 1분봉 OHLC 근사(실제 매수/매도 체결 비율 아님)'
+      : ' — 매수/매도 체결 구분 데이터가 없고 1분봉이 모자라 체강을 계산하지 못했어요') + '</p>';
+    if (smObj.blocked && smObj.block_reason && (smObj.evidence || '').indexOf(smObj.block_reason) < 0) html += '<p><b class="down">⛔ ' + esc(smObj.block_reason) + '</b></p>';
     html += '<p>1분 거래량 배수 ' + (smObj.v1 != null ? multStr(smObj.v1) : '—') + ' · 5분 거래량 배수 ' + (smObj.v5 != null ? multStr(smObj.v5) : '—') +
       ' · 5분 거래대금 ' + usdShort(smObj.tv5) + ' · 연속 양봉 ' + (smObj.streak || 0) +
       ' · 윗꼬리 ' + (smObj.wick != null ? Math.round(smObj.wick * 100) + '%' : '—') + '</p>';
-    html += '<p>※ 호가·외인·기관 실체결이 아닌 1분봉 거래량·가격 패턴 기반 추정이에요.</p>';
+    html += '<p>※ 호가·외인·기관 실체결이 아닌 1분봉 거래량·가격 패턴 기반 추정이에요. 체강(추정)은 1분봉 시·고·저·종가로 매수/매도 체결량을 근사한 값이고, 토스증권 Open API에는 매수/매도 구분 체결 데이터가 없어요.</p>';
   } else {
     html += '<b>세력 지표 없음</b><p>이 종목은 이 세션의 1분봉 거래량 데이터가 없어 세력 상태를 계산하지 못했어요(상세 차트의 1분봉이 있으면 같이 계산돼요).</p>';
   }

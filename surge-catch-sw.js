@@ -1,13 +1,13 @@
 /* 📈 급등주 캐치 — 전용 서비스 워커 (단독 홈화면 PWA)
  * scope: ./surge-catch.html (이 페이지만 담당 — 공용 sw.js·다른 앱과 완전히 분리)
- * 캐시 이름 'surge-catch-v1' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
+ * 캐시 이름 'surge-catch-v2' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
  * 전략:
  *   - 같은 출처 GET = 네트워크 우선(항상 최신 HTML) → 실패(오프라인) 시 캐시 폴백, 페이지 요청은 surge-catch.html 로 폴백
  *   - 다른 출처(PC 단독 서버 http(s)://... 의 /api/* 등) = 가로채지 않고 그대로 통과
  *     (시세를 오래된 캐시로 보여주지 않기 위해서)
  * 알림: notificationclick → 앱 창 포커스(없으면 새로 열기)
  */
-const CACHE = 'surge-catch-v1';
+const CACHE = 'surge-catch-v2';
 const CACHE_PREFIX = 'surge-catch-';
 const PAGE = './surge-catch.html';
 const FILES = [
