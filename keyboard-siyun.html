@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="시윤이의 키보드 대탈출">
+<meta name="apple-mobile-web-app-title" content="시윤 키보드">
 <meta name="application-name" content="시윤이의 키보드 대탈출">
 <title>⌨️ 시윤이의 키보드 대탈출 — 수학으로 문 열기</title>
 <script>
@@ -22,10 +22,10 @@ addEventListener('unhandledrejection',function(e){try{__errs.push('rejection: '+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="manifest" href="./keyboard-siyun.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-siyun-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="./icon-siyun-512.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icon-siyun-180.png">
+<link rel="manifest" href="./keyboard-siyun.webmanifest?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-siyun-192.png?v=2">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-siyun-512.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-siyun-180.png?v=2">
 <style>
 /* ============================================================
    ⌨️ 시윤이의 키보드 대탈출 (keyboard-siyun.html) — 선물 전용 독립 버전
@@ -643,6 +643,20 @@ body.touch #nextStageBtn.on{left:auto;right:12px;top:calc(102px + var(--tb));tra
   .wsTag{font-size:10px;padding:2px 6px}
 }
 
+/* ===== 📲 홈 화면에 앱으로 설치 (2026-12-31) ===== */
+.menuGrid #btnInstall{grid-column:1 / -1;min-height:50px;font-size:16.5px}
+.menuGrid #btnMenuClose{grid-column:span 2}
+#installGuide{z-index:30}
+.igLead{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:#EAF7FF;border:2px solid #8CC9F2;font-size:13.5px;font-weight:800;color:#0B4F8A;line-height:1.5}
+.igLead:empty{display:none}
+.igList{display:flex;flex-direction:column;gap:9px}
+.igStep{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:16px;background:#F4F8FF;border:2px solid var(--line)}
+.igN{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--sky);color:#fff;font-family:var(--font);font-size:17px;display:flex;align-items:center;justify-content:center;border:2px solid var(--navy)}
+.igStep b{display:block;font-family:var(--font);font-size:17px;font-weight:400;line-height:1.25;color:var(--ink)}
+.igStep small{display:block;margin-top:3px;font-size:13px;font-weight:800;color:var(--ink2);line-height:1.45}
+.igFoot{margin-top:13px;display:flex;justify-content:flex-end}
+.igFoot .btn{min-width:140px}
+
 </style>
 </head>
 <body>
@@ -763,7 +777,7 @@ body.touch #nextStageBtn.on{left:auto;right:12px;top:calc(102px + var(--tb));tra
       <button class="btn gold" id="btnPicker" type="button">📚 문제 고르기</button>
     </div>
     <div class="menuGrid">
-      <button class="btn gold" id="btnInstall" type="button">📲 앱으로 설치</button>
+      <button class="btn gold" id="btnInstall" type="button">📲 홈 화면에 앱으로 설치</button>
       <button class="btn" id="btnWorkshopMenu" type="button">🛠️ 장비 공방</button>
       <button class="btn" id="btnSoundMenu" type="button">🔊 소리 켜기/끄기</button>
       <button class="btn" id="btnFullMenu" type="button">⛶ 전체화면</button>
@@ -771,6 +785,19 @@ body.touch #nextStageBtn.on{left:auto;right:12px;top:calc(102px + var(--tb));tra
       <button class="btn" id="btnMenuClose" type="button">✕ 닫기</button>
     </div>
     <div class="pickSummary" id="pickSummary"></div>
+  </div>
+</div>
+
+<!-- ===================== 📲 홈 화면에 설치 안내 ===================== -->
+<div id="installGuide" class="overlay" role="dialog" aria-modal="true" aria-label="홈 화면에 앱으로 설치 안내">
+  <div class="sheet narrow">
+    <div class="ovHead">
+      <div><h2>📲 홈 화면에 앱으로 설치</h2><p>홈 화면에 아이콘을 만들면 앱처럼 전체 화면으로 열려요!</p></div>
+      <button class="x" id="igClose" type="button" aria-label="설치 안내 닫기">✕</button>
+    </div>
+    <p class="igLead" id="igLead"></p>
+    <div class="igList" id="igList"></div>
+    <div class="igFoot"><button class="btn primary" id="igOk" type="button">알겠어요</button></div>
   </div>
 </div>
 
@@ -4409,28 +4436,81 @@ function toggleFullscreen() {
 
 /* ---------- PWA 설치 ---------- */
 let installEvt = null;
+function isStandaloneMode() {
+  try {
+    if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) return true;
+    if (window.navigator.standalone === true) return true;
+  } catch (e) { }
+  return false;
+}
+function installGuideSteps() {
+  const ua = navigator.userAgent || '';
+  const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\/|Whale/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  if (inApp) {
+    return { lead: '지금은 앱 안에서 열린 화면이에요. 먼저 크롬이나 사파리로 열어 주세요!', steps: [
+      ['1', '오른쪽 위 ⋮ (또는 …) 누르기', '\u201c브라우저에서 열기\u201d 또는 \u201cChrome으로 열기\u201d를 골라요.'],
+      ['2', '크롬에서 이 화면 다시 열기', '아래 \u201c📲 홈 화면에 앱으로 설치\u201d 버튼을 다시 눌러요.'],
+      ['3', '⋮ → 홈 화면에 추가 누르기', '홈 화면에 \u201c시윤 키보드\u201d 아이콘이 생겨요!']
+    ] };
+  }
+  if (ios) {
+    return { lead: '아이폰·아이패드 사파리에서 설치하는 방법이에요.', steps: [
+      ['1', '아래쪽 공유 버튼(⬆️) 누르기', '사파리 아래 가운데의 공유 버튼을 눌러요.'],
+      ['2', '홈 화면에 추가 고르기', '메뉴를 위로 올리면 \u201c홈 화면에 추가\u201d가 있어요.'],
+      ['3', '오른쪽 위 추가 누르기', '홈 화면에 \u201c시윤 키보드\u201d 아이콘이 생겨요!']
+    ] };
+  }
+  if (android) {
+    return { lead: '크롬(Chrome)에서 설치하는 방법이에요.', steps: [
+      ['1', '크롬 오른쪽 위 ⋮ 누르기', '주소창 옆 점 세 개 메뉴를 눌러요.'],
+      ['2', '홈 화면에 추가 · 앱 설치 고르기', '\u201c앱 설치\u201d 또는 \u201c홈 화면에 추가\u201d를 눌러요.'],
+      ['3', '설치 누르기', '홈 화면에 \u201c시윤 키보드\u201d 아이콘이 생겨요!']
+    ] };
+  }
+  return { lead: 'PC 크롬·엣지에서도 앱처럼 설치할 수 있어요.', steps: [
+    ['1', '주소창 오른쪽 설치 아이콘(⊕) 누르기', '또는 오른쪽 위 ⋮ → \u201c앱 저장(설치)\u201d'],
+    ['2', '설치 누르기', '바탕화면과 앱 목록에 \u201c시윤 키보드\u201d 아이콘이 생겨요!']
+  ] };
+}
+function openInstallGuide() {
+  const g = installGuideSteps();
+  const lead = $('#igLead'), list = $('#igList');
+  if (lead) lead.textContent = g.lead;
+  if (list) list.innerHTML = g.steps.map(function (s) {
+    return '<div class="igStep"><span class="igN">' + s[0] + '</span><div><b>' + s[1] + '</b><small>' + s[2] + '</small></div></div>';
+  }).join('');
+  const ig = $('#installGuide'); if (ig) ig.classList.add('open');
+  try { AudioMgr.play('pop', { rate: 1.02, vol: 0.55 }); } catch (e) { }
+}
+function closeInstallGuide() { const ig = $('#installGuide'); if (ig) ig.classList.remove('open'); }
 function wireInstall() {
   window.addEventListener('beforeinstallprompt', function (e) { installEvt = e; });
   window.addEventListener('appinstalled', function () { installEvt = null; toast('📲 홈 화면에 설치됐어요! 이제 아이콘으로 열려요 🎉', 'green', 3000); });
   const bi = $('#btnInstall');
-  if (bi) bi.addEventListener('click', function () {
-    try {
-      if (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true)) {
-        toast('이미 앱으로 설치되어 있어요 🎉', 'green'); return;
-      }
-      if (installEvt) {
-        const ev = installEvt; installEvt = null;
-        try { ev.prompt(); } catch (e) { }
-        if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (res) {
-          if (res && res.outcome === 'accepted') toast('📲 앱을 설치하고 있어요! 곧 홈 화면에 생겨요', 'green', 3000);
-        }).catch(function () { });
-        return;
-      }
-      const ua = navigator.userAgent || '';
-      const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\/|Whale/i.test(ua);
-      toast(inApp ? '지금 앱 안이에요! Chrome으로 열고 ⋮ → 홈 화면에 추가 를 눌러요' : 'Chrome 위쪽 ⋮ 메뉴 → 홈 화면에 추가 를 누르면 설치돼요!', 'gold', 3600);
-    } catch (e) { toast('Chrome ⋮ 메뉴 → 홈 화면에 추가 로 설치해요!', 'gold', 3200); }
-  });
+  if (bi) {
+    if (isStandaloneMode()) bi.hidden = true;
+    bi.addEventListener('click', function () {
+      try {
+        if (isStandaloneMode()) { toast('이미 앱으로 설치되어 있어요 🎉', 'green'); return; }
+        if (installEvt) {
+          const ev = installEvt; installEvt = null;
+          try { ev.prompt(); } catch (e) { }
+          if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (res) {
+            if (res && res.outcome === 'accepted') toast('📲 앱을 설치하고 있어요! 곧 홈 화면에 생겨요', 'green', 3000);
+          }).catch(function () { });
+          return;
+        }
+        openInstallGuide();
+      } catch (e) { openInstallGuide(); }
+    });
+  }
+  const ig = $('#installGuide');
+  if (ig) ig.addEventListener('click', function (e) { if (e.target === ig) closeInstallGuide(); });
+  const igc = $('#igClose'), igo = $('#igOk');
+  if (igc) igc.addEventListener('click', closeInstallGuide);
+  if (igo) igo.addEventListener('click', closeInstallGuide);
 }
 
 /* ---------- 입력 연결 ---------- */
@@ -4543,6 +4623,11 @@ function bindUI() {
   window.addEventListener('keydown', function (e) {
     const k = e.code;
     if (e.repeat) { if (k === 'Space' || k.indexOf('Arrow') === 0) e.preventDefault(); return; }
+    const igEl = $('#installGuide');
+    if (igEl && igEl.classList.contains('open')) {
+      if (k === 'Escape') { e.preventDefault(); closeInstallGuide(); }
+      return;
+    }
     if (mathOpen) {
       if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3' || k === 'Digit4' || k === 'Numpad1' || k === 'Numpad2' || k === 'Numpad3' || k === 'Numpad4') {
         e.preventDefault(); answerMath(Number(k.slice(-1)) - 1); return;
@@ -6197,6 +6282,14 @@ if (window.__dk) {
 }
 
 
+</script>
+<script>
+/* 전용 서비스 워커 — 이 페이지(keyboard-siyun.html)만 담당. 공용 sw.js 와 분리 */
+try {
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.register('./keyboard-siyun-sw.js', { scope: './keyboard-siyun.html' }).catch(function () { });
+  }
+} catch (e) { }
 </script>
 </body>
 </html>
