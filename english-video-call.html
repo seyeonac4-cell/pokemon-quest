@@ -1984,16 +1984,16 @@ window.ENGCALL_DATA = (function () {
       '<div class="statCard"><div class="stL">🗣 내가 말한 문장</div><div class="stV">' + (rec.turns || 0) + '</div></div>' +
       '<div class="statCard"><div class="stL">✏️ 다듬은 표현</div><div class="stV">' + (rec.coaches || 0) + '</div></div>' +
       '<div class="statCard"><div class="stL">🧠 대화 엔진</div><div class="stV ko">' + (S.engine === 'ai' && S.key ? 'AI 자유 대화' : '기본 무료') + '</div></div>';
-    // 핵심 표현 3개: 이번 통화에서 실제로 나온 표현 우선
+    // 핵심 표현 3개: 이번 통화에서 다듬은 표현 → 모드별 핵심 표현 → 오가간 질문 순서
     var allExpr = (rec.expr || []).filter(function (e) { return e.ko; });
-    var used = allExpr.filter(function (e) { return e.kind === 'coach'; })
-      .concat(allExpr.filter(function (e) { return e.kind !== 'coach'; })).slice(0, 3);
-    if (used.length < 3) {
-      var pool = D.KEY_PHRASES[rec.mode] || [];
-      for (var i = 0; i < pool.length && used.length < 3; i++) {
-        if (!used.some(function (u) { return u.en === pool[i][0]; })) used.push({ en: pool[i][0], ko: pool[i][1] });
-      }
+    var used = allExpr.filter(function (e) { return e.kind === 'coach'; }).slice(0, 3);
+    var pool = D.KEY_PHRASES[rec.mode] || [];
+    for (var i = 0; i < pool.length && used.length < 3; i++) {
+      if (!used.some(function (u) { return u.en === pool[i][0]; })) used.push({ en: pool[i][0], ko: pool[i][1] });
     }
+    allExpr.forEach(function (e) {
+      if (used.length < 3 && !used.some(function (u) { return u.en === e.en; })) used.push(e);
+    });
     var ex = $('exprList'); ex.innerHTML = '';
     used.forEach(function (e, i) {
       var d = document.createElement('div'); d.className = 'exprCard';
