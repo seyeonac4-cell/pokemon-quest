@@ -492,7 +492,8 @@ html[data-wide] .set-grid .card{margin-top:0}
             • 집 Wi-Fi: PC 검은 창에 뜬 <code>http://192.168.x.x:8787</code><br>
             • 밖에서·홈 화면 앱: PC에 <b>Tailscale</b> 설치 → <code>tailscale serve --bg 8787</code> → 생긴 <code>https://…</code> 주소<br>
             • <b>https 화면에서 <code>http://192.168.x</code> 는 Mixed Content 로 차단돼요.</b> https 터널 주소를 쓰거나, 집 Wi-Fi에선 폰 크롬으로 <code>http://192.168.x.x:8787</code> 을 직접 열어 홈 화면에 추가해 주세요.<br>
-            • PC 서버 패키지에 CORS 허용(<code>Access-Control-Allow-Origin</code>) 헤더가 있어야 https 화면에서도 불러와요.
+            • PC 서버 패키지에 CORS 허용(<code>Access-Control-Allow-Origin</code>) 헤더가 있어야 https 화면에서도 불러와요.<br>
+            • 브라우저가 <b>로컬 네트워크 접근</b> 허용을 물으면 허용을 눌러 주세요(한 번만).
           </p>
         </div>
 
@@ -773,16 +774,15 @@ function isStaleData(){
 }
 function stockAgeSec(s){ return Math.round(((s && s.age_sec) || 0) + elapsedSinceFetch()); }
 function stockStale(s){ return !!s && (s.stale === true || (s.age_sec != null && stockAgeSec(s) >= 60)); }
-function isMixedBlocked(){
-  if (location.protocol !== 'https:') return false;
-  if (!S.server || S.server.indexOf('http://') !== 0) return false;
-  return !isLoopbackHost(hostOf(S.server));
+function isHttpsToHttp(){
+  return location.protocol === 'https:' && !!S.server && S.server.indexOf('http://') === 0;
 }
 function connErrText(){
-  if (isMixedBlocked()) {
-    return '이 페이지는 https 주소예요. 브라우저 보안 정책(Mixed Content) 때문에 http://' + hostOf(S.server) + ' 호출이 차단돼요. https:// 터널(Tailscale Serve 등) 주소를 넣거나, 집 Wi-Fi에선 http://' + hostOf(S.server) + ' 을 직접 열어 홈 화면에 추가해 주세요.';
+  if (isHttpsToHttp()) {
+    const h = hostOf(S.server);
+    return '이 페이지는 https 주소예요. 브라우저 보안 정책(Mixed Content·로컬 네트워크 접근 제한) 때문에 https 화면에서 http://' + h + ' 호출이 막혀요. https:// 터널(Tailscale Serve 등) 주소를 넣거나, 집 Wi-Fi에선 http://' + h + ' 을 직접 열어 홈 화면에 추가해 주세요.';
   }
-  return '서버에 닿지 않아요 (' + (S.connErr || '응답 없음') + ') — PC 검은 창이 켜져 있는지, 주소·포트가 맞는지, 서버 패키지에 CORS 허용 헤더가 있는지 확인해 주세요.';
+  return '서버에 닿지 않아요 (' + (S.connErr || '응답 없음') + ') — PC 검은 창이 켜져 있는지, 주소·포트가 맞는지, 서버 패키지에 CORS 허용 헤더(최신 버전)가 있는지 확인해 주세요.';
 }
 function goServerSettings(){
   switchTab('set');
@@ -1189,6 +1189,7 @@ function renderGuideStatic(){
       '</div>' +
       '<div class="gsec"><h3>📡 밖(LTE/5G)에서도 · Tailscale</h3>' +
         '<p>PC와 폰에 무료 <b>Tailscale</b>을 설치해 같은 계정으로 로그인 → PC에서 <code>tailscale serve --bg 8787</code> 를 한 번 실행하면 <code>https://…ts.net</code> 주소가 생겨요. 그 주소를 서버 주소에 넣으면 밖에서도·홈 화면 앱에서도 내 PC의 토스 실시간을 그대로 봐요.</p>' +
+        '<p>브라우저가 <b>로컬 네트워크 접근</b> 허용을 물으면 <b>허용</b>을 눌러 주세요(한 번만). 그래도 막히면 그 기기에선 폰 크롬으로 PC 서버 주소를 직접 열어 홈 화면에 추가하는 방법이 가장 확실해요.</p>' +
         '<p>같은 Wi-Fi인데 <code>http://</code> 로는 안 될 때: PC 방화벽에서 개인 네트워크 8787 허용, 그리고 서버 패키지가 <b>CORS 허용 헤더</b>가 들어간 최신 버전인지 확인해 주세요.</p>' +
       '</div>' +
       '<div class="gwarn">⚠️ 이 앱은 <code>https://</code> 주소예요. 브라우저 보안 정책(Mixed Content) 때문에 https 화면에서 <code>http://192.168.x.x:8787</code> 같은 http 주소 호출은 막혀요. → 앱·밖에서는 <b>https:// 터널(Tailscale Serve 등)</b> 주소를 쓰거나, 집 Wi-Fi에선 폰 크롬으로 <code>http://192.168.x.x:8787</code> 을 직접 열어 홈 화면에 추가해 주세요(그 화면도 설치형 앱이에요).</div>' +
