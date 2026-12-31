@@ -1,0 +1,2354 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0B1118">
+<meta name="description" content="미국 급등주 후보의 실시간 시세·1분봉 거래량·세력 포착(거래량·가격 패턴 추정) 신호를 내 PC 단독 서버에 연결해 보여주는 참고용 홈 화면 앱. 서버 미연결 시 가짜 시세를 보여주지 않아요.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="급등주 캐치">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>급등주 캐치</title>
+<link rel="manifest" href="./surge-catch.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-surge-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-surge-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-surge-512.png">
+<style>
+:root{
+  color-scheme: light dark;
+  --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+  --text:#111214; --quiet:#5C6169; --faint:#9AA0A8;
+  --key:#000000; --on-key:#FFFFFF;
+  --up:#C42B1C; --down:#1558B0; --amber:#8A5A00; --ok:#1B7A43;
+  --up-bg:rgba(196,43,28,.11); --down-bg:rgba(21,88,176,.11); --amber-bg:rgba(138,90,0,.12); --ok-bg:rgba(27,122,67,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#101114; --card:#1B1D22; --fill:rgba(255,255,255,.07);
+    --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+    --key:#F4F5F7; --on-key:#111214;
+    --up:#FF7A6E; --down:#7AB0FF; --amber:#F2B84B; --ok:#5BD08A;
+    --up-bg:rgba(255,122,110,.16); --down-bg:rgba(122,176,255,.16); --amber-bg:rgba(242,184,75,.16); --ok-bg:rgba(91,208,138,.16);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ground); color:var(--text);
+  font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR","Noto Sans CJK KR","Noto Sans","Helvetica Neue",Arial,"Malgun Gothic",sans-serif;
+  font-size:14px; line-height:1.45; font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+}
+body.noscroll{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:active:not(:disabled){transform:scale(.97)}
+button,input{transition:transform .12s ease-out,background .15s ease-out,box-shadow .15s ease-out}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.q{color:var(--quiet)}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--quiet)}
+.usd{color:var(--quiet);font-weight:500;font-size:12px}
+
+.app{max-width:560px;margin:0 auto;padding:0 14px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:calc(14px + env(safe-area-inset-top,0)) 2px 6px}
+.top-l{flex:1;min-width:0}
+.top-r{display:flex;align-items:center;gap:6px;flex:none}
+.top h1{font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.feed{font-size:11.5px;color:var(--quiet);margin-top:3px;line-height:1.35}
+.alert-toggle{min-height:44px;padding:0 11px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:12.5px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.alert-toggle.on{background:var(--ok-bg);color:var(--ok)}
+.refresh{width:44px;height:44px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;flex:none}
+.refresh svg{width:20px;height:20px}
+.refresh.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.status{display:flex;align-items:center;gap:7px;padding:2px 2px 8px;font-size:12.5px;color:var(--quiet);min-height:24px}
+.status .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.status.warn .dot{background:var(--amber)}
+.status.warn #stText{color:var(--amber);font-weight:600}
+.status .st-right{margin-left:auto;white-space:nowrap}
+.status .st-right.old{color:var(--amber);font-weight:600}
+.src-badge{flex:none;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.01em;background:var(--fill);color:var(--quiet);display:none;white-space:nowrap}
+.src-badge.show{display:inline-block}
+.src-badge.toss{background:var(--ok-bg);color:var(--ok)}
+.src-badge.fallback{background:var(--amber-bg);color:var(--amber)}
+.banner{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--amber-bg);color:var(--amber);font-size:12.5px;font-weight:600;line-height:1.4}
+
+main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0))}
+.pane{display:none}
+.pane.on{display:block}
+
+/* ---------- hero ---------- */
+.hero{
+  position:relative;border-radius:20px;padding:15px 16px 14px;color:#fff;overflow:hidden;
+  background:#14181F linear-gradient(135deg,#14181F 0%,#1E2630 100%);
+  min-height:124px;display:flex;flex-direction:column;gap:4px;
+}
+.hero[data-tk]{cursor:pointer}
+.hero-lab{font-size:12.5px;color:rgb(255 255 255/.74);font-weight:600}
+.hero-kind{display:flex;align-items:center;gap:8px;margin-top:4px}
+.htag{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:700;background:rgb(255 255 255/.18);color:#fff}
+.hero-age{font-size:12px;color:rgb(255 255 255/.72)}
+.hero-tk{display:flex;align-items:center;gap:6px;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin-top:2px;min-width:0}
+.hero-tk .sym{flex:0 0 auto}
+.hero-tk .nm{font-size:13px;font-weight:500;color:rgb(255 255 255/.74);letter-spacing:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-copy{flex:0 0 auto;margin-left:auto;min-height:44px;padding:0 15px;border:0;border-radius:999px;background:rgb(255 255 255/.2);color:#fff;font:inherit;font-size:13px;font-weight:800;letter-spacing:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.hero-copy:active{background:rgb(255 255 255/.34)}
+.hero-copy.done{background:#fff;color:#14181F}
+.hero-px{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.hero-px span{font-size:15px;font-weight:600;color:rgb(255 255 255/.74);margin-left:6px;letter-spacing:0}
+.hero-mets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.hero-mets div{background:rgb(255 255 255/.12);border-radius:12px;padding:7px 8px;min-width:0}
+.hero-mets em{display:block;font-style:normal;font-size:11px;color:rgb(255 255 255/.72)}
+.hero-mets b{display:block;font-size:14px;font-weight:700;white-space:nowrap}
+.hero-mets b.up{color:#FFB4AA} .hero-mets b.down{color:#B4D2FF} .hero-mets b.flat{color:#fff}
+.hero-reason{font-size:12.5px;color:rgb(255 255 255/.82);margin-top:6px;line-height:1.4}
+.hero-empty b{display:block;font-size:18px;font-weight:700;line-height:1.3;margin-top:8px}
+.hero-empty span{display:block;font-size:12.5px;color:rgb(255 255 255/.76);margin-top:4px}
+.hero-more{position:absolute;right:14px;top:14px;font-size:12px;color:rgb(255 255 255/.72)}
+
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:16px 2px 8px}
+.sec-h h2{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.sec-h .q{font-size:12px}
+.link-btn{min-height:44px;padding:0 10px;margin:-10px -10px -10px 0;color:var(--quiet);font-size:12.5px;font-weight:600}
+.link-btn.armed{color:var(--up)}
+
+/* ---------- lists ---------- */
+.list{background:var(--card);border-radius:20px;padding:2px 0;overflow:hidden}
+.row{display:flex;flex-direction:column;gap:5px;width:100%;text-align:left;padding:8px 10px 9px 14px;min-height:64px}
+.row + .row{box-shadow:inset 0 1px 0 var(--fill)}
+.row:active{background:var(--fill)}
+.row-head{display:flex;align-items:center;gap:6px;min-width:0}
+.row-title{display:flex;align-items:baseline;gap:4px;min-width:0;flex:1}
+.tk{font-size:15.5px;font-weight:800;letter-spacing:.01em;flex:none}
+.nm{font-size:12.5px;color:var(--quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:600}
+.row-acts{display:flex;align-items:center;gap:4px;flex:none}
+.copy-btn{min-width:50px;height:44px;padding:0 9px;border-radius:13px;background:var(--key);color:var(--on-key);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.copy-btn.done{background:var(--ok);color:#fff}
+.heart{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--faint);font-size:19px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none;font-family:Arial,sans-serif}
+.heart.on{color:var(--up);background:var(--up-bg)}
+.row-body{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-width:0}
+.row-info{min-width:0;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;background:var(--fill);color:var(--quiet);white-space:nowrap}
+.tag.ok{color:var(--ok);background:var(--ok-bg)}
+.tag.up{color:var(--up);background:var(--up-bg)}
+.tag.down{color:var(--down);background:var(--down-bg)}
+.tag.warn{color:var(--amber);background:var(--amber-bg)}
+.tag.vol{color:var(--amber);background:var(--amber-bg)}
+.tag.sm-strong{color:var(--up);background:var(--up-bg);font-weight:800}
+.tag.sm-early{color:var(--amber);background:var(--amber-bg);font-weight:800}
+.tag.sm-warn{color:var(--down);background:var(--down-bg);font-weight:800}
+.row-sm{font-size:11.5px;color:var(--text);opacity:.82;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.htag.warn{background:rgb(255 180 75/.30);color:#FFE2B8}
+.row-sub{font-size:11.5px;color:var(--quiet);line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+.row-r{text-align:right;flex:none}
+.px{font-size:15px;font-weight:800;white-space:nowrap}
+.px .usd{margin-left:4px}
+.mv{font-size:12.5px;font-weight:700;white-space:nowrap;margin-top:1px}
+.mv .q{font-weight:500;margin-left:4px}
+
+.empty{padding:26px 16px;text-align:center;color:var(--quiet);font-size:13px;line-height:1.5}
+.foot-note{font-size:11.5px;color:var(--quiet);line-height:1.5;padding:12px 4px 0}
+
+/* ---------- filter chips ---------- */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+#filterChips{flex-wrap:wrap;overflow:visible;margin:0;padding:0 0 8px}
+.chip{flex:none;min-height:38px;padding:0 13px;border-radius:999px;background:var(--card);color:var(--quiet);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--key);color:var(--on-key)}
+.chk-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;background:var(--card);color:var(--quiet);font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.chk-chip input{width:18px;height:18px;margin:0;accent-color:var(--key)}
+.list-meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--quiet);padding:0 2px 6px}
+
+.rank{width:18px;flex:none;font-size:12.5px;font-weight:800;color:var(--quiet);text-align:center}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0));transform:translateX(-50%) translateY(8px);z-index:80;max-width:calc(100vw - 28px);background:#111214;color:#fff;font-size:13px;font-weight:700;padding:11px 16px;border-radius:999px;box-shadow:0 8px 24px rgb(0 0 0/.25);opacity:0;pointer-events:none;transition:opacity .16s ease-out,transform .16s ease-out;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-color-scheme: dark){.toast{background:#F4F5F7;color:#111214}}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border-radius:20px;padding:14px 16px;margin-top:10px}
+.card:first-child{margin-top:0}
+.card h3{font-size:14.5px;font-weight:700;margin-bottom:6px}
+.card .q{font-size:12px;line-height:1.45}
+.crow-b{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;min-height:44px;border-radius:12px;background:var(--fill);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-key{min-height:44px;padding:0 16px;border-radius:12px;background:var(--key);color:var(--on-key);font-size:13.5px;font-weight:700;flex:none}
+.btn svg,.btn-key svg{width:16px;height:16px}
+.audio-note{font-size:12px;color:var(--quiet);margin-top:8px;line-height:1.4}
+
+.switch{position:relative;width:50px;height:30px;border-radius:999px;background:var(--fill);flex:none;transition:background .15s}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--quiet);transition:transform .15s ease-out,background .15s}
+.switch.on{background:var(--key)}
+.switch.on::after{transform:translateX(20px);background:var(--on-key)}
+.switch-hit{min-height:44px;min-width:56px;display:flex;align-items:center;justify-content:flex-end}
+
+.input{flex:1;min-width:0;min-height:44px;border-radius:12px;background:var(--fill);border:0;padding:0 12px;font-size:14px;outline:none}
+.input:focus{box-shadow:0 0 0 2px var(--key)}
+.input::placeholder{color:var(--faint)}
+.add-row{display:flex;gap:8px;margin-top:6px}
+.wl-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.wl-chip{display:inline-flex;align-items:center;gap:2px;min-height:38px;padding:0 4px 0 12px;border-radius:999px;background:var(--fill);font-size:13px;font-weight:700}
+.wl-chip button{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--quiet)}
+.wl-chip button svg{width:14px;height:14px}
+
+.calc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.calc-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--quiet);font-weight:600;min-width:0}
+.calc-grid .input{width:100%}
+.calc-grid label:nth-child(3){grid-column:1 / -1}
+.calc-out{margin-top:10px;font-size:13px;line-height:1.45;color:var(--quiet)}
+.calc-verdict{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:700;font-size:14px}
+.calc-line{padding:3px 0}
+.calc-bar{height:8px;border-radius:999px;background:var(--fill);overflow:hidden;margin-top:6px}
+.calc-bar i{display:block;height:100%;background:var(--up);border-radius:999px;transition:width .15s ease-out}
+
+.rules{margin:8px 0 0;padding:0;list-style:none}
+.rules li{position:relative;padding:5px 0 5px 12px;font-size:12.5px;color:var(--quiet);line-height:1.45}
+.rules li::before{content:"";position:absolute;left:2px;top:12px;width:4px;height:4px;border-radius:50%;background:var(--faint)}
+.rules b{color:var(--text);font-weight:700}
+
+/* ---------- log ---------- */
+.logs{background:var(--card);border-radius:20px;padding:2px 0}
+.logrow{padding:11px 14px}
+.logrow + .logrow{margin-top:0;position:relative}
+.logrow + .logrow::before{content:"";position:absolute;left:14px;right:14px;top:0;height:1px;background:var(--fill)}
+.log-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.log-top b{font-size:14.5px;font-weight:800}
+.log-time{margin-left:auto;font-size:11.5px;color:var(--quiet);white-space:nowrap}
+.log-px{font-size:13.5px;font-weight:700;margin-top:3px}
+.log-px .usd{margin-left:4px}
+.log-reason{font-size:12.5px;color:var(--quiet);margin-top:3px;line-height:1.45}
+.log-pair{font-size:11.5px;color:var(--quiet);margin-top:3px}
+.log-badge{position:absolute;top:5px;right:12px;min-width:16px;height:16px;border-radius:999px;background:var(--up);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;font-style:normal}
+
+/* ---------- tabs ---------- */
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:2px;
+  max-width:560px;margin:0 auto;
+  background:var(--card);border-radius:22px 22px 0 0;
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom,0));
+  box-shadow:0 -6px 24px rgb(0 0 0 / .10);
+}
+.tab{position:relative;flex:1;min-height:52px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:600;color:var(--quiet)}
+.tab .ic{font-size:17px;line-height:1.15}
+.tab.on{background:var(--fill);color:var(--text)}
+
+/* ---------- sheet ---------- */
+.sheet-back{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.45);opacity:0;transition:opacity .18s ease-out}
+.sheet-back.on{opacity:1}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:61;max-width:560px;margin:0 auto;
+  max-height:90vh;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--card);border-radius:24px 24px 0 0;
+  padding:8px 16px calc(24px + env(safe-area-inset-bottom,0));
+  box-shadow:0 -8px 28px rgb(0 0 0/.16);
+  transform:translateY(28px);opacity:.5;transition:transform .2s ease-out,opacity .2s ease-out;
+}
+.sheet.on{transform:none;opacity:1}
+.grip{width:38px;height:4px;border-radius:999px;background:var(--faint);opacity:.5;margin:2px auto 8px}
+.sh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sh-tk{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.sh-tk-tx{user-select:text;-webkit-user-select:text;cursor:text}
+.sh-ko{font-size:15px;font-weight:700;margin-top:4px;color:var(--text);line-height:1.3}
+.sh-head-btns{display:flex;align-items:center;gap:2px;flex:none}
+.copy-hint{font-size:11.5px;color:var(--amber);margin-top:4px;font-weight:600}
+.sh-name{font-size:12.5px;color:var(--quiet);margin-top:2px}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--quiet);flex:none}
+.icon-btn svg{width:20px;height:20px}
+.copy{min-height:30px;padding:0 10px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.copy svg{width:12px;height:12px}
+.copy.done{color:var(--ok)}
+.sh-px{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sh-px b{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.sh-px .usd{font-size:14px;margin:0}
+.sh-day{font-size:13px;font-weight:700;margin-top:2px}
+.sh-day .q{font-weight:500;margin-left:6px;font-size:12px}
+.sh-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.mets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.met{background:var(--fill);border-radius:12px;padding:8px 10px;min-width:0}
+.met em{display:block;font-style:normal;font-size:11px;color:var(--quiet)}
+.met b{display:block;font-size:15px;font-weight:700;white-space:nowrap;margin-top:1px}
+.met small{display:block;font-size:10.5px;color:var(--quiet);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-sec{margin-top:14px}
+.sh-sec h4{margin:0 0 6px;font-size:13px;font-weight:700}
+.chart-box{background:var(--fill);border-radius:16px;padding:6px 4px 2px;min-height:150px}
+.chart-svg{display:block;width:100%;height:auto}
+.chart-msg{padding:28px 14px;text-align:center;color:var(--quiet);font-size:12.5px;line-height:1.5}
+.chart-cap{font-size:11.5px;color:var(--quiet);margin-top:6px;line-height:1.45}
+.sig-box{background:var(--fill);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+.sig-box b{font-size:13px}
+.sig-box p{color:var(--quiet);margin-top:2px}
+
+.sk{display:inline-block;height:1em;border-radius:6px;background:var(--fill)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- wide ---------- */
+html[data-wide] .app{max-width:980px}
+html[data-wide] .tabs{max-width:980px}
+html[data-wide] .list{background:transparent;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible}
+html[data-wide] .row{background:var(--card);border-radius:16px;min-height:66px}
+html[data-wide] .row + .row{box-shadow:none}
+html[data-wide] .logs{display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+html[data-wide] .logrow + .logrow::before{display:none}
+html[data-wide] .sheet{max-width:640px}
+html[data-wide] .hero{padding:20px 22px 18px}
+html[data-wide] .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+html[data-wide] .set-grid .card{margin-top:0}
+@media (min-width:720px){
+  html[data-wide] .hero-mets b{font-size:16px}
+}
+
+/* ---------- 📈 급등주 캐치 PWA additions ---------- */
+:root{ --bad:#B3261E; --bad-bg:rgba(179,38,30,.12); }
+@media (prefers-color-scheme: dark){ :root{ --bad:#FF6B61; --bad-bg:rgba(255,107,97,.18); } }
+.status.idle .dot{background:var(--faint)}
+.status.bad .dot{background:var(--bad)}
+.feed{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.status.bad #stText{color:var(--bad);font-weight:700}
+.banner.bad{background:var(--bad-bg);color:var(--bad)}
+.tag.late{color:var(--amber);background:var(--amber-bg);font-weight:800}
+.tag.bad{color:var(--bad);background:var(--bad-bg);font-weight:800}
+.top-r .install-btn{min-height:44px;padding:0 11px;border-radius:999px;background:var(--key);color:var(--on-key);font-size:12.5px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.alert-toggle{width:44px;padding:0;justify-content:center;font-size:17px}
+.srvbar{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:6px 12px;margin:0 0 8px;border-radius:12px;background:var(--card);color:var(--quiet);font-size:12px;font-weight:700;text-align:left}
+.srvbar .srv-url{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.srvbar .srv-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.srvbar.ok .srv-dot{background:var(--ok)}
+.srvbar.err .srv-dot{background:var(--bad)}
+.srvbar.connecting .srv-dot{background:var(--amber)}
+.srvbar .srv-go{flex:none;color:var(--text);font-weight:800}
+/* 연결 대기 가이드 */
+.guide{background:var(--card);border-radius:20px;padding:16px 16px 14px;margin-top:2px}
+.guide-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.guide-top .g-pill{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--amber-bg);color:var(--amber)}
+.guide-top .g-pill.err{background:var(--bad-bg);color:var(--bad)}
+.guide h2{font-size:17px;font-weight:800;letter-spacing:-.01em;margin-top:8px}
+.guide .g-sub{font-size:12.5px;color:var(--quiet);line-height:1.5;margin-top:4px}
+.gclock{margin-top:12px;border-radius:16px;padding:12px 14px;background:#0B1118 linear-gradient(135deg,#0B1118 0%,#14222E 100%);color:#fff}
+.gclock .gdate{font-size:11.5px;color:rgb(255 255 255/.7);font-weight:600}
+.gclock .gtime{font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin-top:2px}
+.gclock .gsess{font-size:12px;color:rgb(255 255 255/.78);margin-top:4px}
+.gclock .gsess b{color:#6EE7B7}
+.sess-tbl{margin-top:10px;background:var(--fill);border-radius:14px;padding:4px 10px}
+.sess-row{display:flex;align-items:center;gap:8px;min-height:38px;font-size:12.5px;color:var(--quiet)}
+.sess-row + .sess-row{box-shadow:inset 0 1px 0 var(--card)}
+.sess-row .sn{flex:1;font-weight:700;color:var(--text)}
+.sess-row .stm{font-variant-numeric:tabular-nums;font-weight:700}
+.sess-row .sdot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.sess-row.now{color:var(--ok)}
+.sess-row.now .sn{color:var(--ok)}
+.sess-row.now .sdot{background:var(--ok);box-shadow:0 0 0 4px var(--ok-bg)}
+.gnote{font-size:11px;color:var(--quiet);margin-top:6px;line-height:1.45}
+.gsteps{margin:10px 0 0;padding:0;list-style:none;counter-reset:gs}
+.gsteps li{position:relative;padding:5px 0 5px 26px;font-size:12.5px;line-height:1.5;color:var(--text);counter-increment:gs}
+.gsteps li::before{content:counter(gs);position:absolute;left:0;top:5px;width:19px;height:19px;border-radius:50%;background:var(--key);color:var(--on-key);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.gsteps code,.gsec code,.srv-note code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:var(--fill);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere}
+.gsec{margin-top:14px;padding-top:12px;border-top:1px solid var(--fill)}
+.gsec h3{font-size:13.5px;font-weight:800}
+.gsec p{font-size:12.5px;color:var(--quiet);line-height:1.5;margin-top:4px}
+.gwarn{margin-top:10px;border-radius:12px;padding:10px 12px;background:var(--amber-bg);color:var(--amber);font-size:12px;font-weight:600;line-height:1.5}
+.gwarn.bad{background:var(--bad-bg);color:var(--bad)}
+.gbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.gbtn{flex:1;min-height:46px;border-radius:12px;background:var(--fill);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;text-decoration:none;color:var(--text)}
+.gbtn.primary{background:var(--key);color:var(--on-key)}
+/* 검색 */
+.search-row{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.search-wrap{position:relative;flex:1;min-width:0;display:flex}
+.search-wrap .input{padding-right:40px}
+.search-wrap .clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;display:none;align-items:center;justify-content:center;color:var(--quiet)}
+.search-wrap.has .clr{display:inline-flex}
+.search-wrap .clr svg{width:14px;height:14px}
+/* 서버 주소 카드 */
+.srv-card .add-row{margin-top:2px}
+.srv-note{font-size:11.5px;color:var(--quiet);line-height:1.55;margin-top:8px}
+.srv-state{font-size:12px;font-weight:700;margin-top:8px;line-height:1.45;overflow-wrap:anywhere}
+.srv-state.ok{color:var(--ok)} .srv-state.err{color:var(--bad)} .srv-state.warn{color:var(--amber)}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip.sm{min-height:36px;padding:0 12px;font-size:12.5px}
+/* 설치 안내 오버레이 */
+.ovl{position:fixed;inset:0;z-index:90;background:rgb(0 0 0/.5);display:flex;align-items:flex-end;justify-content:center}
+.ovl[hidden]{display:none!important}
+.ovl-card{width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;padding:14px 18px calc(22px + env(safe-area-inset-bottom,0));box-shadow:0 -8px 28px rgb(0 0 0/.18)}
+.ovl-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ovl-head h2{font-size:16.5px;font-weight:800}
+.ovl-x{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--quiet)}
+.ibig{font-size:15px;font-weight:800;margin-top:8px}
+.nhint{font-size:12.5px;color:var(--quiet);line-height:1.5;margin-top:4px}
+.instbtn{width:100%;min-height:46px;margin-top:10px;border-radius:12px;background:var(--key);color:var(--on-key);font-size:14px;font-weight:800}
+.iguide{margin-top:12px;background:var(--fill);border-radius:14px;padding:10px 12px}
+.iguide h4{margin:0 0 4px;font-size:12.5px;font-weight:800}
+.isteps{margin:0;padding-left:18px;font-size:12.5px;color:var(--quiet);line-height:1.6}
+.isteps b{color:var(--text)}
+.ipath{margin-top:12px;font-size:11.5px;color:var(--quiet);line-height:1.5}
+.insttoast{margin-top:10px;font-size:12px;font-weight:700;color:var(--ok);min-height:16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-l">
+      <h1>급등주 캐치</h1>
+      <p class="feed" id="feedNote">PC 단독 서버(토스 실시간)에 연결해 시세를 봐요 — 미연결 땐 시세를 표시하지 않아요</p>
+    </div>
+    <div class="top-r">
+      <button class="install-btn" id="instBtn" type="button" aria-haspopup="dialog" title="홈 화면에 앱으로 설치">📲 설치</button>
+      <button class="alert-toggle" id="alertToggle" type="button" aria-pressed="false" title="알림 켜짐 — 누르면 꺼져요" aria-label="소리 알림 켜기/끄기">🔔</button>
+      <button class="refresh" id="refreshBtn" aria-label="시세 새로고침" title="시세 새로고침">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <button class="srvbar" id="srvBar" type="button" aria-label="PC 서버 주소 설정으로 이동">
+    <span class="srv-dot"></span>
+    <span class="srv-lab">🔌 서버</span>
+    <span class="srv-url" id="srvBarText">미연결 — 탭해서 PC 서버 주소 입력</span>
+    <span class="srv-go">설정 ›</span>
+  </button>
+
+  <div class="status" id="status">
+    <span class="dot"></span>
+    <span id="stText">서버 확인 중…</span>
+    <span class="src-badge" id="srcBadge"></span>
+    <span class="st-right" id="stAge"></span>
+  </div>
+  <div class="banner" id="banner" hidden></div>
+
+  <main>
+    <section class="pane on" id="pane-catch" aria-label="순간 캐치">
+      <div id="guideWrap" hidden></div>
+      <div id="liveWrap" hidden>
+        <div class="hero" id="hero"></div>
+        <div class="sec-h"><h2>1~3분 급등 감시</h2><span class="q" id="catchCount"></span></div>
+        <div class="list" id="catchList"></div>
+        <p class="foot-note">상단 카드와 행의 <b>복사</b> 버튼을 누르면 티커가 바로 복사돼 토스에 붙여 넣을 수 있고, <b>♥</b>는 관심종목 토글이에요. 1분봉은 갱신 때마다 상위 후보 최대 <span id="footCharts">8</span>종목만 받아요.</p>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-list" aria-label="후보 목록">
+      <div class="search-row">
+        <div class="search-wrap" id="searchWrap">
+          <input id="searchInput" class="input" type="search" placeholder="종목명·티커 검색 (예: NVDA, 엔비디아)" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="종목명 또는 티커 검색">
+          <button class="clr" id="searchClear" type="button" aria-label="검색 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="chips" id="rankTabs" role="tablist" aria-label="순위 기준"></div>
+      <div class="chips" id="filterChips" aria-label="가격·위험 필터"></div>
+      <div class="chips" id="sessionChips" aria-label="세션 필터"></div>
+      <div class="list-meta"><span id="listMeta"></span><span id="listCount"></span></div>
+      <div class="banner" id="listStale" hidden></div>
+      <div class="list" id="candList"></div>
+      <p class="foot-note" id="candNote">무료 공개 시세 기준 · 거래대금은 가격×거래량 추정치 · 참고용으로만 봐 주세요.</p>
+    </section>
+
+    <section class="pane" id="pane-log" aria-label="신호 로그">
+      <div class="card">
+        <h3>🔔 알림</h3>
+        <div class="crow-b">
+          <div><h3 style="margin:0">브라우저 알림</h3><div class="q">새 진입·이탈 신호나 새 세력 포착이 잡히면 알림을 보내요</div></div>
+          <button class="switch-hit" id="notifSw" role="switch" aria-checked="false" aria-label="브라우저 알림"><span class="switch" id="notifSwEl"></span></button>
+        </div>
+        <p class="audio-note" id="notifNote"></p>
+        <div class="crow-b" style="margin-top:8px">
+          <div><h3 style="margin:0">효과음</h3><div class="q">진입은 고음 1음, 이탈·경고는 저음 1음으로 알려줘요</div></div>
+          <button class="switch-hit" id="soundSw" role="switch" aria-checked="true" aria-label="효과음 알림"><span class="switch" id="soundSwEl"></span></button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="testNoti">🔔 알림 테스트</button>
+          <button class="btn" id="testEntry">고음 1음(진입)</button>
+          <button class="btn" id="testExit">저음 1음(이탈·경고)</button>
+        </div>
+        <p class="audio-note" id="audioNote"></p>
+      </div>
+      <div class="sec-h"><h2>신호 이력</h2><button class="link-btn" id="clearLogBtn">로그 비우기</button></div>
+      <div class="logs" id="logList"></div>
+      <p class="foot-note">진입·이탈은 '의심' 신호예요. 히스테리시스(최소 2분 유지 · 3분 쿨다운)를 서버가 기억해 진입↔이탈이 짧게 뒤집히지 않게 해요. 60초 이상 지연된 시세에서는 신호·세력 포착을 자동으로 차단해요.</p>
+    </section>
+
+    <section class="pane" id="pane-set" aria-label="설정·추가">
+      <div class="set-grid">
+        <div class="card srv-card">
+          <h3>🔌 PC 서버 주소</h3>
+          <div class="add-row">
+            <input id="srvInput" class="input" type="url" inputmode="url" placeholder="http://192.168.x.x:8787 또는 https://…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="PC 서버 주소">
+            <button class="btn-key" id="srvSave">저장</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="srvTest">연결 테스트</button>
+            <button class="btn" id="srvClear">주소 지우기</button>
+          </div>
+          <div class="srv-state" id="srvState"></div>
+          <p class="srv-note">
+            입력한 주소는 <b>이 기기(localStorage)</b>에만 저장돼요 — 공개 사이트에는 올라가지 않아요.<br>
+            • 집 Wi-Fi: PC 검은 창에 뜬 <code>http://192.168.x.x:8787</code><br>
+            • 밖에서·홈 화면 앱: PC에 <b>Tailscale</b> 설치 → <code>tailscale serve --bg 8787</code> → 생긴 <code>https://…</code> 주소<br>
+            • <b>https 화면에서 <code>http://192.168.x</code> 는 Mixed Content 로 차단돼요.</b> https 터널 주소를 쓰거나, 집 Wi-Fi에선 폰 크롬으로 <code>http://192.168.x.x:8787</code> 을 직접 열어 홈 화면에 추가해 주세요.<br>
+            • PC 서버 패키지에 CORS 허용(<code>Access-Control-Allow-Origin</code>) 헤더가 있어야 https 화면에서도 불러와요.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>관심종목 추가</h3>
+          <div class="add-row">
+            <input id="wlInput" class="input" placeholder="티커 입력 (예: RMSG)" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done">
+            <button class="btn-key" id="wlAdd">추가</button>
+          </div>
+          <div class="wl-chips" id="wlChips"></div>
+          <p class="q" id="wlNote" style="margin-top:8px"></p>
+        </div>
+
+        <div class="card">
+          <h3>새로고침 주기</h3>
+          <div class="chip-row" id="intervalChips" role="radiogroup" aria-label="새로고침 주기"></div>
+          <p class="q" id="intervalNote" style="margin-top:6px"></p>
+        </div>
+
+        <div class="card">
+          <h3>토스 호가창 수동 체크</h3>
+          <p class="q">토스 화면의 호가를 보고 직접 입력하면 매수·매도 벽과 스프레드를 판정해요. 자동 계산이 아니에요.</p>
+          <div class="calc-grid">
+            <label>매수 잔량(주)<input id="cBid" class="input" type="number" inputmode="numeric" min="0" placeholder="예: 12000"></label>
+            <label>매도 잔량(주)<input id="cAsk" class="input" type="number" inputmode="numeric" min="0" placeholder="예: 48000"></label>
+            <label>스프레드(%)<input id="cSpr" class="input" type="number" inputmode="decimal" min="0" step="0.1" placeholder="예: 1.8"></label>
+          </div>
+          <div class="calc-out" id="calcOut">값을 입력하면 판정이 나와요.</div>
+        </div>
+
+        <div class="card">
+          <h3>신호 기준</h3>
+          <ul class="rules" id="rules"></ul>
+        </div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <h3>데이터 출처 · 한계</h3>
+        <p class="q" id="aboutText"></p>
+        <p class="q" id="srcText" style="margin-top:6px"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="화면 전환">
+  <button class="tab on" data-tab="catch" role="tab" aria-selected="true"><span class="ic">⚡</span><span>순간 캐치</span></button>
+  <button class="tab" data-tab="list" role="tab" aria-selected="false"><span class="ic">📋</span><span>후보 목록</span></button>
+  <button class="tab" data-tab="log" role="tab" aria-selected="false"><span class="ic">🔔</span><span>신호 로그</span><i class="log-badge" id="logBadge" hidden></i></button>
+  <button class="tab" data-tab="set" role="tab" aria-selected="false"><span class="ic">⚙️</span><span>설정·추가</span></button>
+</nav>
+
+<div class="sheet-back" id="sheetBack" hidden></div>
+<section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="종목 상세">
+  <div class="grip"></div>
+  <div id="sheetBody"></div>
+</section>
+
+<div class="ovl" id="installOvl" hidden role="dialog" aria-modal="true" aria-label="홈 화면에 설치 안내">
+  <div class="ovl-card">
+    <div class="ovl-head"><h2>📲 홈 화면에 앱으로 설치</h2><button class="ovl-x" id="installClose" type="button" aria-label="설치 안내 닫기">×</button></div>
+    <div id="installBody"></div>
+    <div class="insttoast" id="installToast" aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ------------------------------------------------------------ helpers */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const nf = new Intl.NumberFormat('ko-KR');
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function num(v){ if (v === '' || v == null) return null; const n = Number(v); return isFinite(n) ? n : null; }
+function won(krw){
+  if (krw == null || !isFinite(krw)) return '—';
+  if (Math.abs(krw) < 100) return (Math.round(krw * 10) / 10) + '원';
+  return nf.format(Math.round(krw)) + '원';
+}
+function usd(v){
+  if (v == null || !isFinite(v)) return '—';
+  const a = Math.abs(v);
+  return '$' + (a < 1 ? String(Math.round(v * 10000) / 10000) : v.toFixed(2));
+}
+function pct(v, digits){
+  if (v == null || !isFinite(v)) return '—';
+  const d = digits == null ? 2 : digits;
+  return (v > 0 ? '+' : '') + v.toFixed(d) + '%';
+}
+function clsOf(v){ return v == null ? 'flat' : (v > 0 ? 'up' : (v < 0 ? 'down' : 'flat')); }
+function volFmt(v){
+  v = Number(v) || 0;
+  if (v >= 1e8) return (v / 1e8).toFixed(1) + '억주';
+  if (v >= 1e4) return (v / 1e4).toFixed(v >= 1e6 ? 0 : 1) + '만주';
+  return nf.format(v) + '주';
+}
+function krwShort(krw){
+  if (krw == null || !isFinite(krw)) return '—';
+  const a = Math.abs(krw);
+  if (a >= 1e12) return (krw / 1e12).toFixed(1) + '조원';
+  if (a >= 1e8) return Math.round(krw / 1e8) + '억원';
+  if (a >= 1e4) return Math.round(krw / 1e4) + '만원';
+  return Math.round(krw) + '원';
+}
+function pad2(n){ return String(n).padStart(2, '0'); }
+function hm(ts){ const d = new Date(ts * 1000); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function hms(ts){ const d = new Date(ts * 1000); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
+function agoStr(sec){
+  if (sec == null) return '';
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return sec + '초';
+  if (sec < 3600) return Math.floor(sec / 60) + '분';
+  return Math.floor(sec / 3600) + '시간';
+}
+function multStr(v){ return v == null ? '—' : (v >= 10 ? Math.round(v) : v.toFixed(1)) + '배'; }
+
+const ICON = {
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+};
+
+/* ------------------------------------------------------------ state */
+const LS = {
+  filter: 'surge.filter', muted: 'surge.muted',
+  rank: 'surge.rank', coin: 'surge.coin', under10k: 'surge.under10k',
+  hideRisk: 'surge.hideRisk', session: 'surge.session',
+  server: 'surge.server', interval: 'surge.interval', notif: 'surge.notif'
+};
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+function normServer(v){
+  v = String(v == null ? '' : v).trim();
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    return (u.origin + u.pathname).replace(/\/+$/, '');
+  } catch (e) { return null; }
+}
+function hostOf(u){ try { return new URL(u).hostname; } catch (e) { return ''; } }
+function isLoopbackHost(h){ return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1'; }
+function pickInterval(){ const v = lsGet(LS.interval, '3'); return ['1', '3', '5', 'manual'].indexOf(v) >= 0 ? v : '3'; }
+const INTERVALS = [ { id: '1', label: '1초' }, { id: '3', label: '3초' }, { id: '5', label: '5초' }, { id: 'manual', label: '수동' } ];
+const SESSIONS = [
+  { id: 'day', name: '데이마켓', desc: '10:00 ~ 18:00' },
+  { id: 'pre', name: '프리마켓', desc: '18:00 ~ 23:30' },
+  { id: 'reg', name: '정규장', desc: '23:30 ~ 06:00' },
+  { id: 'post', name: '애프터장', desc: '06:00 ~ 10:00' }
+];
+const FEED_DEFAULT = 'PC 단독 서버(토스 실시간)에 연결해 시세를 봐요 — 미연결 땐 시세를 표시하지 않아요';
+
+const RANK_TABS = [
+  { id: 'surge', label: '급상승' },
+  { id: 'smart', label: '세력 포착' },
+  { id: 'drop', label: '급하락' },
+  { id: 'value', label: '거래대금(₩)' },
+  { id: 'volume', label: '거래량(주)' },
+  { id: 'hot', label: '인기' },
+  { id: 'late', label: '후발(5~8위)' },
+  { id: 'watch', label: '관심종목' }
+];
+const RANK_IDS = RANK_TABS.map(function(x){ return x.id; });
+const RANK_LABEL = {
+  surge: '급상승(당일)', smart: '세력 포착(거래량·가격 패턴 추정)', drop: '급하락(당일)', value: '거래대금(금액 · 원/$)',
+  volume: '거래량(주 · 주식 수)', hot: '거래량 급증 배수', late: '급상승 5~8위', watch: '관심종목'
+};
+const RANK_NOTE = {
+  surge: '지금 이 세션의 등락률 순이에요.',
+  smart: '실제 1분봉 거래량·거래대금이 급증하고 가격이 고가권을 지키는(또는 윗꼬리·음봉으로 밀리는) 종목만 모아요. 호가·외인·기관 실체결이 아닌 거래량·가격 패턴 기반 추정이에요.',
+  drop: '이 세션의 하락률이 큰 종목부터 보여요.',
+  value: '당일 거래대금(금액, 원/$)이 큰 순이에요 — 거래량(주)과 다른 지표예요. 토스 랭킹이면 토스 공식 거래대금(원), 폴백이면 가격 × 거래량 추정($)이에요.',
+  volume: '당일 거래량(주, 주식 수)이 많은 순이에요 — 거래대금(금액)과 다른 지표 예요. 토스 랭킹이면 토스 실시간 거래량 순위예요.',
+  hot: '거래량 급증 배수 순 — 1분봉이 있으면 1분 배수, 없으면 일평균 대비 배수예요.',
+  late: '급상승률 5~8위(후발 후보)예요. 늦은 추격일 수 있어 거래량·고점 대비를 같이 보세요.',
+  watch: '관심종목만 모았어요.'
+};
+const SRC_LABEL = {
+  toss_token: '토스 토큰', toss_gainers: '토스 급등랭킹', toss_losers: '토스 급락랭킹',
+  toss_amount: '토스 거래대금(원) 랭킹', toss_volume: '토스 거래량(주) 랭킹',
+  toss_amount_1d: '토스 당일 거래대금(원)', toss_volume_1d: '토스 당일 거래량(주)',
+  toss_prices: '토스 현재가', toss_stocks: '토스 종목정보', toss_fx: '토스 환율',
+  tv_gainers: 'TradingView 급등', tv_losers: 'TradingView 급락', tv_volume: 'TradingView 거래량',
+  stockanalysis_pre: 'StockAnalysis 프리마켓',
+  small_cap_gainers: 'Yahoo 소형급등', day_gainers: 'Yahoo 급등', most_actives: 'Yahoo 거래량', day_losers: 'Yahoo 급락'
+};
+const SESSION_TABS = [
+  { id: 'all', label: '전체' },
+  { id: 'after', label: '애프터·오버나이트' },
+  { id: 'pre', label: '프리마켓' },
+  { id: 'reg', label: '정규장' }
+];
+const LEGACY_RANK = {
+  coin: 'surge', under10k: 'surge', surge: 'surge', vol: 'volume', late: 'late', watch: 'watch',
+  drop: 'drop', value: 'value', volume: 'volume', hot: 'hot', smart: 'smart'
+};
+const legacyFilter = lsGet(LS.filter, '');
+function pickRank(){
+  const r = lsGet(LS.rank, '');
+  if (r && RANK_IDS.indexOf(r) >= 0) return r;
+  return LEGACY_RANK[legacyFilter] || 'surge';
+}
+function pickSession(){
+  const s = lsGet(LS.session, 'all');
+  return SESSION_TABS.some(function(x){ return x.id === s; }) ? s : 'all';
+}
+
+const S = {
+  data: null,
+  tab: 'catch',
+  rank: pickRank(),
+  coinOnly: lsGet(LS.coin, legacyFilter === 'coin' ? '1' : '0') === '1',
+  under10k: lsGet(LS.under10k, legacyFilter === 'under10k' ? '1' : '0') === '1',
+  hideRisk: lsGet(LS.hideRisk, '0') === '1',
+  session: pickSession(),
+  muted: lsGet(LS.muted, '0') === '1',
+  notif: lsGet(LS.notif, '0') === '1',
+  server: normServer(lsGet(LS.server, '')) || '',
+  conn: 'idle',
+  connErr: '',
+  connAt: 0,
+  failCount: 0,
+  interval: pickInterval(),
+  query: '',
+  smSeen: {},
+  lastStale: null,
+  lastLogId: null,
+  logBadge: 0,
+  refreshing: false,
+  loadErr: null,
+  actx: null,
+  sheetTicker: null,
+  chart: null,
+  chartLoading: false,
+  copied: null,
+  copyHint: '',
+  clearArmed: false,
+  wlBusy: false,
+  wlMsg: '',
+  toastTimer: null
+};
+
+function applyWide(){
+  const w = window.innerWidth >= 720;
+  if (w) document.documentElement.setAttribute('data-wide', '');
+  else document.documentElement.removeAttribute('data-wide');
+}
+
+function stockOf(tk){
+  const arr = (S.data && S.data.stocks) || [];
+  for (let i = 0; i < arr.length; i++) if (arr[i].ticker === tk) return arr[i];
+  return null;
+}
+function watchlist(){ return (S.data && S.data.watchlist) || []; }
+
+/* ------------------------------------------------------------ connection helpers */
+function apiUrl(path){ return S.server ? S.server + '/api' + path : ''; }
+function isConnected(){ return S.conn === 'ok' && !!S.data; }
+function nowSec(){ return Date.now() / 1000; }
+function elapsedSinceFetch(){ const d = S.data; if (!d || !d.last_fetch_ts) return 0; return Math.max(0, nowSec() - d.last_fetch_ts); }
+function dataAgeSec(){ const d = S.data; if (!d) return null; return Math.round(elapsedSinceFetch() + (d.age_sec || 0)); }
+function isStaleData(){
+  const d = S.data;
+  if (!d) return true;
+  if (d.stale || d.signals_blocked) return true;
+  return (dataAgeSec() || 0) >= 60;
+}
+function stockAgeSec(s){ return Math.round(((s && s.age_sec) || 0) + elapsedSinceFetch()); }
+function stockStale(s){ return !!s && (s.stale === true || (s.age_sec != null && stockAgeSec(s) >= 60)); }
+function isMixedBlocked(){
+  if (location.protocol !== 'https:') return false;
+  if (!S.server || S.server.indexOf('http://') !== 0) return false;
+  return !isLoopbackHost(hostOf(S.server));
+}
+function connErrText(){
+  if (isMixedBlocked()) {
+    return '이 페이지는 https 주소예요. 브라우저 보안 정책(Mixed Content) 때문에 http://' + hostOf(S.server) + ' 호출이 차단돼요. https:// 터널(Tailscale Serve 등) 주소를 넣거나, 집 Wi-Fi에선 http://' + hostOf(S.server) + ' 을 직접 열어 홈 화면에 추가해 주세요.';
+  }
+  return '서버에 닿지 않아요 (' + (S.connErr || '응답 없음') + ') — PC 검은 창이 켜져 있는지, 주소·포트가 맞는지, 서버 패키지에 CORS 허용 헤더가 있는지 확인해 주세요.';
+}
+function goServerSettings(){
+  switchTab('set');
+  setTimeout(function(){
+    const si = $('#srvInput');
+    if (si) {
+      si.focus();
+      try { si.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { si.scrollIntoView(); }
+    }
+  }, 60);
+}
+function saveServerFromInput(){
+  const raw = ($('#srvInput').value || '').trim();
+  const v = normServer(raw);
+  if (v === null) { showToast('http:// 또는 https:// 주소만 넣을 수 있어요'); return; }
+  if (!v) { showToast('서버 주소를 입력해 주세요'); return; }
+  setServer(v);
+  showToast('서버 주소 저장 — 연결해 볼게요');
+}
+function setServer(v){
+  const nv = normServer(v) || '';
+  S.server = nv;
+  lsSet(LS.server, nv);
+  S.data = null;
+  S.lastLogId = null;
+  S.logBadge = 0;
+  S.smSeen = {};
+  S.failCount = 0;
+  S.loadErr = null;
+  S.lastStale = null;
+  S.connErr = '';
+  S.connAt = 0;
+  S.conn = nv ? 'connecting' : 'idle';
+  if (S.sheetTicker) closeSheet();
+  renderAll();
+  schedule();
+  if (nv) refreshNow(true);
+}
+
+/* ------------------------------------------------------------ notification */
+function notifSupported(){ return ('Notification' in window); }
+function notifPerm(){ if (!notifSupported()) return 'unsupported'; try { return Notification.permission; } catch (e) { return 'unsupported'; } }
+function swNotify(title, opts){
+  if (!('serviceWorker' in navigator)) return Promise.reject(new Error('service worker 없음'));
+  return navigator.serviceWorker.ready.then(function(reg){
+    if (!reg || typeof reg.showNotification !== 'function') throw new Error('showNotification 없음');
+    return reg.showNotification(title, opts);
+  });
+}
+function fireNotification(title, body, tag){
+  if (!S.notif || notifPerm() !== 'granted') return;
+  const opts = { body: body || '', tag: 'surge-' + (tag || 'signal'), icon: './icon-surge-192.png', badge: './icon-surge-192.png', lang: 'ko', data: { url: './surge-catch.html' } };
+  const log = window.__surgeNotiLog = window.__surgeNotiLog || [];
+  const entry = { ts: Date.now(), title: title, body: body || '', tag: tag || '', ok: false, mode: '' };
+  log.push(entry);
+  swNotify(title, opts).then(function(){ entry.ok = true; entry.mode = 'sw'; }).catch(function(){
+    try { new Notification(title, opts); entry.ok = true; entry.mode = 'page'; } catch (e) { entry.mode = 'fail'; }
+  });
+}
+function notifySignal(l){
+  const sto = stockOf(l.ticker);
+  const ko = (sto && sto.ko_name) || '';
+  const isExit = l.kind === 'EXIT';
+  const title = (isExit ? '📉 세력 이탈 의심 — ' : '📈 세력 진입 의심 — ') + l.ticker + (ko ? ' ' + ko : '');
+  const body = (l.price_krw != null ? won(l.price_krw) + ' · ' : '') + (l.reason || '');
+  fireNotification(title, body, 'sig-' + (l.id != null ? l.id : l.ticker));
+}
+function notifySm(s){
+  const stt = s.sm.state === 'strong' ? '강한 진입' : '초기 유입';
+  const title = '🔥 세력 포착 — ' + s.ticker + (s.ko_name ? ' ' + s.ko_name : '') + ' · ' + stt;
+  const body = (s.sm.evidence || '') + ' · ' + won(s.price_krw) + ' ' + pct(s.day_pct);
+  fireNotification(title, body, 'sm-' + s.ticker + '-' + s.sm.state);
+}
+function updateNotifUi(){
+  const sw = $('#notifSwEl'), hit = $('#notifSw'), note = $('#notifNote');
+  const perm = notifPerm();
+  const on = S.notif && perm === 'granted';
+  if (sw) sw.classList.toggle('on', on);
+  if (hit) hit.setAttribute('aria-checked', String(on));
+  if (!note) return;
+  if (perm === 'unsupported') note.textContent = '이 브라우저는 알림을 지원하지 않아요.';
+  else if (perm === 'denied') note.textContent = '브라우저에서 알림이 차단돼 있어요 — 주소창 왼쪽 자물쇠(사이트 설정) → 알림 → 허용 으로 바꿔 주세요.';
+  else if (on) note.textContent = '켜짐 — 새 진입·이탈 신호나 새 세력 포착이 잡히면 브라우저 알림을 보내요 (앱 화면이 열려 있을 때).';
+  else note.textContent = perm === 'granted' ? '꺼짐 — 스위치를 켜면 새 신호를 브라우저 알림으로 알려줘요.' : '스위치를 켜면 브라우저가 알림 허용을 물어봐요.';
+}
+function setNotif(v){
+  if (!v) { S.notif = false; lsSet(LS.notif, '0'); updateNotifUi(); return; }
+  const perm = notifPerm();
+  if (perm === 'unsupported') { S.notif = false; lsSet(LS.notif, '0'); updateNotifUi(); showToast('이 브라우저는 알림을 지원하지 않아요'); return; }
+  if (perm === 'denied') { S.notif = false; lsSet(LS.notif, '0'); updateNotifUi(); showToast('브라우저 사이트 설정에서 알림을 허용으로 바꿔 주세요'); return; }
+  if (perm === 'granted') { S.notif = true; lsSet(LS.notif, '1'); updateNotifUi(); showToast('브라우저 알림 켜짐'); return; }
+  try {
+    Notification.requestPermission().then(function(res){
+      S.notif = (res === 'granted');
+      lsSet(LS.notif, S.notif ? '1' : '0');
+      updateNotifUi();
+      showToast(S.notif ? '브라우저 알림 켜짐' : '알림 권한이 거부됐어요');
+    }).catch(function(){ updateNotifUi(); });
+  } catch (e) { updateNotifUi(); }
+}
+function testNotification(){
+  if (notifPerm() !== 'granted') { showToast('먼저 브라우저 알림을 켜 주세요'); return; }
+  const opts = { body: '새 신호가 잡히면 이렇게 알려줘요.', tag: 'surge-test', icon: './icon-surge-192.png', badge: './icon-surge-192.png', lang: 'ko', data: { url: './surge-catch.html' } };
+  const log = window.__surgeNotiLog = window.__surgeNotiLog || [];
+  const entry = { ts: Date.now(), title: '🔔 급등주 캐치 알림 테스트', body: opts.body, tag: 'surge-test', ok: false, mode: '' };
+  log.push(entry);
+  swNotify('🔔 급등주 캐치 알림 테스트', opts).then(function(){ entry.ok = true; entry.mode = 'sw'; }).catch(function(){
+    try { new Notification('🔔 급등주 캐치 알림 테스트', opts); entry.ok = true; entry.mode = 'page'; } catch (e) { entry.mode = 'fail'; }
+  });
+  showToast('테스트 알림을 보냈어요');
+}
+
+/* ------------------------------------------------------------ sound */
+function getAC(){ return window.AudioContext || window.webkitAudioContext || null; }
+function ensureCtx(){
+  const AC = getAC();
+  if (!AC) return null;
+  if (!S.actx) { try { S.actx = new AC(); } catch (e) { return null; } }
+  if (S.actx.state === 'suspended') { try { S.actx.resume(); } catch (e) {} }
+  return S.actx;
+}
+function audioLabel(){
+  if (!getAC()) return '이 기기에서는 소리를 낼 수 없어요 (AudioContext 없음)';
+  let t;
+  if (!S.actx) t = '소리는 아직 꺼져 있어요 — 켜기 스위치나 테스트 버튼을 누르면 준비돼요';
+  else if (S.actx.state === 'running') t = '소리 준비됨';
+  else t = '소리 대기 중 — 화면을 한 번 누르면 켜져요';
+  return t + (S.muted ? ' · 음소거됨' : '');
+}
+function updateAudioNote(){
+  const el = $('#audioNote');
+  if (el) el.textContent = audioLabel();
+  const sw = $('#soundSwEl');
+  if (sw) sw.classList.toggle('on', !S.muted);
+  const hit = $('#soundSw');
+  if (hit) hit.setAttribute('aria-checked', String(!S.muted));
+}
+function updateAlertToggle(){
+  const b = $('#alertToggle');
+  if (!b) return;
+  b.classList.toggle('on', !S.muted);
+  b.setAttribute('aria-pressed', String(!S.muted));
+  b.textContent = S.muted ? '🔕' : '🔔';
+  b.title = S.muted ? '알림 꺼짐 — 누르면 켜져요' : '알림 켜짐 — 누르면 꺼져요';
+  b.setAttribute('aria-label', S.muted ? '소리 알림 켜기' : '소리 알림 끄기');
+}
+function setMuted(v, userAction){
+  S.muted = !!v;
+  lsSet(LS.muted, S.muted ? '1' : '0');
+  if (!S.muted && userAction) { ensureCtx(); soundEntry(); }
+  updateAudioNote();
+  updateAlertToggle();
+}
+function beep(seq){
+  const ctx = ensureCtx();
+  if (!ctx) { updateAudioNote(); return false; }
+  try {
+    const base = ctx.currentTime + 0.02;
+    seq.forEach(function(n){
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = n.type || 'sine';
+      o.frequency.setValueAtTime(n.f, base + n.t);
+      g.gain.setValueAtTime(0.0001, base + n.t);
+      g.gain.exponentialRampToValueAtTime(n.g || 0.15, base + n.t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, base + n.t + n.d);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(base + n.t); o.stop(base + n.t + n.d + 0.04);
+    });
+  } catch (e) { return false; }
+  setTimeout(updateAudioNote, 60);
+  return true;
+}
+/* 진입(상승)=단일 고음 1음(~880Hz) · 이탈(경고)=단일 저음 1음(~250Hz) */
+function soundEntry(){ return beep([{ f: 880, t: 0, d: .26, type: 'sine', g: .2 }]); }
+function soundExit(){ return beep([{ f: 250, t: 0, d: .34, type: 'triangle', g: .2 }]); }
+function playSignal(kind){
+  if (S.muted) return;
+  if (kind === 'EXIT') soundExit(); else soundEntry();
+}
+
+/* ------------------------------------------------------------ tags */
+function isCoin(s){ return s.is_coin != null ? !!s.is_coin : (s.price_usd != null && s.price_usd <= 1); }
+function tradeVal(s){
+  if (s.trade_value_usd != null) return s.trade_value_usd;
+  return (s.price_usd || 0) * (s.volume || 0);
+}
+function isRisk(s){
+  if (s.risk != null) return !!s.risk;
+  const px = s.price_usd;
+  const tv = (px != null) ? tradeVal(s) : null;
+  return (px != null && px < 0.10) || (tv != null && tv < 100000) || (s.market_cap != null && s.market_cap < 30000000);
+}
+function dispName(s){ return (s && (s.ko_name || s.name)) || ''; }
+function nameHtml(s){
+  const nm = dispName(s);
+  return nm ? '<span class="nm">· ' + esc(nm) + '</span>' : '';
+}
+function tvStr(s){
+  const v = tradeVal(s);
+  if (v == null || !isFinite(v)) return '—';
+  if (v >= 1e9) return '$' + (v / 1e9).toFixed(1) + 'B';
+  if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
+  return '$' + Math.round(v);
+}
+function usdShort(v){
+  v = Number(v);
+  if (!isFinite(v) || v <= 0) return '—';
+  if (v >= 1e9) return '$' + (v / 1e9).toFixed(1) + 'B';
+  if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + Math.round(v / 1e3) + 'K';
+  return '$' + Math.round(v);
+}
+function volSurgeOf(s){
+  if (s.vol_surge != null) return s.vol_surge;
+  if (s.vol_mult != null) return s.vol_mult;
+  return s.vol_ratio != null ? s.vol_ratio : null;
+}
+function rowActions(s){
+  const inW = watchlist().indexOf(s.ticker) >= 0;
+  return '<div class="row-acts">' +
+    '<button type="button" class="copy-btn" data-copy="' + esc(s.ticker) + '" aria-label="' + esc(s.ticker) + ' 티커 복사">복사</button>' +
+    '<button type="button" class="heart' + (inW ? ' on' : '') + '" data-star="' + esc(s.ticker) + '" aria-pressed="' + (inW ? 'true' : 'false') + '" aria-label="' + (inW ? '관심 해제' : '관심 추가') + '">' + (inW ? '♥' : '♡') + '</button>' +
+    '</div>';
+}
+function ageLabel(sec){
+  if (sec == null || !isFinite(sec)) return '';
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return '실시간 · ' + sec + '초 전';
+  if (sec < 3600) return '지연 · ' + Math.floor(sec / 60) + '분 ' + (sec % 60) + '초 전';
+  if (sec < 6 * 3600) return '지연 · ' + Math.floor(sec / 3600) + '시간 전';
+  return '지연 · 전일 마감';
+}
+function ageCls(sec){
+  if (sec == null) return '';
+  if (sec < 60) return 'ok';
+  if (sec < 180) return 'late';
+  return 'bad';
+}
+function ageBadge(s){
+  const sec = stockAgeSec(s);
+  const lab = ageLabel(sec);
+  if (!lab) return '';
+  return '<span class="tag age ' + ageCls(sec) + '">' + lab + '</span>';
+}
+function smBadge(s){
+  if (stockStale(s)) return '<span class="tag ' + (stockAgeSec(s) >= 180 ? 'bad' : 'late') + '">세력 포착 차단 · 지연</span>';
+  const sm = s.sm;
+  if (!sm || !sm.state) return '';
+  if (sm.state === 'strong') return '<span class="tag sm-strong">세력 강한 진입</span>';
+  if (sm.state === 'early') return '<span class="tag sm-early">세력 초기 유입</span>';
+  if (sm.state === 'distribution') return '<span class="tag sm-warn">과열·이탈 주의</span>';
+  return '';
+}
+function smLine(s){
+  if (stockStale(s)) return '<div class="row-sm">체결 시각이 60초 이상 지나 세력 포착 표시를 껐어요.</div>';
+  const sm = s.sm;
+  if (!sm || !sm.state || sm.state === 'quiet' || !sm.evidence) return '';
+  return '<div class="row-sm">' + esc(sm.evidence) + '</div>';
+}
+function stockBadges(s, opts){
+  opts = opts || {};
+  const t = [];
+  const blocked = stockStale(s) || isStaleData();
+  if (!blocked && s.signal === 'ENTRY') t.push('<span class="tag up">진입 의심' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
+  if (!blocked && s.signal === 'EXIT') t.push('<span class="tag down">이탈 의심' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
+  t.push(smBadge(s));
+  if (isCoin(s)) t.push('<span class="tag up">동전주</span>');
+  if (isRisk(s)) t.push('<span class="tag warn">위험</span>');
+  if (s.overheat) t.push('<span class="tag warn">과열 +' + Math.round(s.day_pct) + '%</span>');
+  if (s.cooling && !s.overheat) t.push('<span class="tag warn">둔화 ' + pct(s.from_high_pct, 1) + '</span>');
+  if (s.cooling && s.overheat) t.push('<span class="tag warn">고점 ' + pct(s.from_high_pct, 1) + '</span>');
+  if (s.vol_mult != null && s.vol_mult >= 2) t.push('<span class="tag vol">거래량 ' + multStr(s.vol_mult) + '</span>');
+  else if (s.vol_mult == null && s.vol_ratio != null && s.vol_ratio >= 2) t.push('<span class="tag vol">거래량 ' + multStr(s.vol_ratio) + '</span>');
+  if (!opts.noFresh) t.push(ageBadge(s));
+  if (s.is_watch && !opts.noWatch) t.push('<span class="tag">관심</span>');
+  return t.join('');
+}
+function stockTags(s){ return stockBadges(s); }
+
+/* ------------------------------------------------------------ render: status */
+function renderSrvBar(){
+  const bar = $('#srvBar'), txt = $('#srvBarText');
+  if (!bar || !txt) return;
+  bar.classList.remove('ok', 'err', 'connecting', 'idle');
+  if (!S.server) { bar.classList.add('idle'); txt.textContent = '미연결 — 탭해서 PC 서버 주소 입력'; return; }
+  if (S.conn === 'ok') { bar.classList.add('ok'); txt.textContent = S.server + ' · 연결됨'; }
+  else if (S.conn === 'err') { bar.classList.add('err'); txt.textContent = S.server + ' · 연결 실패'; }
+  else { bar.classList.add('connecting'); txt.textContent = S.server + ' · 연결 중…'; }
+}
+
+function renderStatus(){
+  const d = S.data;
+  const el = $('#status'), tx = $('#stText'), ag = $('#stAge');
+  const btn = $('#refreshBtn');
+  btn.classList.toggle('spin', S.refreshing);
+  btn.disabled = S.refreshing;
+  renderSrvBar();
+  const sb = $('#srcBadge');
+  const bn = $('#banner');
+  if (!S.server) {
+    tx.textContent = '서버 미연결 — PC 서버 주소를 넣어 주세요';
+    ag.textContent = '';
+    sb.className = 'src-badge';
+    el.classList.remove('warn'); el.classList.remove('bad'); el.classList.add('idle');
+    bn.hidden = true;
+    $('#feedNote').textContent = FEED_DEFAULT;
+    return;
+  }
+  if (S.conn !== 'ok' || !d) {
+    sb.className = 'src-badge';
+    ag.textContent = '';
+    if (S.conn === 'err') {
+      tx.textContent = '서버 연결 실패 — 서버·주소를 확인해 주세요';
+      el.classList.remove('warn', 'idle'); el.classList.add('bad');
+      bn.hidden = false; bn.className = 'banner bad'; bn.textContent = '❌ 서버 연결 실패: ' + connErrText();
+    } else {
+      tx.textContent = S.refreshing ? '서버에 연결하는 중…' : '연결 대기 중';
+      el.classList.add('warn'); el.classList.remove('bad', 'idle');
+      bn.hidden = true;
+    }
+    $('#feedNote').textContent = FEED_DEFAULT;
+    return;
+  }
+  const fx = d.fx || {};
+  const st = d.stats || {};
+  const qs = st.quote_source || 'cnbc';
+  const smode = st.source_mode || '';
+  let btxt = qs === 'toss' ? 'Toss 실시간' : (smode === 'yahoo' ? 'Yahoo' : 'CNBC 실시간');
+  if (qs !== 'toss' && st.toss_ready) btxt += ' (폴백)';
+  sb.textContent = btxt;
+  sb.className = 'src-badge show' + (qs === 'toss' ? ' toss' : (st.toss_ready ? ' fallback' : ''));
+  sb.title = qs === 'toss' ? '토스증권 Open API 실시간 시세(체결 시각)' : (st.toss_ready ? '토스 연결 실패로 대체 시세로 동작 중' : 'PC 서버에 토스 자격증명이 없어 대체 시세(CNBC/Yahoo)로 동작 중');
+  const ageNow = dataAgeSec() || 0;
+  const staleNow = isStaleData();
+  let txt = (d.session_label || '—') + ' · 환율 ' + nf.format(Math.round(fx.usdkrw || 0)) + '원' + (fx.stale ? '(캐시)' : '');
+  if (staleNow) txt = (d.session_label || '—') + ' · ' + (d.block_reason || '시세 지연 — 세력 포착·신호 차단');
+  else if (S.refreshing) txt = (d.session_label || '—') + ' · 갱신 중…';
+  else if (st.count != null) txt = (d.session_label || '—') + ' · 실시간 ' + (st.fresh || 0) + '/' + st.count + ' · 환율 ' + nf.format(Math.round(fx.usdkrw || 0)) + '원' + (fx.stale ? '(캐시)' : '');
+  tx.textContent = txt;
+  el.classList.remove('idle');
+  el.classList.toggle('warn', staleNow && ageNow < 180);
+  el.classList.toggle('bad', staleNow && ageNow >= 180);
+  const fetched = (d.last_fetch_ts || 0);
+  ag.textContent = fetched ? (ageNow < 5 ? '시세 방금' : '시세 ' + ageNow + '초 전') : '';
+  ag.title = fetched ? ('서버 응답 ' + hms(fetched) + ' · 체결 나이 ' + ageNow + '초') : '';
+  ag.classList.toggle('old', ageNow >= 60);
+  $('#feedNote').textContent = d.feed_note || FEED_DEFAULT;
+
+  const msgs = [];
+  if (staleNow) msgs.push((ageNow >= 180 ? '🔴 ' : '🟡 ') + '시세 지연 ' + ageNow + '초 — 세력 포착·신호 자동 차단 · 마지막 시세 ' + (fetched ? hms(fetched) : '—'));
+  if (S.loadErr) msgs.push(S.loadErr);
+  if (d.error_note && !staleNow) msgs.push('일부 데이터 누락: ' + d.error_note);
+  if (msgs.length) { bn.hidden = false; bn.className = 'banner' + (staleNow && ageNow >= 180 ? ' bad' : ''); bn.textContent = msgs.join(' · '); }
+  else bn.hidden = true;
+}
+
+/* ---- disconnected guide: KST clock + market hours + connect steps ---- */
+function kstDate(){
+  const now = new Date();
+  return new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 9 * 3600000);
+}
+function curSessionId(){
+  const k = kstDate(); const m = k.getHours() * 60 + k.getMinutes();
+  if (m >= 600 && m < 1080) return 'day';
+  if (m >= 1080 && m < 1410) return 'pre';
+  if (m >= 360 && m < 600) return 'post';
+  return 'reg';
+}
+function tickClock(){
+  const t = $('#gClockTime'); if (!t) return;
+  const k = kstDate();
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][k.getDay()];
+  const dd = $('#gClockDate');
+  if (dd) dd.textContent = k.getFullYear() + '.' + pad2(k.getMonth() + 1) + '.' + pad2(k.getDate()) + ' (' + wd + ') · 한국시간(KST)';
+  t.textContent = pad2(k.getHours()) + ':' + pad2(k.getMinutes()) + ':' + pad2(k.getSeconds());
+  const sid = curSessionId();
+  const s = SESSIONS.filter(function(x){ return x.id === sid; })[0];
+  const gs = $('#gClockSess');
+  if (gs) gs.innerHTML = '지금은 <b>' + s.name + '</b> 시간 (' + s.desc + ')';
+  $$('.sess-row[data-sess]').forEach(function(r){ r.classList.toggle('now', r.getAttribute('data-sess') === sid); });
+}
+function renderGuideStatic(){
+  const el = $('#guideWrap');
+  if (!el || el.getAttribute('data-built') === '1') return;
+  el.setAttribute('data-built', '1');
+  el.innerHTML =
+    '<div class="guide">' +
+      '<div class="guide-top"><span class="g-pill" id="gState">🔌 서버 미연결</span><span class="g-pill err" id="gErrPill" hidden>연결 실패</span></div>' +
+      '<h2>PC 단독 서버에 연결하면 실시간 시세가 떠요</h2>' +
+      '<p class="g-sub">토스증권 Open API 키는 공개 사이트에 넣지 않아요. 대신 <b>내 PC에서 켠 급등주 캐치 서버</b>가 받아오는 실제 시세를 이 앱이 그대로 불러와요. 연결 전에는 시세를 전혀 보여주지 않아요 — 가짜·옛 마감가를 실시간처럼 표시하지 않아요.</p>' +
+      '<div class="gclock"><div class="gdate" id="gClockDate">—</div><div class="gtime" id="gClockTime">--:--:--</div><div class="gsess" id="gClockSess">—</div></div>' +
+      '<div class="sess-tbl" aria-label="미국장 시간표(한국시간)">' +
+        SESSIONS.map(function(x){ return '<div class="sess-row" data-sess="' + x.id + '"><span class="sdot"></span><span class="sn">' + x.name + '</span><span class="stm">' + x.desc + '</span></div>'; }).join('') +
+      '</div>' +
+      '<div class="gnote">한국시간(KST) 기준 시간표 · 미국 서머타임 기간에는 1시간 빨라져요. 실제 세션 판정은 서버가 알려줘요.</div>' +
+      '<div id="gErrBox" hidden></div>' +
+      '<div class="gsec"><h3>🔌 PC 서버 연결법 3줄</h3>' +
+        '<ol class="gsteps">' +
+          '<li>PC에서 <code>surge-catch-standalone</code> 폴더의 <code>server.py</code>를 켜요 — <code>python server.py --open</code> (검은 창은 <b>최소화</b>만, 끄면 시세가 끊겨요).</li>' +
+          '<li>검은 창에 뜬 주소를 복사해요 — 같은 Wi-Fi면 <code>http://192.168.x.x:8787</code>.</li>' +
+          '<li>아래 <b>🔌 서버 주소 입력</b>을 눌러 그 주소를 넣고 <b>저장</b>! 연결되면 바로 실시간 시세가 떠요.</li>' +
+        '</ol>' +
+      '</div>' +
+      '<div class="gsec"><h3>📡 밖(LTE/5G)에서도 · Tailscale</h3>' +
+        '<p>PC와 폰에 무료 <b>Tailscale</b>을 설치해 같은 계정으로 로그인 → PC에서 <code>tailscale serve --bg 8787</code> 를 한 번 실행하면 <code>https://…ts.net</code> 주소가 생겨요. 그 주소를 서버 주소에 넣으면 밖에서도·홈 화면 앱에서도 내 PC의 토스 실시간을 그대로 봐요.</p>' +
+        '<p>같은 Wi-Fi인데 <code>http://</code> 로는 안 될 때: PC 방화벽에서 개인 네트워크 8787 허용, 그리고 서버 패키지가 <b>CORS 허용 헤더</b>가 들어간 최신 버전인지 확인해 주세요.</p>' +
+      '</div>' +
+      '<div class="gwarn">⚠️ 이 앱은 <code>https://</code> 주소예요. 브라우저 보안 정책(Mixed Content) 때문에 https 화면에서 <code>http://192.168.x.x:8787</code> 같은 http 주소 호출은 막혀요. → 앱·밖에서는 <b>https:// 터널(Tailscale Serve 등)</b> 주소를 쓰거나, 집 Wi-Fi에선 폰 크롬으로 <code>http://192.168.x.x:8787</code> 을 직접 열어 홈 화면에 추가해 주세요(그 화면도 설치형 앱이에요).</div>' +
+      '<div class="gbtns">' +
+        '<button class="gbtn primary" type="button" data-goserver>🔌 서버 주소 입력</button>' +
+        '<button class="gbtn" type="button" id="gInstallBtn">📲 홈 화면 설치</button>' +
+      '</div>' +
+      '<div class="gsec"><h3>🥒 피클 미니앱으로 바로 보기</h3>' +
+        '<p>PC 서버 없이도 볼 수 있어요: <b>피클 앱 → 미니앱 → 「급등주 캐치」</b>. (미니앱 백엔드는 토스 자격증명이 없어 CNBC·Yahoo 실시간으로 자동 폴백돼요 — 상태줄 배지에 원천을 정직하게 표시해요.)</p>' +
+      '</div>' +
+    '</div>';
+}
+function renderGuideState(){
+  renderGuideStatic();
+  const st = $('#gState'), ep = $('#gErrPill'), eb = $('#gErrBox');
+  if (!st) return;
+  st.classList.remove('err');
+  if (S.conn === 'err') {
+    st.textContent = '⚠️ 서버 연결 실패';
+    st.classList.add('err');
+    if (ep) ep.hidden = true;
+    if (eb) { eb.hidden = false; eb.innerHTML = '<div class="gwarn bad">' + esc(connErrText()) + '</div>'; }
+  } else if (S.conn === 'connecting') {
+    st.textContent = '⏳ 서버에 연결하는 중…';
+    if (ep) ep.hidden = true;
+    if (eb) eb.hidden = true;
+  } else {
+    st.textContent = '🔌 서버 미연결';
+    if (ep) ep.hidden = true;
+    if (eb) eb.hidden = true;
+  }
+  tickClock();
+}
+function updateConnView(){
+  const live = isConnected();
+  const gw = $('#guideWrap'), lw = $('#liveWrap');
+  if (gw) gw.hidden = live;
+  if (lw) lw.hidden = !live;
+  if (!live) renderGuideState();
+}
+function tickAge(){
+  tickClock();
+  if (!S.server) return;
+  const st = isStaleData();
+  renderStatus();
+  if (S.data && st !== S.lastStale) {
+    S.lastStale = st;
+    renderHero(); renderCatch(); renderCand(); renderSettings();
+    if (S.sheetTicker) renderSheet();
+  }
+  if (S.data && S.interval === 'manual') {
+    const sec = Math.floor(nowSec());
+    if (sec % 5 === 0 && S._lastSlowTick !== sec) { S._lastSlowTick = sec; renderCatch(); renderCand(); }
+  }
+}
+
+/* ------------------------------------------------------------ render: hero */
+function heroCopyBtn(tk){
+  return '<button type="button" class="hero-copy" data-copy="' + esc(tk) + '" aria-label="' + esc(tk) + ' 티커 복사">복사</button>';
+}
+function renderHero(){
+  const d = S.data;
+  const el = $('#hero');
+  if (!d) { el.innerHTML = '<div class="hero-empty"><b>시세 불러오는 중…</b><span>잠시만요</span></div>'; el.removeAttribute('data-tk'); return; }
+  const staleNow = isStaleData();
+  const ageNow = dataAgeSec() || 0;
+  const tsRaw = d.top_signal;
+  const tsStock = tsRaw ? stockOf(tsRaw.ticker) : null;
+  const ts = (!staleNow && tsRaw && !(tsStock && stockStale(tsStock))) ? tsRaw : null;
+  if (ts) {
+    el.setAttribute('data-tk', ts.ticker);
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    const kindTxt = ts.kind === 'ENTRY' ? '세력 진입 의심' : '세력 이탈 의심';
+    el.innerHTML =
+      '<div class="hero-lab"><span>지금 가장 큰 신호</span><span class="hero-more">상세 ›</span></div>' +
+      '<div class="hero-kind"><span class="htag">' + kindTxt + '</span><span class="hero-age">' + hms(ts.signal_ts) + ' · ' + agoStr(ts.signal_age) + ' 전</span></div>' +
+      '<div class="hero-tk"><span class="sym">' + esc(ts.ticker) + '</span>' + ((ts.ko_name || ts.name) ? '<span class="nm">' + esc(ts.ko_name || ts.name || '') + '</span>' : '') + heroCopyBtn(ts.ticker) + '</div>' +
+      '<div class="hero-px">' + won(ts.price_krw) + '<span>' + usd(ts.price_usd) + '</span></div>' +
+      '<div class="hero-mets">' +
+        '<div><em>1분</em><b class="' + clsOf(ts.chg_1m) + '">' + pct(ts.chg_1m) + '</b></div>' +
+        '<div><em>3분</em><b class="' + clsOf(ts.chg_3m) + '">' + pct(ts.chg_3m) + '</b></div>' +
+        '<div><em>거래량</em><b>' + multStr(ts.vol_mult) + '</b></div>' +
+        '<div><em>고점 대비</em><b class="' + clsOf(ts.from_high_pct) + '">' + pct(ts.from_high_pct) + '</b></div>' +
+      '</div>' +
+      '<div class="hero-reason">' + esc(ts.reason || '') + '</div>';
+    return;
+  }
+  if (staleNow) {
+    el.removeAttribute('data-tk');
+    el.removeAttribute('role');
+    el.removeAttribute('tabindex');
+    el.innerHTML = '<div class="hero-lab">지금 가장 큰 신호</div>' +
+      '<div class="hero-empty"><b>' + (ageNow >= 180 ? '🔴 ' : '🟡 ') + esc(d.block_reason || '시세 지연 — 세력 포착·신호 차단') + '</b>' +
+      '<span>마지막 시세 ' + ageNow + '초 전. 60초 이상 지연되면 세력 포착과 진입·이탈 신호를 꺼요.</span></div>';
+    return;
+  }
+  const smRaw = d.top_sm;
+  const smStock = smRaw ? stockOf(smRaw.ticker) : null;
+  const sm = (!staleNow && smRaw && !(smStock && stockStale(smStock))) ? smRaw : null;
+  if (sm) {
+    el.setAttribute('data-tk', sm.ticker);
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    const smCls = sm.state === 'distribution' ? 'htag warn' : 'htag';
+    el.innerHTML =
+      '<div class="hero-lab"><span>지금 세력 포착 · 거래량·가격 패턴 추정</span><span class="hero-more">상세 ›</span></div>' +
+      '<div class="hero-kind"><span class="' + smCls + '">' + esc(sm.label || '') + '</span><span class="hero-age">' + (sm.age_sec != null ? agoStr(sm.age_sec) + ' 전 체결' : '') + '</span></div>' +
+      '<div class="hero-tk"><span class="sym">' + esc(sm.ticker) + '</span>' + ((sm.ko_name || sm.name) ? '<span class="nm">' + esc(sm.ko_name || sm.name || '') + '</span>' : '') + heroCopyBtn(sm.ticker) + '</div>' +
+      '<div class="hero-px">' + won(sm.price_krw) + '<span>' + usd(sm.price_usd) + '</span></div>' +
+      '<div class="hero-mets">' +
+        '<div><em>당일</em><b class="' + clsOf(sm.day_pct) + '">' + pct(sm.day_pct) + '</b></div>' +
+        '<div><em>1분</em><b class="' + clsOf(sm.chg_1m) + '">' + pct(sm.chg_1m) + '</b></div>' +
+        '<div><em>3분</em><b class="' + clsOf(sm.chg_3m) + '">' + pct(sm.chg_3m) + '</b></div>' +
+        '<div><em>고점 대비</em><b class="' + clsOf(sm.from_high_pct) + '">' + pct(sm.from_high_pct) + '</b></div>' +
+      '</div>' +
+      '<div class="hero-reason">' + esc(sm.evidence || '') + '</div>';
+    return;
+  }
+  const m = d.top_mover;
+  el.removeAttribute('data-tk');
+  el.removeAttribute('role');
+  el.removeAttribute('tabindex');
+  el.innerHTML = '<div class="hero-lab">지금 가장 큰 신호</div>' +
+    '<div class="hero-empty"><b>지금은 진입·이탈 신호가 없어요</b>' +
+    '<span>' + (m ? '가장 큰 1분 움직임: ' + esc(m.ticker) + (m.ko_name ? ' ' + esc(m.ko_name) : '') + ' ' + pct(m.chg_1m) + ' · 3분 ' + pct(m.chg_3m) + ' · 거래량 ' + multStr(m.vol_mult) : '최근 1분봉 거래량이 평소보다 터지고 가격이 고가권을 지키면 여기에 떠요') + '</span></div>';
+}
+
+/* ------------------------------------------------------------ render: catch list */
+function catchStocks(){
+  const arr = ((S.data && S.data.stocks) || []).filter(s => s.has_chart || s.chart_err);
+  function rank(s){
+    if (s.signal === 'ENTRY') return 0;
+    if (s.signal === 'EXIT') return 1;
+    if (s.has_chart) return 2;
+    return 3;
+  }
+  function score(s){
+    return Math.max(Math.abs(s.chg_1m || 0), Math.abs(s.chg_3m || 0) / 1.7, Math.abs(s.day_pct || 0) / 10);
+  }
+  return arr.sort(function(a, b){
+    const r = rank(a) - rank(b);
+    if (r) return r;
+    return score(b) - score(a);
+  });
+}
+function catchRow(s){
+  const head = '<div class="row-head"><div class="row-title"><b class="tk">' + esc(s.ticker) + '</b>' + nameHtml(s) + '</div>' + rowActions(s) + '</div>';
+  if (!s.has_chart) {
+    const tags = ageBadge(s) + (s.chart_err ? '<span class="tag">' + esc(s.chart_err) + '</span>' : '') +
+      smBadge(s) + (isCoin(s) ? '<span class="tag up">동전주</span>' : '') + (isRisk(s) ? '<span class="tag warn">위험</span>' : '') +
+      (s.overheat ? '<span class="tag warn">과열 +' + Math.round(s.day_pct) + '%</span>' : '');
+    return '<div class="row" data-tk="' + esc(s.ticker) + '" role="button" tabindex="0">' + head +
+      '<div class="row-body"><div class="row-info"><div class="tags">' + tags + '</div>' +
+      '<div class="row-sub">오늘 이 세션 1분봉 없음 · ' + (s.fresh ? '방금 체결' : '마지막 체결 ' + agoStr(s.age_sec) + ' 전') + '</div></div>' +
+      '<div class="row-r"><div class="px">' + won(s.price_krw) + '<span class="usd">' + usd(s.price_usd) + '</span></div>' +
+      '<div class="mv ' + clsOf(s.day_pct) + '">당일 ' + pct(s.day_pct) + '</div></div></div></div>';
+  }
+  const mainChg = s.chg_1m != null ? s.chg_1m : s.chg_3m;
+  const mainLabel = s.chg_1m != null ? '1분 ' : '3분 ';
+  const hasChg = s.chg_1m != null || s.chg_3m != null;
+  const mv = hasChg
+    ? '<div class="mv ' + clsOf(mainChg) + '">' + mainLabel + pct(mainChg) + (s.chg_1m != null ? '<span class="q">3분 ' + pct(s.chg_3m) + '</span>' : '') + '</div>'
+    : '<div class="mv ' + clsOf(s.day_pct) + '">당일 ' + pct(s.day_pct) + '</div>';
+  const vmTxt = s.vol_mult != null ? multStr(s.vol_mult) : (s.vol_ratio != null ? multStr(s.vol_ratio) + '(평소)' : '—');
+  const sub = '당일 ' + pct(s.day_pct) + ' · 거래량 ' + vmTxt + (s.cooling ? '' : ' · 고점 ' + pct(s.from_high_pct, 1));
+  return '<div class="row" data-tk="' + esc(s.ticker) + '" role="button" tabindex="0">' + head +
+    '<div class="row-body"><div class="row-info"><div class="tags">' + stockBadges(s) + '</div>' +
+    '<div class="row-sub">' + sub + '</div>' + smLine(s) + '</div>' +
+    '<div class="row-r"><div class="px">' + won(s.price_krw) + '<span class="usd">' + usd(s.price_usd) + '</span></div>' + mv + '</div></div></div>';
+}
+function renderCatch(){
+  const d = S.data;
+  const list = $('#catchList');
+  if (!d) { list.innerHTML = '<div class="empty">시세를 불러오는 중이에요…</div>'; $('#catchCount').textContent = ''; return; }
+  const arr = catchStocks();
+  const nSig = arr.filter(function(s){ return s.signal; }).length;
+  $('#catchCount').textContent = arr.length + '종목 추적' + (nSig ? ' · 신호 ' + nSig : '');
+  if (!arr.length) {
+    list.innerHTML = '<div class="empty">' + (isStaleData() ? '시세가 지연(또는 응답 실패) 상태라 1분봉 종목이 없어요.<br>서버 상태를 확인한 뒤 새로고침해 주세요.' : '1분봉을 받은 종목이 없어요.<br>잠시 뒤 새로고침해 주세요.') + '</div>';
+    return;
+  }
+  list.innerHTML = arr.map(catchRow).join('');
+}
+
+/* ------------------------------------------------------------ render: candidates */
+function byDay(a, b){ return (b.day_pct == null ? -999 : b.day_pct) - (a.day_pct == null ? -999 : a.day_pct) || (b.volume || 0) - (a.volume || 0); }
+function sessionMatch(sess, id){
+  if (id === 'all') return true;
+  if (id === 'after') return sess === 'post' || sess === 'closed';
+  if (id === 'pre') return sess === 'pre';
+  if (id === 'reg') return sess === 'reg';
+  return true;
+}
+function matchesQuery(s){
+  const q = (S.query || '').trim().toLowerCase();
+  if (!q) return true;
+  return String(s.ticker || '').toLowerCase().indexOf(q) >= 0 ||
+    String(s.name || '').toLowerCase().indexOf(q) >= 0 ||
+    String(s.ko_name || '').toLowerCase().indexOf(q) >= 0;
+}
+function candidateArr(){
+  const all = ((S.data && S.data.stocks) || []).slice();
+  let arr = all;
+  if (S.session !== 'all') arr = arr.filter(function(s){ return sessionMatch(s.session, S.session); });
+  if (S.coinOnly) arr = arr.filter(function(s){ return isCoin(s); });
+  if (S.under10k) arr = arr.filter(function(s){ return s.price_krw != null && s.price_krw <= 10000; });
+  if (S.hideRisk) arr = arr.filter(function(s){ return !isRisk(s); });
+  if (S.query && S.query.trim()) arr = arr.filter(matchesQuery);
+  const f = S.rank;
+  if (f === 'watch') return watchlist().map(function(t){ return arr.find(function(s){ return s.ticker === t; }); }).filter(Boolean);
+  if (f === 'smart') return arr.filter(function(s){
+      return !isStaleData() && !stockStale(s) && s.sm && (s.sm.state === 'strong' || s.sm.state === 'early' || s.sm.state === 'distribution');
+    })
+    .sort(function(a, b){ return (b.sm.score || 0) - (a.sm.score || 0); });
+  if (f === 'drop') return arr.filter(function(s){ return s.day_pct != null && s.day_pct < 0; }).sort(function(a, b){ return a.day_pct - b.day_pct; });
+  if (f === 'value') return arr.sort(function(a, b){ return tradeVal(b) - tradeVal(a); });
+  if (f === 'volume') return arr.sort(function(a, b){ return (b.volume || 0) - (a.volume || 0); });
+  if (f === 'hot') return arr.sort(function(a, b){
+    const va = volSurgeOf(a), vb = volSurgeOf(b);
+    return (vb == null ? -1 : vb) - (va == null ? -1 : va);
+  });
+  if (f === 'late') return arr.sort(byDay).slice(4, 8);
+  return arr.sort(byDay);
+}
+function renderListChips(){
+  $('#rankTabs').innerHTML = RANK_TABS.map(function(t){
+    return '<button class="chip' + (S.rank === t.id ? ' on' : '') + '" data-rank="' + t.id + '" role="tab" aria-selected="' + (S.rank === t.id) + '"' +
+      (t.id === 'hot' ? ' title="거래량 급증 배수 순"' : '') + '>' + t.label + '</button>';
+  }).join('');
+  $('#filterChips').innerHTML =
+    '<button class="chip' + (S.coinOnly ? ' on' : '') + '" data-toggle="coin" aria-pressed="' + S.coinOnly + '">동전주만($1↓)</button>' +
+    '<button class="chip' + (S.under10k ? ' on' : '') + '" data-toggle="under10k" aria-pressed="' + S.under10k + '">1만원 이하</button>' +
+    '<label class="chk-chip"><input type="checkbox" id="hideRiskChk"' + (S.hideRisk ? ' checked' : '') + '>위험 종목 숨기기</label>';
+  $('#sessionChips').innerHTML = SESSION_TABS.map(function(t){
+    return '<button class="chip' + (S.session === t.id ? ' on' : '') + '" data-session="' + t.id + '" aria-pressed="' + (S.session === t.id) + '">' + t.label + '</button>';
+  }).join('');
+}
+function candSub(s){
+  const f = S.rank;
+  const parts = [];
+  const fx = (S.data && S.data.fx && S.data.fx.usdkrw) || 0;
+  if (f === 'value') {
+    if (s.tv_source === 'toss' && s.amount_krw != null) {
+      parts.push('거래대금 ' + krwShort(s.amount_krw) + ' (' + tvStr(s) + ' · 토스)');
+    } else {
+      parts.push('추정 거래대금 ' + tvStr(s));
+      if (fx) parts.push('약 ' + krwShort(tradeVal(s) * fx));
+    }
+    if (s.rank_amt_day != null) parts.push('토스 당일 거래대금 ' + s.rank_amt_day + '위');
+    else if (s.rank_amt != null) parts.push('토스 실시간 거래대금 ' + s.rank_amt + '위');
+    if (s.vol_ratio != null) parts.push('평소 대비 ' + multStr(s.vol_ratio));
+  } else if (f === 'smart') {
+    parts.push((s.sm && s.sm.evidence) || '거래량·가격 패턴 근거 없음');
+  } else if (f === 'volume') {
+    parts.push('거래량 ' + volFmt(s.volume));
+    if (s.rank_vol_day != null) parts.push('토스 당일 거래량 ' + s.rank_vol_day + '위');
+    else if (s.rank_vol != null) parts.push('토스 실시간 거래량 ' + s.rank_vol + '위');
+    if (s.vol_ratio != null) parts.push('평소 대비 ' + multStr(s.vol_ratio));
+    if (s.chg_1m != null) parts.push('1분 ' + pct(s.chg_1m));
+  } else if (f === 'hot') {
+    const vs = volSurgeOf(s);
+    parts.push('급증 ' + multStr(vs) + (s.vol_mult != null ? ' (1분)' : ' (일평균 대비)'));
+    if (s.chg_1m != null) parts.push('1분 ' + pct(s.chg_1m));
+    parts.push('거래량 ' + volFmt(s.volume));
+  } else {
+    parts.push('거래량 ' + volFmt(s.volume));
+    if (s.chg_1m != null) parts.push('1분 ' + pct(s.chg_1m));
+    else if (s.chg_3m != null) parts.push('3분 ' + pct(s.chg_3m));
+    if (s.vol_mult != null) parts.push('1분 배수 ' + multStr(s.vol_mult));
+    else if (s.vol_ratio != null) parts.push('평소 대비 ' + multStr(s.vol_ratio));
+  }
+  return parts.join(' · ');
+}
+function candRow(s, rankNum){
+  const isSmart = S.rank === 'smart';
+  return '<div class="row" data-tk="' + esc(s.ticker) + '" role="button" tabindex="0">' +
+    '<div class="row-head">' + (rankNum ? '<span class="rank">' + rankNum + '</span>' : '') +
+    '<div class="row-title"><b class="tk">' + esc(s.ticker) + '</b>' + nameHtml(s) + '</div>' + rowActions(s) + '</div>' +
+    '<div class="row-body"><div class="row-info"><div class="tags">' + stockBadges(s, { noWatch: true }) + '</div>' +
+    '<div class="row-sub">' + esc(candSub(s)) + '</div>' + (isSmart ? '' : smLine(s)) + '</div>' +
+    '<div class="row-r"><div class="px">' + won(s.price_krw) + '<span class="usd">' + usd(s.price_usd) + '</span></div>' +
+    '<div class="mv ' + clsOf(s.day_pct) + '">' + pct(s.day_pct) + '</div></div></div></div>';
+}
+function renderCand(){
+  renderListChips();
+  const list = $('#candList');
+  const d = S.data;
+  const meta = $('#listMeta'), cnt = $('#listCount');
+  const sw = $('#searchWrap'); if (sw) sw.classList.toggle('has', !!S.query);
+  if (!d) {
+    list.innerHTML = '<div class="empty">' + (S.server ? '서버에 연결하는 중이에요…' : '🔌 PC 서버를 연결하면 후보 목록이 여기에 표시돼요.') + '</div>';
+    meta.textContent = ''; cnt.textContent = '';
+    const ls0 = $('#listStale'); if (ls0) ls0.hidden = true;
+    return;
+  }
+  const arr = candidateArr();
+  meta.textContent = '정렬: ' + (RANK_LABEL[S.rank] || S.rank);
+  cnt.textContent = arr.length + '종목' + (S.hideRisk ? ' · 위험 숨김' : '') + (S.query ? ' · 검색' : '');
+  if (!arr.length) {
+    let msg = '조건에 맞는 종목이 없어요.';
+    if (S.query && S.query.trim()) msg = '검색어 "' + esc(S.query.trim()) + '"에 맞는 종목이 없어요.' + (S.rank === 'smart' && isStaleData() ? '<br>지금은 시세가 지연돼 세력 포착을 자동으로 차단했어요.' : '');
+    else if (S.rank === 'watch') msg = '관심종목이 비어 있어요. 행의 ♥를 누르거나 설정·추가 탭에서 티커를 더해 보세요.';
+    else if (S.rank === 'drop') msg = '조건에 맞는 급하락 종목이 없어요. 필터를 풀어 보세요.';
+    else if (S.rank === 'late') msg = '5~8위 후발 후보가 없을 만큼 종목이 적어요. 필터를 풀어 보세요.';
+    else if (S.rank === 'smart' && isStaleData()) msg = '시세가 지연돼 세력 포착을 자동으로 차단했어요.<br>신선한 시세가 돌아오면 다시 표시돼요.';
+    else if (S.rank === 'smart') msg = '지금은 세력 포착으로 잡힌 종목이 없어요.';
+    list.innerHTML = '<div class="empty">' + msg + '</div>';
+  } else {
+    list.innerHTML = arr.map(function(s, i){
+      const rn = (S.rank === 'watch') ? 0 : (S.rank === 'late' ? i + 5 : i + 1);
+      return candRow(s, rn);
+    }).join('');
+  }
+  const th = (d && d.thresholds) || {};
+  const staleNow = isStaleData();
+  const ageNow = dataAgeSec() || 0;
+  const smBlocked = (d.stocks || []).filter(function(s){
+    return s.sm && (s.sm.state === 'strong' || s.sm.state === 'early' || s.sm.state === 'distribution') && (staleNow || stockStale(s));
+  }).length;
+  const ls = $('#listStale');
+  if (ls) {
+    if (staleNow || smBlocked > 0) {
+      ls.hidden = false;
+      ls.className = 'banner' + (staleNow && ageNow >= 180 ? ' bad' : '');
+      ls.textContent = (staleNow ? ((ageNow >= 180 ? '🔴 ' : '🟡 ') + '시세 지연 ' + ageNow + '초 — 세력 포착 자동 차단 · ') : '') + '지연 종목 ' + smBlocked + '개는 세력 포착에서 자동으로 뺐어요.';
+    } else ls.hidden = true;
+  }
+  const riskRule = '위험 = $' + (th.risk_max_price != null ? th.risk_max_price : 0.10) + ' 미만 초저가 · 추정 거래대금 $' +
+    Math.round((th.risk_min_turnover != null ? th.risk_min_turnover : 100000) / 1000) + 'K 미만 · 시가총액 $' +
+    Math.round((th.risk_min_mcap != null ? th.risk_min_mcap : 30000000) / 1e6) + 'M 미만.';
+  $('#candNote').textContent = (RANK_NOTE[S.rank] || '') + ' ' + riskRule + (S.rank === 'smart' ? ' 지연으로 제외한 종목 ' + smBlocked + '개.' : '') + ' 무료 공개 시세 기준 · 참고용으로만 봐 주세요.';
+}
+
+/* ------------------------------------------------------------ render: log */
+function renderLogBadge(){
+  const b = $('#logBadge');
+  if (!b) return;
+  if (S.logBadge > 0) { b.hidden = false; b.textContent = S.logBadge > 9 ? '9+' : String(S.logBadge); }
+  else b.hidden = true;
+}
+function renderLog(){
+  const list = $('#logList');
+  const d = S.data;
+  const logs = (d && d.log) || [];
+  $('#clearLogBtn').classList.toggle('armed', S.clearArmed);
+  $('#clearLogBtn').textContent = S.clearArmed ? '한 번 더 누르면 비워요' : '로그 비우기';
+  if (!logs.length) {
+    list.innerHTML = '<div class="empty">' + (!isConnected() ? '서버를 연결하면 새 신호가 여기에 쌓여요.' : '아직 기록된 신호가 없어요.<br>진입·이탈 의심 신호가 잡히면 여기에 쌓여요.') + '</div>';
+    return;
+  }
+  // 오래된 것부터 보면서 EXIT에 직전 ENTRY 짝을 찾는다
+  const entries = {};
+  const pair = {};
+  logs.slice().reverse().forEach(function(l){
+    if (l.kind === 'ENTRY') entries[l.ticker] = l;
+    else if (l.kind === 'EXIT' && entries[l.ticker]) { pair[l.id] = entries[l.ticker]; delete entries[l.ticker]; }
+  });
+  list.innerHTML = logs.map(function(l){
+    const isExit = l.kind === 'EXIT';
+    let pairHtml = '';
+    if (isExit && pair[l.id]) {
+      const e = pair[l.id];
+      const mins = Math.max(0, Math.round((l.ts - e.ts) / 60 * 10) / 10);
+      pairHtml = '<div class="log-pair">진입 ' + hms(e.ts) + ' → 이탈 ' + hms(l.ts) + ' (' + mins + '분)</div>';
+    }
+    const lsto = stockOf(l.ticker);
+    const lko = lsto && lsto.ko_name ? '<span class="nm" style="font-size:12.5px">· ' + esc(lsto.ko_name) + '</span>' : '';
+    return '<div class="logrow" data-tk="' + esc(l.ticker) + '">' +
+      '<div class="log-top"><span class="tag ' + (isExit ? 'down' : 'up') + '">' + (isExit ? '세력 이탈 의심' : '세력 진입 의심') + '</span><b>' + esc(l.ticker) + '</b>' + lko +
+      '<span class="log-time">' + hms(l.ts) + '</span></div>' +
+      '<div class="log-px">' + won(l.price_krw) + '<span class="usd">' + usd(l.price_usd) + '</span></div>' +
+      '<div class="log-reason">' + esc(l.reason || '') + '</div>' + pairHtml + '</div>';
+  }).join('');
+}
+
+/* ------------------------------------------------------------ render: settings */
+function renderSettings(){
+  const d = S.data;
+  const th = (d && d.thresholds) || {};
+
+  // 🔌 서버 주소
+  const si = $('#srvInput');
+  if (si && document.activeElement !== si) si.value = S.server || '';
+  const ss = $('#srvState');
+  if (ss) {
+    ss.className = 'srv-state';
+    if (!S.server) { ss.classList.add('warn'); ss.textContent = '🔌 서버 미연결 — PC 서버 주소를 넣고 저장해 주세요.'; }
+    else if (S.conn === 'ok') { ss.classList.add('ok'); ss.textContent = '✅ 연결됨 · ' + S.server + (S.connAt ? ' · 마지막 응답 ' + hms(Math.floor(S.connAt / 1000)) : ''); }
+    else if (S.conn === 'err') { ss.classList.add('err'); ss.textContent = '❌ 연결 실패 — ' + connErrText(); }
+    else { ss.classList.add('warn'); ss.textContent = '⏳ 연결 중… ' + S.server; }
+  }
+
+  // 새로고침 주기
+  const ich = $('#intervalChips');
+  if (ich) {
+    ich.innerHTML = INTERVALS.map(function(t){
+      return '<button type="button" class="chip sm' + (S.interval === t.id ? ' on' : '') + '" data-interval="' + t.id + '" role="radio" aria-checked="' + (S.interval === t.id) + '">' + t.label + '</button>';
+    }).join('');
+  }
+  const inote = $('#intervalNote');
+  if (inote) {
+    if (S.interval === 'manual') inote.textContent = '수동 — 오른쪽 위 새로고침(↻)을 누를 때만 서버에 새로 요청해요.';
+    else inote.textContent = S.interval + '초마다 서버 /api/refresh 를 불러요 (화면이 보일 때만 · 서버 응답이 느리면 끝난 뒤 다음 요청).';
+  }
+
+  updateAudioNote();
+  updateAlertToggle();
+  updateNotifUi();
+
+  // watchlist chips
+  const wl = watchlist();
+  const box = $('#wlChips');
+  if (wl.length) {
+    box.innerHTML = wl.map(t => '<span class="wl-chip">' + esc(t) + '<button data-unwatch="' + esc(t) + '" aria-label="' + esc(t) + ' 관심 해제">' + ICON.x + '</button></span>').join('');
+  } else box.innerHTML = '<span class="q">아직 관심종목이 없어요.</span>';
+  $('#wlNote').textContent = S.wlMsg || (!isConnected() ? '서버를 연결하면 관심종목을 저장할 수 있어요.' : ('관심종목 ' + wl.length + '/15 · 갱신 때 1분봉까지 같이 확인해요 (1분봉 조회는 최대 ' + (th.max_charts || 8) + '종목, 관심종목 우선).'));
+
+  // rules
+  const rules = [
+    '<b>세력 진입 의심</b> — 직전 1분 ' + (th.entry_1m != null ? '+' + th.entry_1m : '+3') + '% 이상 또는 3분 +' + (th.entry_3m != null ? th.entry_3m : 5) + '% 이상 + (1분 거래량 ' + (th.entry_vol_mult != null ? th.entry_vol_mult : 2) + '배 이상 또는 세력 상태가 ‘지속 대금 돌파’ 초기 유입/강한 진입). 과열(당일 +' + (th.overheat_pct != null ? th.overheat_pct : 30) + '%↑) 종목은 제외.',
+    '<b>세력 이탈 의심</b> — 고점 대비 ' + (th.exit_drop != null ? th.exit_drop : -3) + '% 이하 + 거래량 실린 연속 음봉 2개 (진입 감시 중이거나 당일 +15% 이상 종목).',
+    '<b>과열·둔화</b> — 당일 +' + (th.overheat_pct != null ? th.overheat_pct : 30) + '% 이상이면 과열 배지, 고점 대비 ' + (th.cooling_drop != null ? th.cooling_drop : -5) + '% 이하면 둔화 배지.',
+    '<b>동전주·위험</b> — 동전주는 가격 $1 이하, 위험은 $' + (th.risk_max_price != null ? th.risk_max_price : 0.10) + ' 미만 초저가 · 당일 추정 거래대금 $' + Math.round((th.risk_min_turnover != null ? th.risk_min_turnover : 100000) / 1000) + 'K 미만 · 시가총액 $' + Math.round((th.risk_min_mcap != null ? th.risk_min_mcap : 30000000) / 1e6) + 'M 미만 중 하나에 해당할 때 표시해요.',
+    '<b>시세 신선도</b> — 마지막 1분봉이 ' + (th.fresh_sec || 60) + '초 이상 지나면 진입·이탈 신호를 모두 차단해요.',
+    '<b>화면 자동 차단</b> — 서버가 준 체결 시각(age_sec)으로 화면에서도 매초 나이를 다시 계산해, 60초 이상 지연되면 노란 경고와 함께 세력 포착 표시·브라우저 알림을 자동으로 차단하고 3분(180초) 이상이면 빨간 경고로 바꿔요.',
+    '<b>세력 상태(거래량·가격 패턴 추정)</b> — 5분 거래대금 $' + Math.round((th.sm_min_tv5_usd != null ? th.sm_min_tv5_usd : 50000) / 1000) + 'K 이상인 종목을 두 갈래로 판정해요. <b>① 거래량 배수 급증</b>: 최근 1분 거래량이 직전 20분 평균의 ' + (th.sm_vol_1m_warn != null ? th.sm_vol_1m_warn : 5) + '배↑(또는 5분 ' + (th.sm_vol_5m_warn != null ? th.sm_vol_5m_warn : 3) + '배↑)이고 가격이 오르며 고가권을 지키면 <b>초기 유입</b>, 1분 ' + (th.sm_vol_1m_strong != null ? th.sm_vol_1m_strong : 10) + '배↑(또는 5분 ' + (th.sm_vol_5m_strong != null ? th.sm_vol_5m_strong : 5) + '배↑)에 고가권 유지면 <b>강한 진입</b>. <b>② 지속 대금 돌파</b>: 거래량이 이미 붙어 배수가 1배 안팎이어도, 5분 거래대금 $' + Math.round((th.sm_sustain_tv5 != null ? th.sm_sustain_tv5 : 500000) / 10000) / 100 + 'M↑ + 1분 +' + (th.sm_sustain_1m != null ? th.sm_sustain_1m : 2.5) + '%↑(또는 3분 +' + (th.sm_sustain_3m != null ? th.sm_sustain_3m : 4) + '%↑) + 연속 양봉/상승 지속 + 고가권(고점 ' + (th.sm_sustain_high != null ? th.sm_sustain_high : -1.5) + '% 이내 또는 종가 위치 상단 ' + Math.round((th.sm_sustain_cpos != null ? th.sm_sustain_cpos : 0.6) * 100) + '%↑)이면 <b>초기 유입</b>, 5분 거래대금 $' + Math.round((th.sm_sustain_tv5_strong != null ? th.sm_sustain_tv5_strong : 1500000) / 10000) / 100 + 'M↑ + 1분 +' + (th.sm_sustain_strong_1m != null ? th.sm_sustain_strong_1m : 4) + '%↑(또는 3분 +' + (th.sm_sustain_strong_3m != null ? th.sm_sustain_strong_3m : 5) + '%↑)면 <b>강한 진입</b>. 대량 거래(배수 급증 또는 큰 거래대금) + 윗꼬리 ' + Math.round((th.sm_wick_risk != null ? th.sm_wick_risk : 0.45) * 100) + '%↑/장대음봉 + 고점 대비 밀림(또는 과열 뒤 고점 -' + Math.abs(th.cooling_drop != null ? th.cooling_drop : 5) + '%↓)은 <b>과열·이탈 주의</b>.',
+    '<b>세력 추정의 한계</b> — 호가창·외인·기관 실체결이 아니라 1분봉 거래량·가격(몸통·윗꼬리·종가 위치) 패턴에서 계산한 추정치예요. 1분봉을 받는 종목(관심+상위 후보 최대 ' + (th.max_charts || 8) + '종목)만 계산돼요.',
+    '<b>히스테리시스</b> — 진입 뒤 최소 ' + Math.round((th.min_hold || 120) / 60) + '분 유지, 신호 뒤 ' + Math.round((th.cooldown || 180) / 60) + '분 쿨다운. 서버(SQLite)가 상태를 기억해요.'
+  ];
+  $('#rules').innerHTML = rules.map(r => '<li>' + r + '</li>').join('');
+  if ($('#footCharts')) $('#footCharts').textContent = String(th.max_charts || 8);
+
+  $('#aboutText').textContent = '시세·1분봉·순위는 내 PC에서 실행 중인 단독 서버에 토스증권 Open API 자격증명이 설정돼 있으면 토스증권 Open API를 먼저 씁니다 — 현재가(체결 시각 그대로), 1분봉, 후보 발굴(급등·급락·거래대금·거래량 랭킹), 한글 종목명·환율. 거래량(주, 주식 수)과 거래대금(금액, 원/$)은 다른 지표라 따로 표시해요 — 토스 랭킹이 있으면 거래대금(원)과 거래량(주) 순위를 구분해 보여주고, 종목별 당일 거래량(주)·거래대금(원)은 토스 랭킹 1d(당일 누적) 값이며 없으면 가격×거래량 추정($)이에요. 자격증명이 없거나 토큰·호출이 실패하면 서버가 CNBC(프리·애프터 실시간 체결 시각)·Yahoo 공개 시세로 자동 폴백하고 상태줄 배지에 정직하게 표시해요. 호가·ATS·체결강도는 없어요. 한글 종목명은 토스 종목정보 또는 네이버 해외주식에서 확인된 종목만 표시해요. 이 화면은 참고용이며 투자 판단은 본인 책임이에요.';
+  const st = (d && d.stats) || {};
+  const src = st.sources || {};
+  const srcTxt = Object.keys(src).map(k => (SRC_LABEL[k] || k) + ' ' + (String(src[k]).indexOf('ok') === 0 ? String(src[k]).replace(/^ok/, 'OK') : src[k])).join(' · ');
+  const qsTxt = '시세 원천 ' + (st.quote_source || 'cnbc') + (st.source_mode ? ' / ' + st.source_mode : '') + (st.toss_ready === false ? ' (토스 자격증명 없음)' : '');
+  let extra = '';
+  if (st.chart_targets) extra += '1분봉 대상: ' + st.chart_targets.join(',') + ' (' + (st.chart_ok || 0) + '종목 성공)';
+  if (st.aliases && Object.keys(st.aliases).length) {
+    extra += ' · 별칭: ' + Object.keys(st.aliases).map(k => k + '→' + st.aliases[k]).join(',');
+  }
+  if (st.ko_named != null) extra += ' · 한글명 ' + st.ko_named + '종목' + (st.ko_cache != null ? ' (캐시 ' + st.ko_cache + ')' : '');
+  $('#srcText').textContent = [qsTxt, srcTxt, extra, d && d.error_note ? '누락: ' + d.error_note : ''].filter(Boolean).join(' · ') + ' — 참고용, 투자 판단은 본인 책임.';
+}
+
+/* ------------------------------------------------------------ calculator */
+function calcQuote(){
+  const bid = num($('#cBid').value), ask = num($('#cAsk').value), spr = num($('#cSpr').value);
+  const out = $('#calcOut');
+  if (bid == null && ask == null && spr == null) { out.innerHTML = '값을 입력하면 판정이 나와요.'; return; }
+  const lines = [];
+  let worst = 'none'; // 양호 < 중립 < 주의 < 위험
+  const lvl = { none: 0, good: 1, mid: 2, warn: 3, bad: 4 };
+  function add(level, label, text){
+    if (lvl[level] > lvl[worst]) worst = level;
+    lines.push({ level, label, text });
+  }
+  if (spr != null) {
+    if (spr >= 2) add('bad', '위험', '스프레드 ' + spr + '% — 2% 이상이라 진입 위험 (호가가 넓어요)');
+    else if (spr >= 1) add('warn', '주의', '스프레드 ' + spr + '% — 조금 넓음 (체결이 불리할 수 있어요)');
+    else add('good', '양호', '스프레드 ' + spr + '% — 좁아서 진입 무난');
+  }
+  if (bid != null && ask != null) {
+    const tot = bid + ask;
+    if (tot <= 0) add('mid', '중립', '잔량 합이 0이에요');
+    else {
+      const r = bid / tot;
+      if (ask >= bid * 2) add('bad', '위험', '매도벽이 매수잔량의 ' + (ask / Math.max(bid, 1)).toFixed(1) + '배 — 허수벽 가능성, 눌림/거래량 확인');
+      else if (bid >= ask * 2) add('good', '양호', '매수잔량이 매도의 ' + (bid / Math.max(ask, 1)).toFixed(1) + '배 — 매수 우위');
+      else add('mid', '중립', '매수 ' + Math.round(r * 100) + '% / 매도 ' + Math.round((1 - r) * 100) + '% — 균형');
+      var bar = Math.round(r * 100);
+    }
+  }
+  const badge = { bad: ['위험', 'tag up'], warn: ['주의', 'tag warn'], mid: ['중립', 'tag'], good: ['양호', 'tag ok'], none: ['—', 'tag'] }[worst];
+  let html = '<div class="calc-verdict"><span class="' + badge[1] + '">' + badge[0] + '</span>판정</div>';
+  if (typeof bar === 'number') html += '<div class="calc-bar" title="매수 비중"><i style="width:' + bar + '%"></i></div>';
+  html += lines.map(l => '<div class="calc-line">· ' + esc(l.text) + '</div>').join('');
+  html += '<div class="calc-line q" style="margin-top:4px">토스 호가창을 보고 직접 입력한 값 기준이에요(자동 계산 아님).</div>';
+  out.innerHTML = html;
+}
+
+/* ------------------------------------------------------------ chart svg */
+function buildSvg(bars, prevClose, bounds){
+  const W = 340, H = 204, L = 4, R = 46, T = 10, PH = 130, VGAP = 8, VH = 36;
+  const n = bars.length;
+  if (!n) return '';
+  const x = function(i){ return n === 1 ? L + (W - L - R) / 2 : L + (i / (n - 1)) * (W - L - R); };
+  let hi = -Infinity, lo = Infinity, vmax = 0;
+  for (let i = 0; i < n; i++) {
+    const b = bars[i];
+    if (b.h > hi) hi = b.h;
+    if (b.l < lo) lo = b.l;
+    if (b.v > vmax) vmax = b.v;
+  }
+  if (hi === lo) { hi *= 1.01; lo *= 0.99; }
+  const padP = (hi - lo) * 0.05; hi += padP; lo -= padP;
+  const y = function(p){ return T + (hi - p) / (hi - lo) * PH; };
+  const volY = T + PH + VGAP;
+  let s = '';
+  // 전일 종가 기준선
+  if (prevClose && prevClose > lo && prevClose < hi) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(prevClose).toFixed(1) + '" y2="' + y(prevClose).toFixed(1) + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>';
+    s += '<text x="' + (L + 3) + '" y="' + (y(prevClose) + 11).toFixed(1) + '" font-size="9" fill="var(--quiet)">전일 종가</text>';
+  }
+  // 정규장 시작 구분선
+  if (bounds && bounds.reg_start && bars[0].ts < bounds.reg_start && bars[n - 1].ts >= bounds.reg_start) {
+    let k = 0;
+    for (let i = 0; i < n; i++) { if (bars[i].ts >= bounds.reg_start) { k = i; break; } }
+    if (k > 0) {
+      const xs = x(k).toFixed(1);
+      s += '<line x1="' + xs + '" x2="' + xs + '" y1="' + T + '" y2="' + (T + PH + VGAP + VH).toFixed(1) + '" stroke="var(--faint)" stroke-width="1" stroke-dasharray="2 3"/>';
+      s += '<text x="' + (Number(xs) + 3) + '" y="' + (T + 9) + '" font-size="9" fill="var(--quiet)">정규장</text>';
+    }
+  }
+  const step = (W - L - R) / Math.max(1, n - 1);
+  if (n <= 130) {
+    // 캔들
+    const cw = Math.max(1.6, Math.min(7, step * 0.62));
+    for (let i = 0; i < n; i++) {
+      const b = bars[i];
+      const col = b.c >= b.o ? 'var(--up)' : 'var(--down)';
+      const xi = x(i);
+      const yo = y(b.o), yc = y(b.c);
+      const top = Math.min(yo, yc), hgt = Math.max(1, Math.abs(yc - yo));
+      s += '<line x1="' + xi.toFixed(1) + '" x2="' + xi.toFixed(1) + '" y1="' + y(b.h).toFixed(1) + '" y2="' + y(b.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1"/>';
+      s += '<rect x="' + (xi - cw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + hgt.toFixed(1) + '" fill="' + col + '" rx="0.6"/>';
+    }
+  } else {
+    // 가격선 + 영역
+    const lastC = bars[n - 1].c;
+    const trendUp = prevClose ? lastC >= prevClose : lastC >= bars[0].c;
+    const col = trendUp ? 'var(--up)' : 'var(--down)';
+    let d = '', dArea = '';
+    for (let i = 0; i < n; i++) {
+      const px = x(i).toFixed(1), py = y(bars[i].c).toFixed(1);
+      d += (i ? ' L' : 'M') + px + ' ' + py;
+    }
+    dArea = d + ' L' + x(n - 1).toFixed(1) + ' ' + (T + PH) + ' L' + x(0).toFixed(1) + ' ' + (T + PH) + ' Z';
+    s += '<path d="' + dArea + '" fill="' + col + '" opacity="0.10"/>';
+    s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    s += '<circle cx="' + x(n - 1).toFixed(1) + '" cy="' + y(lastC).toFixed(1) + '" r="2.6" fill="' + col + '"/>';
+  }
+  // 거래량 막대 (제곱근 스케일 — 작은 봉도 보이게)
+  const bw = Math.max(1, step * 0.7);
+  for (let i = 0; i < n; i++) {
+    const b = bars[i];
+    if (!vmax || !b.v) continue;
+    const h = Math.max(0.8, Math.sqrt(b.v / vmax) * VH);
+    const col = b.c >= b.o ? 'var(--up)' : 'var(--down)';
+    s += '<rect x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + (volY + VH - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + col + '" opacity="0.55"/>';
+  }
+  // 눈금
+  s += '<text x="' + (W - R + 3) + '" y="' + (T + 8) + '" font-size="10" fill="var(--quiet)">' + usd(hi) + '</text>';
+  s += '<text x="' + (W - R + 3) + '" y="' + (T + PH) + '" font-size="10" fill="var(--quiet)">' + usd(lo) + '</text>';
+  s += '<text x="' + L + '" y="' + (H - 3) + '" font-size="10" fill="var(--quiet)">' + hm(bars[0].ts) + '</text>';
+  s += '<text x="' + (W - R) + '" y="' + (H - 3) + '" font-size="10" fill="var(--quiet)" text-anchor="end">' + hm(bars[n - 1].ts) + '</text>';
+  return '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="1분봉 가격·거래량 차트">' + s + '</svg>';
+}
+
+/* ------------------------------------------------------------ sheet */
+function openSheet(tk){
+  S.sheetTicker = tk;
+  S.chart = null;
+  S.chartLoading = true;
+  S.copied = null;
+  S.copyHint = '';
+  $('#sheetBack').hidden = false;
+  $('#sheet').hidden = false;
+  requestAnimationFrame(function(){ $('#sheetBack').classList.add('on'); $('#sheet').classList.add('on'); });
+  document.body.classList.add('noscroll');
+  renderSheet();
+  fetchChart(tk);
+}
+function closeSheet(){
+  if (!S.sheetTicker) return;
+  S.sheetTicker = null;
+  S.chart = null;
+  $('#sheet').classList.remove('on');
+  $('#sheetBack').classList.remove('on');
+  document.body.classList.remove('noscroll');
+  setTimeout(function(){ if (!S.sheetTicker) { $('#sheet').hidden = true; $('#sheetBack').hidden = true; } }, 200);
+}
+function fetchChart(tk){
+  if (!S.server) { S.chart = { ok: false, error_note: '서버 미연결 — 차트를 불러올 수 없어요', bars: [] }; S.chartLoading = false; renderSheet(); return; }
+  fetch(apiUrl('/chart?ticker=' + encodeURIComponent(tk)), { cache: 'no-store' })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (S.sheetTicker !== tk) return;
+      S.chart = d || { ok: false, error_note: '응답이 비어 있어요' };
+      S.chartLoading = false;
+      renderSheet();
+    })
+    .catch(function(e){
+      if (S.sheetTicker !== tk) return;
+      S.chart = { ok: false, error_note: '차트 요청 실패: ' + (e && e.message || e), bars: [] };
+      S.chartLoading = false;
+      renderSheet();
+    });
+}
+
+function renderSheet(){
+  const tk = S.sheetTicker;
+  const body = $('#sheetBody');
+  if (!tk) { body.innerHTML = ''; return; }
+  const s = stockOf(tk) || { ticker: tk, name: '', price_usd: null, price_krw: null };
+  const c = S.chart;
+  const m = (c && c.ok && c.metrics) ? c.metrics : null;
+  const name = (c && c.name) || s.name || '';
+  const ko = (c && c.ko_name) || s.ko_name || '';
+  const exch = (c && c.exchange) || s.exchange || '';
+  const priceUsd = m ? m.price_usd : s.price_usd;
+  const priceKrw = (m && m.price_krw != null) ? m.price_krw : (m && m.fx ? Math.round(m.price_usd * m.fx) : s.price_krw);
+  const dayPct = m ? m.day_pct : s.day_pct;
+  const chg1 = m ? m.chg_1m : s.chg_1m;
+  const chg3 = m ? m.chg_3m : s.chg_3m;
+  const volMult = m ? m.vol_mult : s.vol_mult;
+  const fromHigh = m ? m.from_high_pct : s.from_high_pct;
+  const prevClose = m ? m.prev_close : null;
+  const stale = (m ? c.stale : s.stale) || stockStale(s) || isStaleData();
+  const fresh = m ? c.fresh : s.fresh;
+  const smObj = (m && m.sm) ? m.sm : (s.sm || null);
+
+  const tags = [];
+  if (!stale && s.signal === 'ENTRY') tags.push('<span class="tag up">진입 의심 · ' + agoStr(s.signal_age) + ' 전</span>');
+  if (!stale && s.signal === 'EXIT') tags.push('<span class="tag down">이탈 의심 · ' + agoStr(s.signal_age) + ' 전</span>');
+  tags.push('<span class="tag">' + esc((m && m.session_label) || s.session_label || '—') + '</span>');
+  if (isCoin(s)) tags.push('<span class="tag up">동전주</span>');
+  if (isRisk(s)) tags.push('<span class="tag warn">위험</span>');
+  if (volMult != null && volMult >= 2) tags.push('<span class="tag vol">거래량 ' + multStr(volMult) + '</span>');
+  else if (volMult == null && s.vol_ratio != null && s.vol_ratio >= 2) tags.push('<span class="tag vol">거래량 ' + multStr(s.vol_ratio) + '</span>');
+  if (s.overheat) tags.push('<span class="tag warn">과열 추격 주의</span>');
+  if (s.cooling) tags.push('<span class="tag warn">고점 대비 둔화</span>');
+  if (stale) tags.push('<span class="tag warn">지연 시세 — 신호 차단</span>');
+  if (s.is_watch) tags.push('<span class="tag">관심종목</span>');
+
+  let html = '';
+  const inW = watchlist().indexOf(tk) >= 0;
+  html += '<div class="sh-head"><div>' +
+    '<div class="sh-tk"><span class="sh-tk-tx" id="shTkText">' + esc(tk) + '</span>' +
+      '<button class="copy' + (S.copied === tk ? ' done' : '') + '" id="copyTk">' + (S.copied === tk ? ICON.check + '복사됨' : ICON.copy + '복사') + '</button>' +
+    '</div>' +
+    (S.copyHint ? '<div class="copy-hint">' + esc(S.copyHint) + '</div>' : '') +
+    (ko ? '<div class="sh-ko">' + esc(ko) + ' <button class="copy" id="copyKo" type="button" data-copyname="' + esc(ko) + '">이름 복사</button></div>' : '') +
+    '<div class="sh-name">' + esc(name) + (exch ? ' · ' + esc(exch) : '') + (c && c.alias ? ' · ' + esc(tk) + ' → ' + esc(c.alias) : '') + '</div>' +
+    '</div><div class="sh-head-btns">' +
+      '<button class="heart' + (inW ? ' on' : '') + '" data-star="' + esc(tk) + '" aria-pressed="' + (inW ? 'true' : 'false') + '" aria-label="' + (inW ? '관심 해제' : '관심 추가') + '">' + (inW ? '♥' : '♡') + '</button>' +
+      '<button class="icon-btn" id="sheetClose" aria-label="닫기">' + ICON.x + '</button>' +
+    '</div></div>';
+
+  html += '<div class="sh-px"><b>' + won(priceKrw) + '</b><span class="usd">' + usd(priceUsd) + '</span></div>';
+  html += '<div class="sh-day"><span class="' + clsOf(dayPct) + '">' + pct(dayPct) + '</span>' +
+    (prevClose ? '<span class="q">전일 종가 ' + usd(prevClose) + ' 대비</span>' : '<span class="q">당일 변동</span>') + '</div>';
+  html += '<div class="sh-tags">' + tags.join('') + '</div>';
+  if (s.rank_amt != null || s.rank_vol != null || s.rank_amt_day != null || s.rank_vol_day != null) {
+    const rparts = [];
+    if (s.rank_amt != null) rparts.push('거래대금(원) ' + s.rank_amt + '위');
+    if (s.rank_vol != null) rparts.push('거래량(주) ' + s.rank_vol + '위');
+    const dparts = [];
+    if (s.rank_amt_day != null) dparts.push('거래대금(원) ' + s.rank_amt_day + '위');
+    if (s.rank_vol_day != null) dparts.push('거래량(주) ' + s.rank_vol_day + '위');
+    if (rparts.length) html += '<div class="q" style="margin:4px 0 0">토스 실시간 랭킹 — ' + rparts.join(' · ') + '</div>';
+    if (dparts.length) html += '<div class="q" style="margin:2px 0 0">토스 당일 누적 순위 — ' + dparts.join(' · ') + ' <span style="opacity:.75">(거래대금과 거래량은 다른 지표)</span></div>';
+  }
+
+  html += '<div class="mets">' +
+    '<div class="met"><em>직전 1분</em><b class="' + clsOf(chg1) + '">' + pct(chg1) + '</b><small>' + (m && m.span_1m ? m.span_1m + '초 기준' : '1분봉 기준') + '</small></div>' +
+    '<div class="met"><em>직전 3분</em><b class="' + clsOf(chg3) + '">' + pct(chg3) + '</b><small>' + (m && m.span_3m ? m.span_3m + '초 기준' : '3분 기준') + '</small></div>' +
+    '<div class="met"><em>거래량 배수</em><b>' + multStr(volMult) + '</b><small>1분 ÷ 20분 평균</small></div>' +
+    '<div class="met"><em>고점 대비</em><b class="' + clsOf(fromHigh) + '">' + pct(fromHigh) + '</b><small>당일 고점 ' + usd(m ? m.day_high_usd : s.day_high_usd) + '</small></div>' +
+    '<div class="met"><em>당일 거래량(주)</em><b>' + volFmt(m ? m.volume : s.volume) + '</b><small>음봉 ' + (m ? m.consec_down : s.consec_down) + '연속</small></div>' +
+    '<div class="met"><em>당일 거래대금</em><b>' + (s.tv_source === 'toss' && s.amount_krw != null ? krwShort(s.amount_krw) : tvStr(s)) + '</b><small>' + (s.tv_source === 'toss' ? tvStr(s) + ' · 토스' : '추정 · 가격×거래량') + '</small></div>' +
+    '<div class="met"><em>환율</em><b>' + (m && m.fx ? nf.format(Math.round(m.fx)) + '원' : (S.data && S.data.fx ? nf.format(Math.round(S.data.fx.usdkrw)) + '원' : '—')) + '</b><small>USDKRW=X</small></div>' +
+  '</div>';
+
+  // chart
+  html += '<div class="sh-sec"><h4>1분봉 차트 <span class="q" style="font-weight:500">· 프리/정규/애프터 포함</span></h4><div class="chart-box">';
+  if (S.chartLoading) {
+    html += '<div class="chart-msg">1분봉 불러오는 중…</div>';
+  } else if (c && c.ok && c.bars && c.bars.length) {
+    const nb = c.bars.map(function(b){ return { ts: b[0], o: b[1], h: b[2], l: b[3], c: b[4], v: b[5] }; });
+    html += buildSvg(nb, prevClose, c.bounds);
+  } else if (c && c.snapshot && c.snapshot.length >= 2) {
+    const ns = c.snapshot.map(function(p){ return { ts: p[0], o: p[1], h: p[1], l: p[1], c: p[1], v: p[2] }; });
+    html += buildSvg(ns, null, null);
+  } else {
+    html += '<div class="chart-msg">' + esc((c && c.error_note) || '차트 데이터가 없어요') + '</div>';
+  }
+  html += '</div>';
+  if (!S.chartLoading && c) {
+    if (c.ok && c.bars && c.bars.length) {
+      const lastTs = c.bars[c.bars.length - 1][0];
+      const barAge = Math.max(0, Math.round(Date.now() / 1000) - lastTs - 60);
+      html += '<div class="chart-cap">실제 1분봉 ' + c.bars.length + '개 · 마지막 봉 ' + hms(lastTs) + ' (' + agoStr(barAge) + ' 전) · 체결 ' + (c.fresh ? '방금' : agoStr(c.age_sec) + ' 전') + ' ' +
+        (c.stale ? '· <b style="color:var(--amber)">지연 시세 — 신호 차단</b>' : '· 신선') + '</div>';
+    } else if (c.error_note) {
+      html += '<div class="chart-cap">' + esc(c.error_note) + (c.snapshot && c.snapshot.length ? ' · 최근 스냅샷 ' + c.snapshot.length + '개로 대신 그렸어요' : '') + '</div>';
+    }
+  }
+  html += '</div>';
+
+  // 세력 상태 (거래량·가격 패턴 기반 추정)
+  html += '<div class="sh-sec"><h4>세력 상태 <span class="q" style="font-weight:500">· 거래량·가격 패턴 기반 추정</span></h4><div class="sig-box">';
+  if (stale) {
+    html += '<b class="q">세력 포착 차단 — 지연 시세</b><p>체결 시각이 60초 이상 지나 세력 상태 표시를 껐어요.</p>';
+  } else if (smObj && smObj.state) {
+    const smCls = smObj.state === 'strong' ? 'up' : (smObj.state === 'early' ? '' : (smObj.state === 'distribution' ? 'down' : ''));
+    html += '<b class="' + smCls + '">' + esc(smObj.label || '조용') + '</b>' + (smObj.evidence ? '<p>' + esc(smObj.evidence) + '</p>' : '');
+    html += '<p>1분 거래량 배수 ' + (smObj.v1 != null ? multStr(smObj.v1) : '—') + ' · 5분 거래량 배수 ' + (smObj.v5 != null ? multStr(smObj.v5) : '—') +
+      ' · 5분 거래대금 ' + usdShort(smObj.tv5) + ' · 연속 양봉 ' + (smObj.streak || 0) +
+      ' · 윗꼬리 ' + (smObj.wick != null ? Math.round(smObj.wick * 100) + '%' : '—') + '</p>';
+    html += '<p>※ 호가·외인·기관 실체결이 아닌 1분봉 거래량·가격 패턴 기반 추정이에요.</p>';
+  } else {
+    html += '<b>세력 지표 없음</b><p>이 종목은 이 세션의 1분봉 거래량 데이터가 없어 세력 상태를 계산하지 못했어요(상세 차트의 1분봉이 있으면 같이 계산돼요).</p>';
+  }
+  html += '</div></div>';
+
+  // signal box
+  html += '<div class="sh-sec"><h4>신호 상태</h4><div class="sig-box">';
+  if (s.signal === 'ENTRY') {
+    html += '<b class="up">세력 진입 의심 (유지 중)</b><p>' + esc(s.reason || '') + '</p><p>' + hms(s.signal_ts) + ' 발생 · 진입 감시는 15분 뒤 자동 해제, 이탈은 최소 2분 유지·3분 쿨다운 뒤에만 표시</p>';
+  } else if (s.signal === 'EXIT') {
+    html += '<b class="down">세력 이탈 의심</b><p>' + esc(s.reason || '') + '</p><p>' + hms(s.signal_ts) + ' 발생 · 쿨다운 3분 동안 표시</p>';
+  } else if (stale) {
+    html += '<b>지연 시세 — 신호 차단</b><p>마지막 1분봉이 60초 이상 지나 진입·이탈 신호를 꺼 뒀어요.</p>';
+  } else if (!s.has_chart) {
+    html += '<b>1분봉 없음</b><p>이 종목은 오늘 1분봉 체결이 없거나 차트를 불러오지 못해 신호를 계산하지 못했어요.</p>';
+  } else {
+    html += '<b>진입·이탈 신호 없음</b><p>진입: 1분 +' + ((S.data && S.data.thresholds && S.data.thresholds.entry_1m) || 3) + '% 또는 3분 +' + ((S.data && S.data.thresholds && S.data.thresholds.entry_3m) || 5) + '% + 거래량 2배↑ · 이탈: 고점 대비 -3%↓ + 음봉 2연속</p>';
+  }
+  html += '</div></div>';
+  body.innerHTML = html;
+}
+
+/* ------------------------------------------------------------ apply data */
+function applyData(d, initial){
+  if (!d || !Array.isArray(d.stocks)) return;
+  const logs = d.log || [];
+  const maxId = logs.reduce(function(m, l){ return Math.max(m, l.id || 0); }, 0);
+  const elapsed = Math.max(0, nowSec() - (d.last_fetch_ts || 0));
+  const staleNow = !!d.stale || !!d.signals_blocked || ((elapsed + (d.age_sec || 0)) >= 60);
+  let sounded = false;
+  if (!initial && S.lastLogId != null && !staleNow) {
+    const freshLogs = logs.filter(function(l){ return (l.id || 0) > S.lastLogId; }).sort(function(a, b){ return (a.id || 0) - (b.id || 0); });
+    if (freshLogs.length) {
+      playSignal(freshLogs[freshLogs.length - 1].kind);
+      sounded = true;
+      freshLogs.slice(-3).forEach(function(l){ notifySignal(l); });
+      if (S.tab !== 'log') { S.logBadge += freshLogs.length; renderLogBadge(); }
+    }
+  }
+  if (initial) S.lastLogId = maxId || 0;
+  else if (!staleNow && maxId) S.lastLogId = Math.max(S.lastLogId || 0, maxId);
+  // 새 세력 포착(강한 진입·초기 유입) 알림 — 지연 시 금지
+  const seen = {};
+  (d.stocks || []).forEach(function(s){
+    const stt = s.sm && s.sm.state;
+    const sStale = !!s.stale || (((s.age_sec || 0) + elapsed) >= 60);
+    if (stt === 'strong' || stt === 'early') {
+      const key = s.ticker + ':' + stt;
+      seen[key] = true;
+      if (!initial && !S.smSeen[key] && !staleNow && !sStale) {
+        notifySm(s);
+        if (!sounded && !S.muted) { soundEntry(); sounded = true; }
+      }
+    }
+  });
+  S.smSeen = seen;
+  S.data = d;
+  S.lastStale = null;
+  renderAll();
+}
+
+function renderAll(){
+  updateConnView();
+  renderStatus();
+  renderHero();
+  renderCatch();
+  renderCand();
+  renderLog();
+  renderSettings();
+  updateAlertToggle();
+  if (S.sheetTicker) renderSheet();
+}
+
+/* ------------------------------------------------------------ actions */
+function switchTab(tab){
+  S.tab = tab;
+  $$('.tab').forEach(function(b){
+    const on = b.getAttribute('data-tab') === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  $$('.pane').forEach(function(p){ p.classList.toggle('on', p.id === 'pane-' + tab); });
+  if (tab === 'log') { S.logBadge = 0; renderLogBadge(); }
+  try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { window.scrollTo(0, 0); }
+}
+
+let pollTimer = null;
+function schedule(){
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (!S.server || S.interval === 'manual') return;
+  const ms = Math.max(1, parseInt(S.interval, 10) || 3) * 1000;
+  pollTimer = setInterval(function(){
+    if (document.visibilityState === 'visible') refreshNow(false);
+  }, ms);
+}
+
+function refreshNow(manual){
+  if (!S.server) { S.conn = 'idle'; renderAll(); return; }
+  if (S.refreshing) return;
+  S.refreshing = true;
+  if (!S.data) S.conn = 'connecting';
+  S.loadErr = null;
+  renderStatus();
+  const ctrl = ('AbortController' in window) ? new AbortController() : null;
+  const to = setTimeout(function(){ if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 20000);
+  fetch(apiUrl('/refresh'), { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(d){
+      clearTimeout(to);
+      S.refreshing = false;
+      S.failCount = 0;
+      S.connErr = '';
+      S.connAt = Date.now();
+      if (!d || !Array.isArray(d.stocks)) {
+        S.conn = 'err'; S.connErr = '응답 형식이 예상과 달라요'; S.data = null;
+        renderAll();
+        return;
+      }
+      S.conn = 'ok';
+      applyData(d, S.lastLogId == null);
+    })
+    .catch(function(e){
+      clearTimeout(to);
+      S.refreshing = false;
+      S.failCount++;
+      const msg = (e && e.name === 'AbortError') ? '응답 시간 초과(20초)' : ('요청 실패 (' + ((e && e.message) || e) + ')');
+      S.connErr = msg;
+      S.loadErr = '갱신 실패: ' + msg;
+      if (S.failCount >= 2 || !S.data) { S.conn = 'err'; S.data = null; }
+      renderAll();
+    });
+}
+
+function toggleWatch(tk, action){
+  if (S.wlBusy) return;
+  S.wlBusy = true;
+  if (!S.server) { S.wlBusy = false; S.wlMsg = '서버를 연결하면 관심종목을 저장할 수 있어요.'; renderSettings(); return; }
+  fetch(apiUrl('/watchlist'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticker: tk, action: action })
+  }).then(function(r){ return r.json(); }).then(function(d){
+    S.wlBusy = false;
+    if (d && d.ok) {
+      S.wlMsg = d.message || '';
+      if (S.data) S.data.watchlist = d.watchlist || [];
+      renderAll();
+    } else {
+      S.wlMsg = (d && d.error) || '관심종목 저장에 실패했어요.';
+      renderSettings();
+    }
+  }).catch(function(e){
+    S.wlBusy = false;
+    S.wlMsg = '관심종목 저장 실패: ' + (e && e.message || e);
+    renderSettings();
+  });
+}
+
+function addWatchFromInput(){
+  const inp = $('#wlInput');
+  const t = (inp.value || '').trim().toUpperCase().replace(/^\$/, '');
+  if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t)) { S.wlMsg = '티커는 영문·숫자 1~10자로 입력해 주세요 (예: RMSG).'; renderSettings(); return; }
+  toggleWatch(t, 'add');
+  inp.value = '';
+}
+
+function clearLog(){
+  if (!S.clearArmed) {
+    S.clearArmed = true;
+    renderLog();
+    setTimeout(function(){ if (S.clearArmed) { S.clearArmed = false; renderLog(); } }, 4000);
+    return;
+  }
+  S.clearArmed = false;
+  if (!S.server) { renderLog(); return; }
+  fetch(apiUrl('/clear_log'), { method: 'POST' })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d && d.ok) {
+        if (S.data) S.data.log = [];
+        S.lastLogId = 0;
+        S.logBadge = 0;
+        renderLogBadge();
+        renderLog();
+      }
+    })
+    .catch(function(){ renderLog(); });
+}
+
+function execCopy(text){
+  // 이 화면(안드로이드 웹뷰 등)에는 클립보드 API가 없을 수 있어 execCommand('copy')를 쓴다.
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    ok = !!document.execCommand('copy');
+    ta.remove();
+  } catch (e) { ok = false; }
+  return ok;
+}
+function showToast(msg){
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('on');
+  if (S.toastTimer) clearTimeout(S.toastTimer);
+  S.toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 2100);
+}
+function copyPlain(text, label){
+  const ok = execCopy(text);
+  showToast(ok ? ((label || text) + ' 복사됨') : (text + ' 복사 실패 — 길게 눌러 선택해 복사하세요'));
+  return ok;
+}
+function copyTickerFromRow(tk, btn){
+  const ok = execCopy(tk);
+  if (ok) {
+    showToast(tk + ' 복사됨 — 토스에 붙여 넣기');
+    if (btn) {
+      btn.classList.add('done'); btn.textContent = '복사됨';
+      setTimeout(function(){ if (btn.isConnected) { btn.classList.remove('done'); btn.textContent = '복사'; } }, 1400);
+    }
+    return;
+  }
+  // execCommand가 막힌 환경: 티커는 행에서 그대로 선택할 수 있으니 길게 눌러 복사하도록 안내 토스트
+  showToast(tk + ' 복사 실패 — 길게 눌러 티커를 선택해 복사하세요');
+}
+function copyTicker(tk){
+  const ok = execCopy(tk);
+  S.copied = ok ? tk : null;
+  S.copyHint = ok ? '' : '길게 눌러 티커를 선택한 뒤 복사하세요';
+  renderSheet();
+  if (ok) {
+    showToast(tk + ' 복사됨 — 토스에 붙여 넣기');
+    setTimeout(function(){ if (S.copied === tk) { S.copied = null; if (S.sheetTicker === tk) renderSheet(); } }, 1600);
+  } else {
+    try {
+      const el = document.getElementById('shTkText');
+      if (el) {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      }
+    } catch (e) {}
+    setTimeout(function(){ if (S.copyHint) { S.copyHint = ''; if (S.sheetTicker === tk) renderSheet(); } }, 4000);
+  }
+}
+
+/* ------------------------------------------------------------ events */
+function bind(){
+  $$('.tab').forEach(function(b){ b.addEventListener('click', function(){ switchTab(b.getAttribute('data-tab')); }); });
+  $('#refreshBtn').addEventListener('click', function(){ refreshNow(true); });
+  $('#alertToggle').addEventListener('click', function(){ setMuted(!S.muted, true); });
+  $('#srvBar').addEventListener('click', goServerSettings);
+  $('#srvSave').addEventListener('click', saveServerFromInput);
+  $('#srvInput').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') { ev.preventDefault(); saveServerFromInput(); } });
+  $('#srvClear').addEventListener('click', function(){ setServer(''); showToast('서버 주소를 지웠어요'); });
+  $('#srvTest').addEventListener('click', function(){
+    const v = normServer($('#srvInput').value);
+    if (!v) { showToast('서버 주소를 먼저 입력해 주세요'); return; }
+    if (v !== S.server) setServer(v); else refreshNow(true);
+  });
+  $('#searchInput').addEventListener('input', function(){ S.query = this.value || ''; renderCand(); });
+  $('#searchClear').addEventListener('click', function(){ S.query = ''; const si = $('#searchInput'); if (si) { si.value = ''; si.focus(); } renderCand(); });
+  $('#instBtn').addEventListener('click', openInstall);
+  $('#notifSw').addEventListener('click', function(){ setNotif(!S.notif); });
+  $('#testNoti').addEventListener('click', testNotification);
+  $('#installClose').addEventListener('click', closeInstall);
+  $('#installOvl').addEventListener('click', function(ev){ if (ev.target && ev.target.id === 'installOvl') closeInstall(); });
+
+  // 행 안의 복사·관심 버튼은 캡처 단계에서 먼저 처리하고 stopPropagation으로 행 클릭(상세 시트)과 완전히 분리
+  document.addEventListener('click', function(ev){
+    const cp = ev.target.closest ? ev.target.closest('[data-copy]') : null;
+    if (cp) {
+      ev.preventDefault(); ev.stopPropagation();
+      copyTickerFromRow(cp.getAttribute('data-copy'), cp);
+      return;
+    }
+    const cn = ev.target.closest ? ev.target.closest('[data-copyname]') : null;
+    if (cn) {
+      ev.preventDefault(); ev.stopPropagation();
+      copyPlain(cn.getAttribute('data-copyname'), '종목명');
+      return;
+    }
+    const star = ev.target.closest ? ev.target.closest('[data-star]') : null;
+    if (star) {
+      ev.preventDefault(); ev.stopPropagation();
+      const tk = star.getAttribute('data-star');
+      toggleWatch(tk, watchlist().indexOf(tk) >= 0 ? 'remove' : 'add');
+      return;
+    }
+  }, true);
+
+  // 목록/히어로/로그 클릭 위임 (행 클릭 → 상세 시트)
+  document.addEventListener('click', function(ev){
+    const unw = ev.target.closest ? ev.target.closest('[data-unwatch]') : null;
+    if (unw) { toggleWatch(unw.getAttribute('data-unwatch'), 'remove'); return; }
+    const rankBtn = ev.target.closest ? ev.target.closest('[data-rank]') : null;
+    if (rankBtn) {
+      S.rank = rankBtn.getAttribute('data-rank'); lsSet(LS.rank, S.rank); renderCand(); return;
+    }
+    const tog = ev.target.closest ? ev.target.closest('[data-toggle]') : null;
+    if (tog) {
+      const k = tog.getAttribute('data-toggle');
+      if (k === 'coin') { S.coinOnly = !S.coinOnly; lsSet(LS.coin, S.coinOnly ? '1' : '0'); }
+      else if (k === 'under10k') { S.under10k = !S.under10k; lsSet(LS.under10k, S.under10k ? '1' : '0'); }
+      renderCand(); return;
+    }
+    const ses = ev.target.closest ? ev.target.closest('[data-session]') : null;
+    if (ses) {
+      S.session = ses.getAttribute('data-session'); lsSet(LS.session, S.session); renderCand(); return;
+    }
+    const iv = ev.target.closest ? ev.target.closest('[data-interval]') : null;
+    if (iv) {
+      S.interval = iv.getAttribute('data-interval'); lsSet(LS.interval, S.interval);
+      schedule();
+      if (S.server && S.interval !== 'manual' && document.visibilityState === 'visible') refreshNow(false);
+      renderSettings();
+      showToast(S.interval === 'manual' ? '새로고침 수동 — ↻ 를 누를 때만 새로 받아요' : S.interval + '초마다 새로고침');
+      return;
+    }
+    if (ev.target.closest && ev.target.closest('[data-goserver]')) { goServerSettings(); return; }
+    if (ev.target.closest && ev.target.closest('#gInstallBtn')) { openInstall(); return; }
+    if (ev.target.closest && ev.target.closest('#doInstallBtn')) { doInstall(); return; }
+    if (ev.target.closest && ev.target.closest('#copyTk')) { if (S.sheetTicker) copyTicker(S.sheetTicker); return; }
+    if (ev.target.closest && ev.target.closest('#sheetClose')) { closeSheet(); return; }
+    if (ev.target.id === 'sheetBack') { closeSheet(); return; }
+    if (ev.target.id === 'installOvl') { closeInstall(); return; }
+    const tkEl = ev.target.closest ? ev.target.closest('[data-tk]') : null;
+    if (tkEl) {
+      if (tkEl.closest('#sheet')) return;
+      const tk = tkEl.getAttribute('data-tk');
+      if (tk) openSheet(tk);
+    }
+  });
+  document.addEventListener('change', function(ev){
+    if (ev.target && ev.target.id === 'hideRiskChk') {
+      S.hideRisk = !!ev.target.checked;
+      lsSet(LS.hideRisk, S.hideRisk ? '1' : '0');
+      renderCand();
+    }
+  });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape') {
+      if (isInstallOpen()) { closeInstall(); return; }
+      if (S.sheetTicker) closeSheet();
+    }
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.getAttribute && ev.target.getAttribute('data-tk') && ev.target.getAttribute('role') === 'button') {
+      ev.preventDefault(); openSheet(ev.target.getAttribute('data-tk'));
+    }
+  });
+
+  // 소리 — 설정 탭 스위치·헤더 알림 토글·localStorage surge.muted 양방향 연동
+  $('#soundSw').addEventListener('click', function(){ setMuted(!S.muted, true); });
+  $('#testEntry').addEventListener('click', function(){ ensureCtx(); soundEntry(); });
+  $('#testExit').addEventListener('click', function(){ ensureCtx(); soundExit(); });
+  // 사용자의 첫 터치에서 오디오 컨텍스트를 깨워 둔다 (autoplay 정책)
+  document.addEventListener('pointerdown', function once(){
+    document.removeEventListener('pointerdown', once);
+    if (S.actx && S.actx.state === 'suspended') { try { S.actx.resume(); } catch (e) {} }
+    updateAudioNote();
+  }, { passive: true });
+  window.addEventListener('storage', function(ev){
+    if (ev && ev.key === LS.muted) {
+      S.muted = lsGet(LS.muted, '0') === '1';
+      updateAudioNote(); updateAlertToggle();
+    }
+  });
+
+  // 로그 비우기
+  $('#clearLogBtn').addEventListener('click', clearLog);
+
+  // 관심종목 입력
+  $('#wlAdd').addEventListener('click', addWatchFromInput);
+  $('#wlInput').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') { ev.preventDefault(); addWatchFromInput(); } });
+
+  // 호가 계산기
+  ['cBid', 'cAsk', 'cSpr'].forEach(function(id){ $('#' + id).addEventListener('input', calcQuote); });
+
+  // 화면 복귀 / 이탈
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible' && S.server && S.interval !== 'manual') refreshNow(false);
+  });
+  window.addEventListener('resize', applyWide);
+}
+
+/* ------------------------------------------------------------ install (PWA) */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; if (isInstallOpen()) renderInstallBody(); });
+window.addEventListener('appinstalled', function(){ deferredPrompt = null; renderInstallBody(); const t = $('#installToast'); if (t) t.textContent = '홈 화면에 설치됐어요 ✓ 이제 아이콘으로 열려요.'; });
+function isStandaloneMode(){ try { if (window.navigator.standalone === true) return true; if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {} return false; }
+function isInstallOpen(){ const o = $('#installOvl'); return !!(o && !o.hidden); }
+function openInstall(){ const o = $('#installOvl'); if (!o) return; o.hidden = false; renderInstallBody(); }
+function closeInstall(){ const o = $('#installOvl'); if (o) o.hidden = true; }
+function renderInstallBody(){
+  const el = $('#installBody'); if (!el) return;
+  let h = '';
+  if (isStandaloneMode()) {
+    h += '<div class="ibig">✅ 이미 앱처럼 실행 중이에요</div><p class="nhint">홈 화면의 <b>급등주 캐치</b> 아이콘으로 열면 주소창 없는 앱 화면으로 열려요.</p>';
+  } else if (deferredPrompt) {
+    h += '<div class="ibig">지금 바로 설치할 수 있어요</div><p class="nhint">아래 버튼을 누르면 브라우저 설치 창이 떠요. "설치"를 누르면 홈 화면에 <b>급등주 캐치</b> 아이콘이 생겨요.</p><button type="button" class="instbtn" id="doInstallBtn">📲 지금 설치하기</button>';
+  } else {
+    h += '<div class="ibig">홈 화면에 앱으로 설치하기</div><p class="nhint">이 브라우저는 설치 창을 바로 띄우지 않아요. 아래 경로로 설치할 수 있어요.</p>';
+  }
+  h += '<div class="iguide"><h4>Android · Chrome</h4><ol class="isteps"><li>주소창 오른쪽 <b>⋮</b>(또는 하단 ≡)를 누르세요.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 고르세요.</li><li><b>설치</b>를 누르면 홈 화면에 <b>급등주 캐치</b> 아이콘이 생겨요.</li></ol></div>' +
+    '<div class="iguide"><h4>PC · Chrome / Edge</h4><ol class="isteps"><li>주소창 오른쪽의 <b>설치 아이콘</b> 또는 <b>⋮ → 앱 저장 / 설치</b>를 누르세요.</li><li><b>설치</b>를 누르면 바탕화면·시작메뉴에 <b>급등주 캐치</b> 앱이 생겨요.</li></ol></div>' +
+    '<div class="iguide"><h4>iPhone · Safari</h4><ol class="isteps"><li>아래 공유 버튼(□↑)을 누르세요.</li><li><b>홈 화면에 추가</b> → <b>추가</b>.</li></ol></div>' +
+    '<div class="ipath">설치하면 주소창 없는 앱으로 열려요. 시세를 보려면 <b>🔌 서버 주소</b>를 한 번 넣어 두면 다음부터 기억해요. 서버가 꺼져 있으면 가짜 시세 대신 연결 안내 화면이 떠요.</div>';
+  el.innerHTML = h;
+}
+function doInstall(){
+  if (!deferredPrompt) { renderInstallBody(); return; }
+  const p = deferredPrompt;
+  deferredPrompt = null;
+  try {
+    p.prompt();
+    const choice = (p.userChoice && p.userChoice.then) ? p.userChoice : Promise.resolve({ outcome: 'accepted' });
+    choice.then(function(res){
+      const t = $('#installToast'); if (t) t.textContent = (res && res.outcome === 'accepted') ? '설치를 시작했어요 ✓' : '설치를 취소했어요 — 나중에 다시 눌러도 돼요.';
+      renderInstallBody();
+    }).catch(function(){ renderInstallBody(); });
+  } catch (e) { renderInstallBody(); }
+}
+
+/* ------------------------------------------------------------ boot */
+function boot(){
+  applyWide();
+  bind();
+  updateAudioNote();
+  updateAlertToggle();
+  updateNotifUi();
+  renderLogBadge();
+  renderGuideStatic();
+  // 단독 PWA 서비스워커 (scope: surge-catch.html) — https·localhost 에서 동작, 실패해도 조용히 무시
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./surge-catch-sw.js', { scope: './surge-catch.html' }).catch(function(){});
+    }
+  } catch (e) {}
+  if (S.server) S.conn = 'connecting';
+  renderAll();
+  if (S.server) refreshNow(true);
+  schedule();
+  setInterval(tickAge, 1000);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+})();
+</script>
+</body>
+</html>
