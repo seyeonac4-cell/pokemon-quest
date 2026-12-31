@@ -197,7 +197,7 @@ h1,h2,h3{font-family:var(--font);margin:0;letter-spacing:-.01em}
 .pulseWrap i:nth-child(3){animation-delay:1s!important}
 @keyframes pulseRing{0%{opacity:.8;transform:scale(.62)}100%{opacity:0;transform:scale(2.15)}}
 
-.waveBars{position:absolute;z-index:5;left:50%;bottom:14px;transform:translateX(-50%);display:none;align-items:flex-end;gap:4px;height:30px}
+.waveBars{position:absolute;z-index:5;left:50%;bottom:44px;transform:translateX(-50%);display:none;align-items:flex-end;gap:4px;height:30px}
 .stageFrame[data-expr="talk"] .waveBars,.stageFrame[data-expr="praise"] .waveBars{display:flex}
 .waveBars i{display:block;width:5px;border-radius:99px;background:rgba(255,255,255,.95);height:8px;box-shadow:0 1px 4px rgba(0,0,0,.25);animation:waveBar .55s ease-in-out infinite alternate}
 .waveBars i:nth-child(1){animation-delay:0s}.waveBars i:nth-child(2){animation-delay:.11s}.waveBars i:nth-child(3){animation-delay:.22s}
@@ -414,6 +414,10 @@ to{box-shadow:0 5px 0 #A8173A, 0 0 0 14px rgba(255,92,122,.06), 0 9px 20px rgba(
 .aiErr{margin-top:10px;padding:8px 12px;border-radius:12px;background:#FFECEC;border:2px solid #FFB9B9;color:#B42318;font-size:13px;font-weight:800}
 .voiceInfo{margin-top:12px;font-size:12.5px;font-weight:800;color:var(--ink2);line-height:1.4}
 .voiceInfo b{color:var(--ink)}
+.voiceAiOpt{margin-top:12px}
+.voiceRow{display:flex;gap:8px;align-items:stretch}
+.voiceRow select{flex:1;min-width:0;text-overflow:ellipsis}
+.voiceTestBtn{flex:none;min-height:46px;padding:0 12px;font-size:14.5px;border-radius:13px;white-space:nowrap}
 
 .instList{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .instList li{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.45}
@@ -615,7 +619,14 @@ to{box-shadow:0 5px 0 #A8173A, 0 0 0 14px rgba(255,92,122,.06), 0 9px 20px rgba(
         <p class="fine">🔒 키는 이 브라우저의 localStorage에만 저장되고, 대화 내용은 선택한 제공자(OpenAI/Gemini) 서버로 브라우저에서 바로 전송돼요. 우리 쪽 서버는 없어요.</p>
       </div>
       <div class="aiErr" id="aiErr" hidden></div>
-      <div class="voiceInfo" id="voiceInfo">🔈 영어 음성: <b id="voiceName">자동 선택 중…</b></div>
+      <label class="engineOpt voiceAiOpt" id="voiceAiOpt"><input type="checkbox" id="voiceAi"><div><b>🤖 OpenAI 자연스러운 남자 목소리 <em>내 OpenAI 키</em></b><small>OpenAI 키가 있으면 기계 음성 대신 진짜 사람 같은 남자 선생님 목소리로 읽어요 (Daniel=echo · Kai=onyx · Liam=ash). 키가 없거나 실패하면 기기 목소리로 자동 전환해요.</small></div></label>
+      <div class="fieldLbl" for="voiceSelect">🎙️ 선생님 목소리 (기기 음성)</div>
+      <div class="voiceRow">
+        <select id="voiceSelect" class="inp" aria-label="선생님 목소리 선택"></select>
+        <button class="ghostBtn voiceTestBtn" id="btnVoiceTest" type="button">🔊 들어보기</button>
+      </div>
+      <p class="fine">기본은 남자 목소리를 자동으로 골라요. 목소리가 여자 같으면 여기서 남자 목소리를 골라 고정하세요.</p>
+      <div class="voiceInfo" id="voiceInfo">🔈 지금 목소리: <b id="voiceName">자동 선택 중…</b></div>
     </div>
     <div class="modalFoot">
       <button class="ghostBtn" id="btnSettingsCancel" type="button">닫기</button>
@@ -1365,7 +1376,7 @@ window.ENGCALL_DATA = (function () {
   var S = {
     mode: 'yunjin', char: 'liam', timerMin: 5,
     engine: 'free', provider: 'openai', key: '', model: '',
-    subtitle: 'both'
+    subtitle: 'both', voiceURI: '', voiceAI: true
   };
   var call = null;
 
@@ -1379,9 +1390,11 @@ window.ENGCALL_DATA = (function () {
     if (typeof o.key === 'string') S.key = o.key;
     if (typeof o.model === 'string') S.model = o.model;
     if (['both', 'en', 'off'].indexOf(o.subtitle) >= 0) S.subtitle = o.subtitle;
+    if (typeof o.voiceURI === 'string') S.voiceURI = o.voiceURI;
+    if (typeof o.voiceAI === 'boolean') S.voiceAI = o.voiceAI;
   }
   function persist() {
-    store.settings = { mode: S.mode, char: S.char, timerMin: S.timerMin, engine: S.engine, provider: S.provider, key: S.key, model: S.model, subtitle: S.subtitle };
+    store.settings = { mode: S.mode, char: S.char, timerMin: S.timerMin, engine: S.engine, provider: S.provider, key: S.key, model: S.model, subtitle: S.subtitle, voiceURI: S.voiceURI, voiceAI: S.voiceAI };
     saveStore();
   }
 
@@ -1428,7 +1441,7 @@ window.ENGCALL_DATA = (function () {
       b.innerHTML = '<span class="cRec">추천</span><span class="cCheck" aria-hidden="true">✓</span>' +
         '<span class="faceWrap"><img src="' + t.face + '" alt="' + t.name + ' 선생님 얼굴" loading="lazy" width="74" height="74"></span>' +
         '<span class="cName">' + t.name + '</span><span class="cMood">' + esc(t.mood) + '</span>';
-      b.addEventListener('click', function () { S.char = id; persist(); renderHome(); });
+      b.addEventListener('click', function () { S.char = id; persist(); resolveVoice(); renderHome(); });
       ch.appendChild(b);
     });
     // engine pill
@@ -1447,21 +1460,124 @@ window.ENGCALL_DATA = (function () {
   }
 
   /* ---------------- TTS ---------------- */
-  var tts = { voices: [], chosen: null, ready: false };
-  var GOOD = ['Google US English', 'Google UK English Female', 'Samantha', 'Ava', 'Allison', 'Susan', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira', 'Karen', 'Moira', 'Tessa'];
+  /* 1순위: OpenAI 자연스러운 남자 목소리(내 OpenAI 키가 있을 때) → 실패/미설정 시 2순위: 기기 TTS 남자 목소리 */
+  var tts = { voices: [], chosen: null, profile: null, manual: false, ready: false, lastEngine: '' };
+
+  // 기기 TTS 남/여 보이스 판별 (이름·voiceURI의 안드로이드 Google TTS 코드까지 확인)
+  var MALE_WORDS = ['daniel', 'david', 'mark', 'guy', 'christopher', 'andrew', 'alex', 'ryan', 'eric', 'brian', 'steven', 'thomas', 'arthur', 'george', 'james', 'gordon', 'oliver', 'male', 'man', 'roger', 'steffan', 'aaron', 'rishi', 'fred'];
+  var FEMALE_WORDS = ['samantha', 'victoria', 'karen', 'moira', 'tessa', 'zira', 'aria', 'jenny', 'michelle', 'sara', 'anna', 'emma', 'fiona', 'susan', 'linda', 'ava', 'allison', 'kate', 'female', 'woman', 'girl', 'hazel', 'catherine', 'serena', 'martha', 'tiffany', 'georgia', 'stephanie', 'elizabeth', 'sonia', 'claire', 'natasha', 'olivia'];
+  var MALE_CODES = ['en-us-x-iom', 'en-us-x-tpd', 'en-us-x-iob', 'en-us-x-tpc', 'en-gb-x-gbb', 'en-gb-x-gbd'];
+  var FEMALE_CODES = ['en-us-x-sfg', 'en-us-x-tpf', 'en-us-x-iog', 'en-us-x-iol', 'en-gb-x-gba', 'en-gb-x-gbc', 'en-gb-x-rjs', 'google us english'];
+  function wordRe(words) { return new RegExp('(^|[^a-z])(' + words.join('|') + ')([^a-z]|$)'); }
+  var MALE_RE = wordRe(MALE_WORDS), FEMALE_RE = wordRe(FEMALE_WORDS);
+  function voiceHay(v) { return ((v && v.name) || '') + ' ' + ((v && v.voiceURI) || ''); }
+  function hayLower(v) { return voiceHay(v).toLowerCase(); }
+  function isFemaleVoice(v) {
+    if (!v) return false;
+    var h = hayLower(v);
+    if (FEMALE_RE.test(h)) return true;
+    for (var i = 0; i < FEMALE_CODES.length; i++) if (h.indexOf(FEMALE_CODES[i]) >= 0) return true;
+    return false;
+  }
+  function isMaleVoice(v) {
+    if (!v) return false;
+    if (isFemaleVoice(v)) return false; // 여성 표시가 있으면 남성 패턴보다 여성 우선
+    var h = hayLower(v);
+    if (MALE_RE.test(h)) return true;
+    for (var i = 0; i < MALE_CODES.length; i++) if (h.indexOf(MALE_CODES[i]) >= 0) return true;
+    return false;
+  }
+
+  // 튜터별 목소리 프로필: 실제 남성 보이스가 잡히면 자연스러운 pitch, 여성/미상 보이스만 있으면 낮춰서 남자 톤으로
+  var VOICE_PROFILES = {
+    daniel: { pitchMale: 0.98, pitchLow: 0.86, rateMul: 1.00 },
+    kai: { pitchMale: 0.88, pitchLow: 0.72, rateMul: 0.95 },
+    liam: { pitchMale: 1.04, pitchLow: 0.94, rateMul: 1.02 }
+  };
+  function voiceProfile(tutorId, voice) {
+    var p = VOICE_PROFILES[tutorId] || VOICE_PROFILES.daniel;
+    var male = voice ? isMaleVoice(voice) : false;
+    return { pitch: male ? p.pitchMale : p.pitchLow, rateMul: p.rateMul, isMale: male };
+  }
+  function enVoices(voices) {
+    var all = (voices || []).filter(Boolean);
+    var en = all.filter(function (v) { return /^en([-_]|$)/i.test(String(v.lang || '')); });
+    return en.length ? en : all;
+  }
+  function voiceScore(v, tutorId) {
+    var s = 0, lang = String(v.lang || '').toLowerCase();
+    if (lang === 'en-us') s += 40; else if (lang === 'en-gb') s += 25; else if (lang) s += 10;
+    if (v.localService) s += 5;
+    if (tutorId && hayLower(v).indexOf(String(tutorId).toLowerCase()) >= 0) s += 3;
+    return s;
+  }
+  // pickVoice: 남성 보이스 최우선 → (없으면) 성별 미표시 보이스 → (그것도 없으면) 여성 보이스라도 골라 톤을 낮춤
+  function pickVoice(tutorId, voices) {
+    var en = enVoices(voices || tts.voices || []);
+    var males = en.filter(isMaleVoice);
+    var neutral = en.filter(function (v) { return !isMaleVoice(v) && !isFemaleVoice(v); });
+    var pool = males.length ? males : (neutral.length ? neutral : en);
+    pool = pool.slice().sort(function (a, b) { return voiceScore(b, tutorId) - voiceScore(a, tutorId); });
+    return pool[0] || null;
+  }
+
+  function fillVoiceSelect() {
+    var sel = $('voiceSelect'); if (!sel) return;
+    var en = enVoices(tts.voices);
+    var auto = pickVoice(S.char, tts.voices);
+    sel.innerHTML = '';
+    var o0 = document.createElement('option'); o0.value = '';
+    o0.textContent = '🎙️ 남자 목소리 자동 · ' + (auto ? String(auto.name).split(/ - | \(/)[0] + (isMaleVoice(auto) ? ' (남성)' : (isFemaleVoice(auto) ? ' (여성→톤 낮춤)' : ' (톤 낮춤)')) : '영어 음성 없음');
+    sel.appendChild(o0);
+    var sorted = en.slice().sort(function (a, b) {
+      var ma = isMaleVoice(a) ? 0 : 1, mb = isMaleVoice(b) ? 0 : 1;
+      if (ma !== mb) return ma - mb;
+      return (String(a.lang) + String(a.name)).localeCompare(String(b.lang) + String(b.name));
+    });
+    sorted.forEach(function (v) {
+      var o = document.createElement('option');
+      o.value = v.voiceURI || v.name;
+      o.textContent = (isMaleVoice(v) ? '👨 ' : (isFemaleVoice(v) ? '👩 ' : '')) + v.name + ' (' + v.lang + ') · ' + (isMaleVoice(v) ? '남성' : (isFemaleVoice(v) ? '여성' : '기본'));
+      sel.appendChild(o);
+    });
+    var want = S.voiceURI || '';
+    var ok = false; for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === want) ok = true;
+    sel.value = ok ? want : '';
+  }
+
+  function updateVoiceUI() {
+    var vn = $('voiceName');
+    var modal = $('settingsModal');
+    if (modal && !modal.hidden) fillVoiceSelect();
+    if (!vn) return;
+    if (openAiTtsOn()) {
+      vn.textContent = '🤖 OpenAI ' + aiVoiceFor(S.char) + ' · ' + D.TUTORS[S.char].name + ' 선생님 (진짜 사람 같은 남자 목소리)';
+      return;
+    }
+    var v = tts.chosen;
+    if (!v) { vn.textContent = '이 브라우저에 영어 음성 없음'; return; }
+    var prof = tts.profile || voiceProfile(S.char, v);
+    vn.textContent = v.name + ' (' + v.lang + ') · ' + (prof.isMale ? '남성 목소리' : '기본 음성 톤 낮춤(pitch ' + prof.pitch + ')') + (tts.manual ? ' · 직접 고름' : ' · 자동');
+  }
+
+  function resolveVoice() {
+    tts.chosen = null; tts.manual = false;
+    if (S.voiceURI) {
+      tts.chosen = (tts.voices || []).filter(function (v) { return (v.voiceURI || v.name) === S.voiceURI || v.name === S.voiceURI; })[0] || null;
+      if (tts.chosen) tts.manual = true;
+    }
+    if (!tts.chosen) tts.chosen = pickVoice(S.char, tts.voices);
+    if (!tts.chosen && tts.voices && tts.voices.length) tts.chosen = tts.voices[0];
+    tts.profile = voiceProfile(S.char, tts.chosen);
+    tts.ready = true;
+    updateVoiceUI();
+  }
+
   function loadVoices() {
-    if (!('speechSynthesis' in window)) return;
-    var vs = window.speechSynthesis.getVoices() || [];
-    tts.voices = vs;
-    var en = vs.filter(function (v) { return /^en(-|_)/i.test(v.lang); });
-    if (!en.length) en = vs;
-    var best = null;
-    for (var i = 0; i < GOOD.length && !best; i++) best = en.filter(function (v) { return v.name.indexOf(GOOD[i]) >= 0; })[0] || null;
-    if (!best) best = en.filter(function (v) { return /en[-_]US/i.test(v.lang) && /female|woman|samantha|aria|zira|jenny/i.test(v.name); })[0] || null;
-    if (!best) best = en.filter(function (v) { return /en[-_]US/i.test(v.lang) && /localService/i.test(v.localService === false ? '' : ''); })[0] || null;
-    if (!best) best = en.filter(function (v) { return /en[-_]US/i.test(v.lang); })[0] || en[0] || null;
-    tts.chosen = best; tts.ready = true;
-    var vn = $('voiceName'); if (vn) vn.textContent = best ? (best.name + ' (' + best.lang + ')') : '이 브라우저에 영어 음성 없음';
+    if ('speechSynthesis' in window) {
+      try { tts.voices = window.speechSynthesis.getVoices() || []; } catch (e) { tts.voices = []; }
+    }
+    resolveVoice();
   }
   if ('speechSynthesis' in window) {
     loadVoices();
@@ -1470,24 +1586,144 @@ window.ENGCALL_DATA = (function () {
   }
   function rateFor() { var base = D.MODES[S.mode].rate; return base; }
 
-  var sq = [], sqBusy = false;
+  /* ---- OpenAI 자연스러운 목소리 TTS (/v1/audio/speech) ---- */
+  var AI_VOICES = { daniel: 'echo', kai: 'onyx', liam: 'ash' };
+  var AI_TONE = {
+    daniel: 'You are Daniel, a warm, kind and calm young male English teacher on a friendly video call. Speak clear, natural American English with a gentle, encouraging smile in your voice.',
+    kai: 'You are Kai, a confident young male English teacher with a warm, deep, charismatic voice. Speak clear, natural American English, friendly and relaxed.',
+    liam: 'You are Liam, a bright, cheerful, youthful young male English teacher. Speak clear, natural American English with a lively, friendly tone.'
+  };
+  var PREVIEW_TEXT = {
+    daniel: 'Hi! I am Daniel. Let’s speak English together. You can do it!',
+    kai: 'Hey, I am Kai. Ready to speak some English? Let’s go.',
+    liam: 'Hi hi! I am Liam. Let’s have fun with English today!'
+  };
+  var aiTts = { el: null, gen: 0, cache: {}, order: [], model: '', downUntil: 0, lastErrAt: 0, ok: 0, fail: 0 };
+  function aiVoiceFor(tutorId) { return AI_VOICES[tutorId] || AI_VOICES.daniel; }
+  function openAiTtsOn() {
+    return S.voiceAI !== false && S.provider === 'openai' && !!(S.key && String(S.key).trim()) && Date.now() > (aiTts.downUntil || 0);
+  }
+  // 지금 재생 중인 기기 TTS·OpenAI 오디오를 모두 멈춤
+  function stopSpeech() {
+    aiTts.gen++;
+    if (aiTts.el) { try { aiTts.el.pause(); } catch (e) {} }
+    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  var sq = [], sqBusy = false, pumpSeq = 0;
   function speak(text, rate, onEnd) {
+    if (!text) { onEnd && onEnd(); return; }
+    if (openAiTtsOn()) { speakAI(text, rate, onEnd); return; }
+    speakDevice(text, rate, onEnd);
+  }
+
+  // 기기 TTS — 튜터별 pitch/rate로 남자 목소리처럼
+  function speakDevice(text, rate, onEnd, voice, tutorId) {
     if (!('speechSynthesis' in window) || !text) { onEnd && onEnd(); return; }
     try {
+      var tid = tutorId || S.char;
+      var v = voice === undefined ? tts.chosen : voice;
+      var prof = voiceProfile(tid, v);
+      var base = (rate || rateFor()) * prof.rateMul;
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = tts.chosen ? tts.chosen.lang : 'en-US';
-      if (tts.chosen) u.voice = tts.chosen;
-      u.rate = rate || rateFor(); u.pitch = 1.02; u.volume = 1;
+      u.lang = v ? v.lang : 'en-US';
+      if (v) u.voice = v;
+      u.rate = Math.max(0.5, Math.min(2, base));
+      u.pitch = Math.max(0.1, Math.min(2, prof.pitch));
+      u.volume = 1;
       var done = false;
       var finish = function () { if (done) return; done = true; onEnd && onEnd(); };
       u.onend = finish; u.onerror = finish;
       // 발화 시작/끝 표정
       u.onstart = function () { setExpr('talk'); };
-      window.speechSynthesis.cancel();
+      stopSpeech();
+      tts.lastEngine = 'device';
+      (window.__spoken = window.__spoken || []).push({ engine: 'device', text: text, voice: v ? v.name : null, pitch: u.pitch, rate: u.rate, tutor: tid });
+      if (window.__spoken.length > 60) window.__spoken.shift();
       window.speechSynthesis.speak(u);
       // 안전장치: onend가 안 오는 브라우저에서도 대화가 멈추지 않게
       setTimeout(finish, 900 + Math.round(text.length * 78 / (u.rate || 1)));
     } catch (e) { onEnd && onEnd(); }
+  }
+
+  // OpenAI TTS — 진짜 사람 같은 남자 목소리, 실패하면 기기 TTS로 자동 폴백
+  function speakAI(text, rate, onEnd) {
+    var tid = S.char;
+    var prof = voiceProfile(tid, null);
+    var speed = Math.max(0.25, Math.min(4, Math.round((rate || rateFor()) * prof.rateMul * 100) / 100));
+    var voice = aiVoiceFor(tid);
+    var model = aiTts.model || 'gpt-4o-mini-tts';
+    var key = model + '|' + voice + '|' + speed + '|' + text;
+    (window.__spoken = window.__spoken || []).push({ engine: 'openai', text: text, voice: voice, speed: speed, model: model, tutor: tid });
+    if (window.__spoken.length > 60) window.__spoken.shift();
+    var done = false;
+    var finish = function () { if (done) return; done = true; onEnd && onEnd(); };
+    var fail = function (why) {
+      if (done) return; done = true;
+      aiTts.fail++;
+      aiTts.downUntil = Date.now() + 45000; // 연속 실패로 대화가 막히지 않게 잠시 기기 목소리로
+      if (Date.now() - aiTts.lastErrAt > 6000) { aiTts.lastErrAt = Date.now(); try { toast('OpenAI 목소리를 못 불러와 기기 목소리로 들려줄게요', 2600); } catch (e) {} }
+      speakDevice(text, rate, onEnd);
+      tts.lastEngine = 'device-fallback';
+    };
+    stopSpeech();
+    var myGen = aiTts.gen;
+    var play = function (url) {
+      if (myGen !== aiTts.gen) { finish(); return; }
+      if (!aiTts.el) { try { aiTts.el = new Audio(); aiTts.el.preload = 'auto'; } catch (e) { fail('no audio'); return; } }
+      var el = aiTts.el;
+      el.onended = function () { if (myGen !== aiTts.gen) return; aiTts.ok++; finish(); };
+      el.onerror = function () { if (myGen !== aiTts.gen) return; fail('audio error'); };
+      try { el.src = url; } catch (e) { fail('src'); return; }
+      setExpr('talk');
+      tts.lastEngine = 'openai';
+      var pr = null; try { pr = el.play(); } catch (e) { fail('play'); return; }
+      if (pr && pr.catch) pr.catch(function () { if (myGen !== aiTts.gen) return; fail('play blocked'); });
+      setTimeout(function () { if (myGen === aiTts.gen) finish(); }, 2200 + Math.round(text.length * 95 / speed));
+    };
+    if (aiTts.cache[key]) { play(aiTts.cache[key]); return; }
+    var body = { model: model, voice: voice, input: text, speed: speed, response_format: 'mp3' };
+    if (/gpt-4o/.test(model)) body.instructions = AI_TONE[tid] || AI_TONE.daniel;
+    fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + String(S.key).trim() },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) {
+        if (r.ok) return r.blob();
+        return r.text().then(function (t) { var e = new Error('HTTP ' + r.status); e.status = r.status; e.body = t; throw e; });
+      })
+      .then(function (blob) {
+        if (myGen !== aiTts.gen) { finish(); return; }
+        if (!blob || !blob.size) throw new Error('empty audio');
+        var url = URL.createObjectURL(blob);
+        aiTts.cache[key] = url; aiTts.order.push(key);
+        while (aiTts.order.length > 40) { var k = aiTts.order.shift(); try { URL.revokeObjectURL(aiTts.cache[k]); } catch (e) {} delete aiTts.cache[k]; }
+        play(url);
+      })
+      .catch(function (err) {
+        if (myGen !== aiTts.gen) { finish(); return; }
+        // gpt-4o-mini-tts를 못 쓰는 키면 tts-1로 한 번 더 시도
+        if (err && (err.status === 400 || err.status === 404) && model !== 'tts-1') {
+          aiTts.model = 'tts-1';
+          if (!done) { done = true; speakAI(text, rate, onEnd); }
+          return;
+        }
+        fail(err && err.message);
+      });
+  }
+
+  // 설정 화면 「🔊 들어보기」 — 지금 고른 목소리(OpenAI 또는 기기 TTS)로 한 문장 재생
+  function previewVoice() {
+    var tid = S.char;
+    var text = PREVIEW_TEXT[tid] || PREVIEW_TEXT.daniel;
+    var base = rateFor();
+    if (openAiTtsOn()) { speakAI(text, base, null); return; }
+    var sel = $('voiceSelect');
+    var v = null;
+    if (sel && sel.value) v = (tts.voices || []).filter(function (x) { return (x.voiceURI || x.name) === sel.value || x.name === sel.value; })[0] || null;
+    if (!v) v = pickVoice(tid, tts.voices);
+    speakDevice(text, base, null, v, tid);
   }
 
   /* ---------------- 표현(표정) ---------------- */
@@ -1538,7 +1774,9 @@ window.ENGCALL_DATA = (function () {
     setExpr('talk');
     if (it.chips) renderChips(it.chips);
     if (it.after) call.coaches = (call.coaches || 0) + 1;
+    var myId = ++pumpSeq;
     speak(it.en, it.rate, function () {
+      if (myId !== pumpSeq) return;
       subStop(); setExpr('listen');
       if (it.after) setTimeout(it.after, 120);
       setTimeout(function () { pumpQ(); }, it.gap == null ? 160 : it.gap);
@@ -1858,7 +2096,7 @@ window.ENGCALL_DATA = (function () {
     }
     if (recogOn) { try { recog.stop(); } catch (e) {} stopMicUI(); return; }
     try {
-      window.speechSynthesis && window.speechSynthesis.cancel();
+      pumpSeq++; stopSpeech();
       sq.length = 0; sqBusy = false;
       recog.start(); startMicUI(); vibrate(12);
     } catch (e) {
@@ -1929,6 +2167,7 @@ window.ENGCALL_DATA = (function () {
     $('timerLabel').className = 'topPill timerPill';
     tickTimer(); timerId = setInterval(tickTimer, 1000);
     // greeting
+    pumpSeq++; stopSpeech();
     sq.length = 0; sqBusy = false;
     var g = P(md.greet[S.char] || md.greet[md.defaultChar]);
     var chips = startersChips().concat([{ en: S.mode === 'mom' ? 'Let’s just chat.' : 'Just talk with me!', ko: '그냥 아무 이야기나 해 줘', free: true, cls: 'helpChip' }]);
@@ -1964,7 +2203,7 @@ window.ENGCALL_DATA = (function () {
     call.ended = true;
     clearInterval(timerId);
     if (recogOn) { try { recog.stop(); } catch (e) {} stopMicUI(); }
-    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    pumpSeq++; stopSpeech();
     sq.length = 0; sqBusy = false;
     stopCamera();
     var md = modeData();
@@ -2034,9 +2273,12 @@ window.ENGCALL_DATA = (function () {
     $('aiKey').value = S.key || '';
     $('aiModel').value = S.model || '';
     $('aiErr').hidden = true;
+    var vai = $('voiceAi'); if (vai) vai.checked = S.voiceAI !== false;
     loadVoices();
+    fillVoiceSelect();
+    updateVoiceUI();
   }
-  function closeSettings() { $('settingsModal').hidden = true; }
+  function closeSettings() { $('settingsModal').hidden = true; resolveVoice(); }
   function saveSettings() {
     var ai = $('engAi').checked;
     var key = ($('aiKey').value || '').trim();
@@ -2044,8 +2286,11 @@ window.ENGCALL_DATA = (function () {
     S.engine = ai ? 'ai' : 'free';
     S.provider = $('aiProvider').value === 'gemini' ? 'gemini' : 'openai';
     S.key = key; S.model = ($('aiModel').value || '').trim();
+    var vsel = $('voiceSelect'); S.voiceURI = vsel ? vsel.value : '';
+    var vai2 = $('voiceAi'); if (vai2) S.voiceAI = !!vai2.checked;
     persist();
-    closeSettings(); renderHome();
+    aiTts.downUntil = 0;
+    closeSettings(); resolveVoice(); renderHome();
     toast(ai ? '🤖 AI 자유 대화로 바꿨어요' : '🧠 기본 무료 대화로 바꿨어요', 2200);
   }
 
@@ -2091,6 +2336,11 @@ window.ENGCALL_DATA = (function () {
     $('btnSettingsClose').addEventListener('click', closeSettings);
     $('btnSettingsCancel').addEventListener('click', closeSettings);
     $('btnSettingsSave').addEventListener('click', saveSettings);
+    $('btnVoiceTest').addEventListener('click', function () { previewVoice(); });
+    $('voiceSelect').addEventListener('change', function () {
+      previewVoice();
+    });
+    $('voiceAi').addEventListener('change', function () { updateVoiceUI(); });
     $('engFree').addEventListener('change', function () { $('aiBox').hidden = true; });
     $('engAi').addEventListener('change', function () { $('aiBox').hidden = false; try { $('aiKey').focus(); } catch (e) {} });
 
@@ -2140,7 +2390,7 @@ window.ENGCALL_DATA = (function () {
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && call && !call.ended) { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} }
+      if (document.hidden && call && !call.ended) { stopSpeech(); }
     });
     window.addEventListener('pagehide', function () { stopCamera(); });
   }
@@ -2155,10 +2405,20 @@ window.ENGCALL_DATA = (function () {
 
   // 테스트/디버깅용 (읽기 전용 정보)
   window.__engcall = {
-    state: function () { return { mode: S.mode, char: S.char, engine: S.engine, subtitle: S.subtitle, call: call && { sec: call.sec, turns: call.turns, topic: call.topic, idx: call.idx, ended: call.ended, expr: call.expr } }; },
+    state: function () { return { mode: S.mode, char: S.char, engine: S.engine, subtitle: S.subtitle, voiceURI: S.voiceURI, voiceAI: S.voiceAI, call: call && { sec: call.sec, turns: call.turns, topic: call.topic, idx: call.idx, ended: call.ended, expr: call.expr } }; },
     errs: function () { return window.__errs; },
     expr: function (x) { setExpr(x); },
-    end: function () { endCall(); }
+    end: function () { endCall(); },
+    // 목소리 테스트용
+    pickVoice: pickVoice,
+    voiceProfile: voiceProfile,
+    isMaleVoice: isMaleVoice,
+    isFemaleVoice: isFemaleVoice,
+    voice: function () { return { chosen: tts.chosen ? { name: tts.chosen.name, uri: tts.chosen.voiceURI, lang: tts.chosen.lang } : null, manual: tts.manual, profile: tts.profile, engine: tts.lastEngine, aiOn: openAiTtsOn(), aiVoice: aiVoiceFor(S.char), aiModel: aiTts.model || 'gpt-4o-mini-tts', spoken: window.__spoken || [] }; },
+    setKey: function (k) { S.key = k || ''; S.provider = 'openai'; }, // 테스트용
+    preview: previewVoice,
+    speak: function (t, r) { speak(t, r); },
+    stopSpeech: stopSpeech
   };
 })();
 </script>
