@@ -310,6 +310,18 @@ html[data-wide] .set-grid .card{margin-top:0}
 @media (min-width:720px){
   html[data-wide] .hero-mets b{font-size:16px}
 }
+/* ---------- ⚠️ 과열 재돌파(REBREAK, WFF·WNW형) — 일반 진입(빨강)과 시각 구분되는 amber 주의 배지 ---------- */
+.tag.rebreak{color:#7A4300;background:rgba(255,145,0,.18);font-weight:800;border:1px solid rgba(255,145,0,.5)}
+@media (prefers-color-scheme: dark){ .tag.rebreak{color:#FFC46B;background:rgba(255,159,10,.20);border-color:rgba(255,159,10,.55)} }
+.htag.rebreak{background:linear-gradient(135deg,#FFB020,#F57C00);color:#1A1200;font-weight:800}
+.hero.hero-rebreak{background:#2A1B05 linear-gradient(135deg,#2A1B05 0%,#4A2E08 100%)}
+.hero-warn{margin-top:6px;padding:7px 10px;border-radius:10px;background:rgba(255,152,0,.24);border:1px solid rgba(255,183,77,.6);color:#FFE0B0;font-size:12.5px;font-weight:800;line-height:1.35}
+.row-warn{font-size:11.5px;color:var(--amber);font-weight:800;line-height:1.35;margin-top:2px}
+.log-warn{margin-top:4px;font-size:12px;font-weight:800;color:var(--amber)}
+.sig-box.rebreak{background:var(--amber-bg)}
+.sig-box.rebreak b{color:var(--amber)}
+.chk-chip.has-hidden{color:var(--amber);font-weight:800;border:1px solid var(--amber)}
+.chk-chip .hidden-n{font-weight:800;color:var(--amber);margin-left:2px}
 
 /* ---------- 📈 급등주 캐치 PWA additions ---------- */
 :root{ --bad:#B3261E; --bad-bg:rgba(179,38,30,.12); }
@@ -434,7 +446,7 @@ html[data-wide] .set-grid .card{margin-top:0}
         <div class="hero" id="hero"></div>
         <div class="sec-h"><h2>1~3분 급등 감시</h2><span class="q" id="catchCount"></span></div>
         <div class="list" id="catchList"></div>
-        <p class="foot-note">상단 카드와 행의 <b>복사</b> 버튼을 누르면 티커가 바로 복사돼 토스에 붙여 넣을 수 있고, <b>♥</b>는 관심종목 토글이에요. 1분봉은 갱신 때마다 상위 후보 최대 <span id="footCharts">8</span>종목만 받아요.</p>
+        <p class="foot-note">상단 카드와 행의 <b>복사</b> 버튼을 누르면 티커가 바로 복사돼 토스에 붙여 넣을 수 있고, <b>♥</b>는 관심종목 토글이에요. 1분봉은 갱신 때마다 상위 후보 최대 <span id="footCharts">14</span>종목만 받아요.</p>
       </div>
     </section>
 
@@ -850,8 +862,9 @@ function notifySignal(l){
   const sto = stockOf(l.ticker);
   const ko = (sto && sto.ko_name) || '';
   const isExit = l.kind === 'EXIT';
-  const title = (isExit ? '📉 세력 이탈 의심 — ' : '📈 세력 진입 의심 — ') + l.ticker + (ko ? ' ' + ko : '');
-  const body = (l.price_krw != null ? won(l.price_krw) + ' · ' : '') + (l.reason || '');
+  const isRb = l.kind === 'REBREAK';
+  const title = isRb ? ('⚠️ 과열 재돌파 — ' + l.ticker + (ko ? ' ' + ko : '')) : ((isExit ? '📉 세력 이탈 의심 — ' : '📈 세력 진입 의심 — ') + l.ticker + (ko ? ' ' + ko : ''));
+  const body = (isRb ? '이미 +30%↑ 과열 구간 · 추격 매수 주의 — ' : '') + (l.price_krw != null ? won(l.price_krw) + ' · ' : '') + (l.reason || '');
   fireNotification(title, body, 'sig-' + (l.id != null ? l.id : l.ticker));
 }
 function notifySm(s){
@@ -964,8 +977,14 @@ function soundEntry(){ return beep([{ f: 880, t: 0, d: .26, type: 'sine', g: .2 
 function soundExit(){ return beep([{ f: 250, t: 0, d: .34, type: 'triangle', g: .2 }]); }
 function playSignal(kind){
   if (S.muted) return;
-  if (kind === 'EXIT') soundExit(); else soundEntry();
+  /* 진입(일반 ENTRY)만 고음 1음 — 이탈(EXIT)과 과열 재돌파(REBREAK)는 경고음(저음 1음)으로 구분한다 */
+  if (kind === 'EXIT' || kind === 'REBREAK') soundExit(); else soundEntry();
 }
+
+/* 과열 재돌파(REBREAK) 안내 문구·판별 — 일반 진입처럼 보이지 않게 항상 amber 주의와 함께 표시 */
+function overheatPct(){ const th = (S.data && S.data.thresholds) || {}; return th.overheat_pct != null ? th.overheat_pct : 30; }
+function rebreakCaution(){ return '이미 +' + Math.round(overheatPct()) + '%↑ 과열 구간 · 추격 매수 주의'; }
+function isRebreak(s){ return !!s && s.signal === 'REBREAK'; }
 
 /* ------------------------------------------------------------ tags */
 function isCoin(s){ return s.is_coin != null ? !!s.is_coin : (s.price_usd != null && s.price_usd <= 1); }
@@ -1070,6 +1089,7 @@ function stockBadges(s, opts){
   opts = opts || {};
   const t = [];
   const blocked = stockStale(s) || isStaleData();
+  if (!blocked && s.signal === 'REBREAK') t.push('<span class="tag rebreak">⚠️ 과열 재돌파' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
   if (!blocked && s.signal === 'ENTRY') t.push('<span class="tag up">진입 의심' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
   if (!blocked && s.signal === 'EXIT') t.push('<span class="tag down">이탈 의심' + (s.signal_age != null ? ' · ' + agoStr(s.signal_age) + ' 전' : '') + '</span>');
   t.push(smBadge(s));
@@ -1284,6 +1304,7 @@ function heroCopyBtn(tk){
 function renderHero(){
   const d = S.data;
   const el = $('#hero');
+  el.classList.remove('hero-rebreak');
   if (!d) { el.innerHTML = '<div class="hero-empty"><b>시세 불러오는 중…</b><span>잠시만요</span></div>'; el.removeAttribute('data-tk'); return; }
   const staleNow = isStaleData();
   const ageNow = dataAgeSec() || 0;
@@ -1291,13 +1312,17 @@ function renderHero(){
   const tsStock = tsRaw ? stockOf(tsRaw.ticker) : null;
   const ts = (!staleNow && tsRaw && !(tsStock && stockStale(tsStock))) ? tsRaw : null;
   if (ts) {
+    const isRb = ts.kind === 'REBREAK';
+    if (isRb) el.classList.add('hero-rebreak');
     el.setAttribute('data-tk', ts.ticker);
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
-    const kindTxt = ts.kind === 'ENTRY' ? '세력 진입 의심' : '세력 이탈 의심';
+    const kindTxt = ts.kind === 'REBREAK' ? '⚠️ 과열 재돌파' : (ts.kind === 'ENTRY' ? '세력 진입 의심' : '세력 이탈 의심');
+    const kindCls = isRb ? 'htag rebreak' : 'htag';
     el.innerHTML =
       '<div class="hero-lab"><span>지금 가장 큰 신호</span><span class="hero-more">상세 ›</span></div>' +
-      '<div class="hero-kind"><span class="htag">' + kindTxt + '</span>' + strengthBadge(ts) + '<span class="hero-age">' + hms(ts.signal_ts) + ' · ' + agoStr(ts.signal_age) + ' 전</span></div>' +
+      '<div class="hero-kind"><span class="' + kindCls + '">' + kindTxt + '</span>' + strengthBadge(ts) + '<span class="hero-age">' + hms(ts.signal_ts) + ' · ' + agoStr(ts.signal_age) + ' 전</span></div>' +
+      (isRb ? '<div class="hero-warn">⚠️ ' + esc(rebreakCaution()) + '</div>' : '') +
       '<div class="hero-tk"><span class="sym">' + esc(ts.ticker) + '</span>' + ((ts.ko_name || ts.name) ? '<span class="nm">' + esc(ts.ko_name || ts.name || '') + '</span>' : '') + heroCopyBtn(ts.ticker) + '</div>' +
       '<div class="hero-px">' + won(ts.price_krw) + '<span>' + usd(ts.price_usd) + '</span></div>' +
       '<div class="hero-mets">' +
@@ -1389,7 +1414,8 @@ function catchRow(s){
   const sub = '당일 ' + pct(s.day_pct) + ' · 거래량 ' + vmTxt + (s.cooling ? '' : ' · 고점 ' + pct(s.from_high_pct, 1));
   return '<div class="row" data-tk="' + esc(s.ticker) + '" role="button" tabindex="0">' + head +
     '<div class="row-body"><div class="row-info"><div class="tags">' + stockBadges(s) + '</div>' +
-    '<div class="row-sub">' + sub + '</div>' + smLine(s) + '</div>' +
+    '<div class="row-sub">' + sub + '</div>' + smLine(s) +
+    (s.signal === 'REBREAK' ? '<div class="row-warn">⚠️ ' + esc(rebreakCaution()) + '</div>' : '') + '</div>' +
     '<div class="row-r"><div class="px">' + won(s.price_krw) + '<span class="usd">' + usd(s.price_usd) + '</span></div>' + mv + '</div></div></div>';
 }
 function renderCatch(){
@@ -1414,6 +1440,14 @@ function sessionMatch(sess, id){
   if (id === 'pre') return sess === 'pre';
   if (id === 'reg') return sess === 'reg';
   return true;
+}
+function hiddenRiskCount(){
+  // 현재 세션·동전주·1만원 이하 필터까지 적용한 목록에서 '위험'으로 분류될 종목 수 (위험 숨기기 체크와 무관)
+  let arr = ((S.data && S.data.stocks) || []);
+  if (S.session !== 'all') arr = arr.filter(function(s){ return sessionMatch(s.session, S.session); });
+  if (S.coinOnly) arr = arr.filter(function(s){ return isCoin(s); });
+  if (S.under10k) arr = arr.filter(function(s){ return s.price_krw != null && s.price_krw <= 10000; });
+  return arr.filter(function(s){ return isRisk(s); }).length;
 }
 function matchesQuery(s){
   const q = (S.query || '').trim().toLowerCase();
@@ -1447,6 +1481,8 @@ function candidateArr(){
   return arr.sort(byDay);
 }
 function renderListChips(){
+  const nRisk = hiddenRiskCount();
+  const riskLabel = '위험 종목 숨기기' + (nRisk ? '<span class="hidden-n">' + (S.hideRisk ? '(초소형·위험 ' + nRisk + '개 숨김)' : '(' + nRisk + '개 위험 포함)') + '</span>' : '');
   $('#rankTabs').innerHTML = RANK_TABS.map(function(t){
     return '<button class="chip' + (S.rank === t.id ? ' on' : '') + '" data-rank="' + t.id + '" role="tab" aria-selected="' + (S.rank === t.id) + '"' +
       (t.id === 'hot' ? ' title="거래량 급증 배수 순"' : '') + '>' + t.label + '</button>';
@@ -1454,7 +1490,7 @@ function renderListChips(){
   $('#filterChips').innerHTML =
     '<button class="chip' + (S.coinOnly ? ' on' : '') + '" data-toggle="coin" aria-pressed="' + S.coinOnly + '">동전주만($1↓)</button>' +
     '<button class="chip' + (S.under10k ? ' on' : '') + '" data-toggle="under10k" aria-pressed="' + S.under10k + '">1만원 이하</button>' +
-    '<label class="chk-chip"><input type="checkbox" id="hideRiskChk"' + (S.hideRisk ? ' checked' : '') + '>위험 종목 숨기기</label>';
+    '<label class="chk-chip' + (S.hideRisk && nRisk ? ' has-hidden' : '') + '"><input type="checkbox" id="hideRiskChk"' + (S.hideRisk ? ' checked' : '') + '>' + riskLabel + '</label>';
   $('#sessionChips').innerHTML = SESSION_TABS.map(function(t){
     return '<button class="chip' + (S.session === t.id ? ' on' : '') + '" data-session="' + t.id + '" aria-pressed="' + (S.session === t.id) + '">' + t.label + '</button>';
   }).join('');
@@ -1501,7 +1537,8 @@ function candRow(s, rankNum){
     '<div class="row-head">' + (rankNum ? '<span class="rank">' + rankNum + '</span>' : '') +
     '<div class="row-title"><b class="tk">' + esc(s.ticker) + '</b>' + nameHtml(s) + '</div>' + rowActions(s) + '</div>' +
     '<div class="row-body"><div class="row-info"><div class="tags">' + stockBadges(s, { noWatch: true }) + '</div>' +
-    '<div class="row-sub">' + esc(candSub(s)) + '</div>' + (isSmart ? '' : smLine(s)) + '</div>' +
+    '<div class="row-sub">' + esc(candSub(s)) + '</div>' + (isSmart ? '' : smLine(s)) +
+    (s.signal === 'REBREAK' ? '<div class="row-warn">⚠️ ' + esc(rebreakCaution()) + '</div>' : '') + '</div>' +
     '<div class="row-r"><div class="px">' + won(s.price_krw) + '<span class="usd">' + usd(s.price_usd) + '</span></div>' +
     '<div class="mv ' + clsOf(s.day_pct) + '">' + pct(s.day_pct) + '</div></div></div></div>';
 }
@@ -1519,7 +1556,8 @@ function renderCand(){
   }
   const arr = candidateArr();
   meta.textContent = '정렬: ' + (RANK_LABEL[S.rank] || S.rank);
-  cnt.textContent = arr.length + '종목' + (S.hideRisk ? ' · 위험 숨김' : '') + (S.query ? ' · 검색' : '');
+  const nRisk = hiddenRiskCount();
+  cnt.textContent = arr.length + '종목' + (S.hideRisk ? (nRisk ? ' · 초소형·위험 ' + nRisk + '개 숨김' : ' · 위험 숨김') : '') + (S.query ? ' · 검색' : '');
   if (!arr.length) {
     let msg = '조건에 맞는 종목이 없어요.';
     if (S.query && S.query.trim()) msg = '검색어 "' + esc(S.query.trim()) + '"에 맞는 종목이 없어요.' + (S.rank === 'smart' && isStaleData() ? '<br>지금은 시세가 지연돼 세력 포착을 자동으로 차단했어요.' : '');
@@ -1572,27 +1610,29 @@ function renderLog(){
     list.innerHTML = '<div class="empty">' + (!isConnected() ? '서버를 연결하면 새 신호가 여기에 쌓여요.' : '아직 기록된 신호가 없어요.<br>진입·이탈 의심 신호가 잡히면 여기에 쌓여요.') + '</div>';
     return;
   }
-  // 오래된 것부터 보면서 EXIT에 직전 ENTRY 짝을 찾는다
+  // 오래된 것부터 보면서 EXIT에 직전 ENTRY(또는 과열 재돌파 REBREAK) 짝을 찾는다
   const entries = {};
   const pair = {};
   logs.slice().reverse().forEach(function(l){
-    if (l.kind === 'ENTRY') entries[l.ticker] = l;
+    if (l.kind === 'ENTRY' || l.kind === 'REBREAK') entries[l.ticker] = l;
     else if (l.kind === 'EXIT' && entries[l.ticker]) { pair[l.id] = entries[l.ticker]; delete entries[l.ticker]; }
   });
   list.innerHTML = logs.map(function(l){
     const isExit = l.kind === 'EXIT';
+    const isRb = l.kind === 'REBREAK';
     let pairHtml = '';
     if (isExit && pair[l.id]) {
       const e = pair[l.id];
       const mins = Math.max(0, Math.round((l.ts - e.ts) / 60 * 10) / 10);
-      pairHtml = '<div class="log-pair">진입 ' + hms(e.ts) + ' → 이탈 ' + hms(l.ts) + ' (' + mins + '분)</div>';
+      pairHtml = '<div class="log-pair">' + (e.kind === 'REBREAK' ? '재돌파 ' : '진입 ') + hms(e.ts) + ' → 이탈 ' + hms(l.ts) + ' (' + mins + '분)</div>';
     }
     const lsto = stockOf(l.ticker);
     const lko = lsto && lsto.ko_name ? '<span class="nm" style="font-size:12.5px">· ' + esc(lsto.ko_name) + '</span>' : '';
     return '<div class="logrow" data-tk="' + esc(l.ticker) + '">' +
-      '<div class="log-top"><span class="tag ' + (isExit ? 'down' : 'up') + '">' + (isExit ? '세력 이탈 의심' : '세력 진입 의심') + '</span><b>' + esc(l.ticker) + '</b>' + lko +
+      '<div class="log-top"><span class="tag ' + (isExit ? 'down' : (isRb ? 'rebreak' : 'up')) + '">' + (isExit ? '세력 이탈 의심' : (isRb ? '⚠️ 과열 재돌파' : '세력 진입 의심')) + '</span><b>' + esc(l.ticker) + '</b>' + lko +
       '<span class="log-time">' + hms(l.ts) + '</span></div>' +
       '<div class="log-px">' + won(l.price_krw) + '<span class="usd">' + usd(l.price_usd) + '</span></div>' +
+      (isRb ? '<div class="log-warn">⚠️ ' + esc(rebreakCaution()) + '</div>' : '') +
       '<div class="log-reason">' + esc(l.reason || '') + '</div>' + pairHtml + '</div>';
   }).join('');
 }
@@ -1637,11 +1677,12 @@ function renderSettings(){
   if (wl.length) {
     box.innerHTML = wl.map(t => '<span class="wl-chip">' + esc(t) + '<button data-unwatch="' + esc(t) + '" aria-label="' + esc(t) + ' 관심 해제">' + ICON.x + '</button></span>').join('');
   } else box.innerHTML = '<span class="q">아직 관심종목이 없어요.</span>';
-  $('#wlNote').textContent = S.wlMsg || (!isConnected() ? '서버를 연결하면 관심종목을 저장할 수 있어요.' : ('관심종목 ' + wl.length + '/15 · 갱신 때 1분봉까지 같이 확인해요 (1분봉 조회는 최대 ' + (th.max_charts || 8) + '종목, 관심종목 우선).'));
+  $('#wlNote').textContent = S.wlMsg || (!isConnected() ? '서버를 연결하면 관심종목을 저장할 수 있어요.' : ('관심종목 ' + wl.length + '/15 · 갱신 때 1분봉까지 같이 확인해요 (1분봉 조회는 최대 ' + (th.max_charts || 14) + '종목, 관심종목 우선).'));
 
   // rules
   const rules = [
-    '<b>세력 진입 의심</b> — 직전 1분 ' + (th.entry_1m != null ? '+' + th.entry_1m : '+3') + '% 이상 또는 3분 +' + (th.entry_3m != null ? th.entry_3m : 5) + '% 이상 + (1분 거래량 ' + (th.entry_vol_mult != null ? th.entry_vol_mult : 2) + '배 이상 또는 세력 상태가 ‘지속 대금 돌파’ 초기 유입/강한 진입). 과열(당일 +' + (th.overheat_pct != null ? th.overheat_pct : 30) + '%↑) 종목은 제외.',
+    '<b>세력 진입 의심</b> — 직전 1분 ' + (th.entry_1m != null ? '+' + th.entry_1m : '+3') + '% 이상 또는 3분 +' + (th.entry_3m != null ? th.entry_3m : 5) + '% 이상 + (1분 거래량 ' + (th.entry_vol_mult != null ? th.entry_vol_mult : 2) + '배 이상 또는 세력 상태가 ‘지속 대금 돌파’ 초기 유입/강한 진입). 과열(당일 +' + (th.overheat_pct != null ? th.overheat_pct : 30) + '%↑) 종목은 일반 진입에서 제외하고 아래 ‘과열 재돌파’ 신호로 따로 잡아요.',
+    '<b>⚠️ 과열 재돌파(WFF·WNW형)</b> — 당일 +' + (th.overheat_pct != null ? th.overheat_pct : 30) + '% 이상 이미 과열 구간이어도, 신선한 시세 + 가격 $' + (th.min_price_usd != null ? th.min_price_usd : 0.05) + ' 이상 + (1분 +' + (th.rebreak_1m != null ? th.rebreak_1m : 3) + '% 이상 또는 3분 +' + (th.rebreak_3m != null ? th.rebreak_3m : 5) + '% 이상) + (1분 거래량 ' + (th.rebreak_vol_mult != null ? th.rebreak_vol_mult : 2) + '배 이상 또는 지속 대금 돌파) + 고점 대비 ' + (th.rebreak_from_high != null ? th.rebreak_from_high : -3) + '% 이상(고점 근처)이면, 일반 진입 대신 <b>⚠️ 과열 재돌파</b> 주의 신호로 알려줘요. 체강(추정) 100% 미만(매도 우위)·과열·이탈 주의·지연 시세는 여전히 차단해요. <b>' + rebreakCaution() + '</b> — 안전한 초기 진입이 아니니 추격 매수는 신중히!',
     '<b>세력 이탈 의심</b> — 고점 대비 ' + (th.exit_drop != null ? th.exit_drop : -3) + '% 이하 + 거래량 실린 연속 음봉 2개 (진입 감시 중이거나 당일 +15% 이상 종목).',
     '<b>과열·둔화</b> — 당일 +' + (th.overheat_pct != null ? th.overheat_pct : 30) + '% 이상이면 과열 배지, 고점 대비 ' + (th.cooling_drop != null ? th.cooling_drop : -5) + '% 이하면 둔화 배지.',
     '<b>동전주·위험</b> — 동전주는 가격 $1 이하, 위험은 $' + (th.risk_max_price != null ? th.risk_max_price : 0.10) + ' 미만 초저가 · 당일 추정 거래대금 $' + Math.round((th.risk_min_turnover != null ? th.risk_min_turnover : 100000) / 1000) + 'K 미만 · 시가총액 $' + Math.round((th.risk_min_mcap != null ? th.risk_min_mcap : 30000000) / 1e6) + 'M 미만 중 하나에 해당할 때 표시해요.',
@@ -1654,7 +1695,7 @@ function renderSettings(){
     '<b>히스테리시스</b> — 진입 뒤 최소 ' + Math.round((th.min_hold || 120) / 60) + '분 유지, 신호 뒤 ' + Math.round((th.cooldown || 180) / 60) + '분 쿨다운. 서버(SQLite)가 상태를 기억해요.'
   ];
   $('#rules').innerHTML = rules.map(r => '<li>' + r + '</li>').join('');
-  if ($('#footCharts')) $('#footCharts').textContent = String(th.max_charts || 8);
+  if ($('#footCharts')) $('#footCharts').textContent = String(th.max_charts || 14);
 
   $('#aboutText').textContent = '시세·1분봉·순위는 내 PC에서 실행 중인 단독 서버에 토스증권 Open API 자격증명이 설정돼 있으면 토스증권 Open API를 먼저 씁니다 — 현재가(체결 시각 그대로), 1분봉, 후보 발굴(급등·급락·거래대금·거래량 랭킹), 한글 종목명·환율. 거래량(주, 주식 수)과 거래대금(금액, 원/$)은 다른 지표라 따로 표시해요 — 토스 랭킹이 있으면 거래대금(원)과 거래량(주) 순위를 구분해 보여주고, 종목별 당일 거래량(주)·거래대금(원)은 토스 랭킹 1d(당일 누적) 값이며 없으면 가격×거래량 추정($)이에요. 자격증명이 없거나 토큰·호출이 실패하면 서버가 CNBC(프리·애프터 실시간 체결 시각)·Yahoo 공개 시세로 자동 폴백하고 상태줄 배지에 정직하게 표시해요. 호가·ATS는 없고, 체결강도는 토스증권 Open API에 체결강도 필드·매수/매도 구분 체결 데이터가 없어 최근 1분봉 OHLC로 근사한 ‘체강(추정)’만 표시해요(근사도 안 되면 ‘체강 미수신’). 한글 종목명은 토스 종목정보 또는 네이버 해외주식에서 확인된 종목만 표시해요. 이 화면은 참고용이며 투자 판단은 본인 책임이에요.';
   const st = (d && d.stats) || {};
@@ -1848,6 +1889,7 @@ function renderSheet(){
   const smObj = (m && m.sm) ? m.sm : (s.sm || null);
 
   const tags = [];
+  if (!stale && s.signal === 'REBREAK') tags.push('<span class="tag rebreak">⚠️ 과열 재돌파 · ' + agoStr(s.signal_age) + ' 전</span>');
   if (!stale && s.signal === 'ENTRY') tags.push('<span class="tag up">진입 의심 · ' + agoStr(s.signal_age) + ' 전</span>');
   if (!stale && s.signal === 'EXIT') tags.push('<span class="tag down">이탈 의심 · ' + agoStr(s.signal_age) + ' 전</span>');
   tags.push('<span class="tag">' + esc((m && m.session_label) || s.session_label || '—') + '</span>');
@@ -1946,8 +1988,10 @@ function renderSheet(){
   html += '</div></div>';
 
   // signal box
-  html += '<div class="sh-sec"><h4>신호 상태</h4><div class="sig-box">';
-  if (s.signal === 'ENTRY') {
+  html += '<div class="sh-sec"><h4>신호 상태</h4><div class="sig-box' + (s.signal === 'REBREAK' ? ' rebreak' : '') + '">';
+  if (s.signal === 'REBREAK' && !stale) {
+    html += '<b>⚠️ 과열 재돌파 (유지 중)</b><p class="log-warn">⚠️ ' + esc(rebreakCaution()) + '</p><p>' + esc(s.reason || '') + '</p><p>' + hms(s.signal_ts) + ' 발생 · 15분 뒤 자동 해제, 이탈은 최소 2분 유지·3분 쿨다운 뒤에만 표시</p>';
+  } else if (s.signal === 'ENTRY') {
     html += '<b class="up">세력 진입 의심 (유지 중)</b><p>' + esc(s.reason || '') + '</p><p>' + hms(s.signal_ts) + ' 발생 · 진입 감시는 15분 뒤 자동 해제, 이탈은 최소 2분 유지·3분 쿨다운 뒤에만 표시</p>';
   } else if (s.signal === 'EXIT') {
     html += '<b class="down">세력 이탈 의심</b><p>' + esc(s.reason || '') + '</p><p>' + hms(s.signal_ts) + ' 발생 · 쿨다운 3분 동안 표시</p>';
