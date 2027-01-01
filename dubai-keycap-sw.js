@@ -1,13 +1,13 @@
 /* 🍫 두바이 키캡 — 전용 서비스 워커 (단독 홈화면 PWA)
  * scope: ./dubai-keycap.html (이 페이지만 담당 — 공용 sw.js·다른 앱과 완전히 분리)
- * 캐시 이름 'dubai-keycap-v1' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
+ * 캐시 이름 'dubai-keycap-v2' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
  * 전략:
  *   - 같은 출처 GET = 네트워크 우선(항상 최신 HTML) → 실패(오프라인) 시 캐시 폴백, 페이지 요청은 dubai-keycap.html 로 폴백
  *   - 다른 출처 = 가로채지 않고 그대로 통과
  * 실녹음 오디오(duck-audio·slime-audio, 전부 CC0)도 install 때 미리 캐시해 오프라인에서도 소리가 난다.
  * (페이지 JS 는 fetch 실패 시 caches.match 로 같은 오디오를 직접 읽는다 — scope 밖 요청이라 SW fetch 핸들러는 지나가지만 Cache Storage 는 출처 공용)
  */
-const CACHE = 'dubai-keycap-v1';
+const CACHE = 'dubai-keycap-v2';
 const CACHE_PREFIX = 'dubai-keycap-';
 const PAGE = './dubai-keycap.html';
 const FILES = [
