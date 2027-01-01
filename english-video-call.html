@@ -413,6 +413,13 @@ to{box-shadow:0 5px 0 #A8173A, 0 0 0 14px rgba(255,92,122,.06), 0 9px 20px rgba(
 .inp:focus{outline:none;border-color:var(--accent)}
 .fine{font-size:12px;font-weight:700;color:var(--ink2);line-height:1.45;margin:10px 0 0}
 .aiErr{margin-top:10px;padding:8px 12px;border-radius:12px;background:#FFECEC;border:2px solid #FFB9B9;color:#B42318;font-size:13px;font-weight:800}
+.aiTestBtn{width:100%;margin-top:8px;min-height:46px;font-size:16px;border-radius:14px}
+.aiTestBtn:disabled{opacity:.6}
+.aiTestResult{margin-top:8px;padding:9px 12px;border-radius:14px;font-size:13.5px;font-weight:800;line-height:1.45;display:flex;flex-direction:column;gap:3px;word-break:break-word;overflow-wrap:anywhere}
+.aiTestResult b{font-weight:900}
+.aiTestResult small{font-size:12px;font-weight:700;opacity:.9;line-height:1.4}
+.aiTestResult.ok{background:#E9F9EF;border:2px solid #8FD9A8;color:#156B3A}
+.aiTestResult.bad{background:#FFECEC;border:2px solid #FFB9B9;color:#B42318}
 .voiceInfo{margin-top:12px;font-size:12.5px;font-weight:800;color:var(--ink2);line-height:1.4}
 .voiceInfo b{color:var(--ink)}
 .voiceAiOpt{margin-top:12px}
@@ -616,7 +623,9 @@ to{box-shadow:0 5px 0 #A8173A, 0 0 0 14px rgba(255,92,122,.06), 0 9px 20px rgba(
         <input id="aiKey" class="inp" type="password" placeholder="sk-… 또는 AIza… / AQ.…" autocomplete="off" spellcheck="false">
         <label class="fieldLbl" for="aiModel">모델 <small>비워 두면 기본값</small></label>
         <input id="aiModel" class="inp" type="text" placeholder="gpt-4o-mini / gemini-3.5-flash-lite" autocomplete="off" spellcheck="false">
-        <p class="fine">모델을 비우면 기본값(OpenAI gpt-4o-mini · Gemini gemini-3.5-flash-lite 무료 티어)을 써요. Gemini 모델이 없으면(404) gemini-3.1-flash-lite → gemini-3.8-flash 순서로 한 번 더 시도하고, 5초 안에 답이 없거나 키가 거부(401/403)되면 이번 답은 기본 대화로 이어가요.</p>
+        <button class="ghostBtn aiTestBtn" id="btnAiTest" type="button">🧪 연결 테스트</button>
+        <div class="aiTestResult" id="aiTestResult" role="status" aria-live="polite" hidden></div>
+        <p class="fine">모델을 비우면 기본값(OpenAI gpt-4o-mini · Gemini gemini-3.5-flash-lite 무료 티어)을 써요. Gemini 모델이 없으면(404) gemini-3.1-flash-lite → gemini-3.8-flash 순서로 한 번 더 시도하고, 5초 안에 답이 없거나 키가 거부(401/403)되면 이번 답은 기본 대화로 이어가요. 🧪 연결 테스트를 누르면 지금 입력한 키·모델로 짧은 요청을 보내 실제 연결 여부와 응답한 모델 이름을 바로 보여 줘요 (테스트만으로는 저장되지 않아요).</p>
         <p class="fine">🔒 키는 이 브라우저의 localStorage에만 저장되고, 대화 내용은 선택한 제공자(OpenAI/Gemini) 서버로 브라우저에서 바로 전송돼요. 우리 쪽 서버는 없어요.</p>
       </div>
       <div class="aiErr" id="aiErr" hidden></div>
@@ -1390,6 +1399,65 @@ window.ENGCALL_DATA = (function () {
     return fetch(url, opts).then(function (r) { clearTimeout(to); return r; }, function (e) { clearTimeout(to); throw e; });
   }
 
+  /* ---------------- AI 오류 분류·공용 요청 ---------------- */
+  // 오류 응답 본문에서 짧고 읽을 수 있는 메시지만 뽑는다 (키 값은 절대 남기지 않음)
+  function shortErrMsg(text) {
+    var s = '';
+    try {
+      var j = JSON.parse(text);
+      if (j && j.error) s = (typeof j.error === 'string' ? j.error : (j.error.message || j.error.status || '')) || '';
+    } catch (e) {}
+    if (!s) s = String(text == null ? '' : text);
+    s = s.replace(/\s+/g, ' ').trim().replace(/([?&]key=)[^&\s]+/g, '$1•••');
+    if (s.length > 90) s = s.slice(0, 89) + '…';
+    return s;
+  }
+  function aiErrKind(status, abortName) {
+    if (status === 401 || status === 403) return 'auth';
+    if (status === 429) return 'quota';
+    if (status === 404) return 'http404';
+    if (status === 400) return 'http400';
+    if (status >= 200 && status < 300) return 'badresp';
+    if (!status) return abortName === 'AbortError' ? 'timeout' : 'network';
+    return 'http' + status;
+  }
+  // Gemini(404면 체인 다음 모델로 폴백)·OpenAI 요청 공용. 전체 maxMs 예산 안에서 돈다.
+  // 성공: { ok:true, status, model, text, tried, ms } / 실패: { ok:false, status, error, text, model, tried, ms }
+  function aiFetchWithFallback(provider, key, wantModel, buildBody, maxMs) {
+    var isGemini = provider === 'gemini';
+    var t0 = Date.now();
+    var firstModel = String(wantModel || '').trim() || (isGemini ? GEMINI_DEFAULT_MODEL : OPENAI_DEFAULT_MODEL);
+    var tried = [];
+    function once(m, ms) {
+      var url, headers = { 'Content-Type': 'application/json' }, body;
+      if (isGemini) {
+        url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(key);
+        body = buildBody(m);
+      } else {
+        url = 'https://api.openai.com/v1/chat/completions';
+        headers.Authorization = 'Bearer ' + key;
+        body = buildBody(m);
+      }
+      return timedFetch(url, { method: 'POST', headers: headers, body: JSON.stringify(body) }, ms)
+        .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, text: t, model: m }; }); })
+        .catch(function (e) { return { ok: false, status: 0, error: (e && e.name) || 'network', text: '', model: m }; });
+    }
+    function attempt(m, n) {
+      var rem = maxMs - (Date.now() - t0);
+      if (rem <= 150) return Promise.resolve({ ok: false, status: 0, error: 'AbortError', text: '', model: m, tried: tried, ms: Date.now() - t0 });
+      return once(m, rem).then(function (res) {
+        tried.push({ model: res.model, status: res.status, error: res.error || '' });
+        if (res.ok) { res.tried = tried; res.ms = Date.now() - t0; return res; }
+        if (isGemini && res.status === 404 && n + 1 < GEMINI_MODELS.length) {
+          var nm = nextGeminiModel(m);
+          if (nm !== m) return attempt(nm, n + 1);
+        }
+        res.tried = tried; res.ms = Date.now() - t0; return res;
+      });
+    }
+    return attempt(firstModel, 0);
+  }
+
   /* ---------------- store ---------------- */
   var store = { settings: {}, calls: [] };
   function loadStore() {
@@ -2026,61 +2094,38 @@ window.ENGCALL_DATA = (function () {
     call.aiPending = true;
     setExpr('think');
     aiLastError = '';
-    var t0 = Date.now();
     var isGemini = S.provider === 'gemini';
     var who = isGemini ? 'Gemini' : 'OpenAI';
     var key = String(S.key || '').trim();
     var wantModel = String(S.model || '').trim();
     var firstModel = wantModel || (isGemini ? GEMINI_DEFAULT_MODEL : OPENAI_DEFAULT_MODEL);
-    var headers = { 'Content-Type': 'application/json' };
-    var bodyObj;
-    if (isGemini) {
-      bodyObj = {
-        contents: call.ai.map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }; }),
-        systemInstruction: { parts: [{ text: aiSystem() }] },
-        generationConfig: { temperature: 0.8, maxOutputTokens: 300, responseMimeType: 'application/json' }
-      };
-    } else {
-      headers.Authorization = 'Bearer ' + key;
-      bodyObj = {
-        model: firstModel, temperature: 0.85, max_tokens: 300,
+    function buildBody(m) {
+      if (isGemini) {
+        return {
+          contents: call.ai.map(function (x) { return { role: x.role === 'assistant' ? 'model' : 'user', parts: [{ text: x.content }] }; }),
+          systemInstruction: { parts: [{ text: aiSystem() }] },
+          generationConfig: { temperature: 0.8, maxOutputTokens: 300, responseMimeType: 'application/json' }
+        };
+      }
+      return {
+        model: m, temperature: 0.85, max_tokens: 300,
         response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: aiSystem() }].concat(call.ai)
       };
     }
-    var payload = JSON.stringify(bodyObj);
-    function callModel(m, ms) {
-      var u = isGemini
-        ? 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(key)
-        : 'https://api.openai.com/v1/chat/completions';
-      return timedFetch(u, { method: 'POST', headers: headers, body: payload }, ms)
-        .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, status: r.status, text: t, model: m }; }); })
-        .catch(function (e) { return { ok: false, status: 0, error: (e && e.name) || 'network', model: m }; });
-    }
     // Gemini: 모델이 없으면(404) 체인의 다음 모델로 자동 재시도 (전체 5초 예산 안 · 모델당 한 번)
-    function askGemini(m, attempt) {
-      var rem = AI_TIMEOUT - (Date.now() - t0);
-      if (rem <= 150) return Promise.resolve({ ok: false, status: 0, error: 'AbortError', model: m });
-      return callModel(m, rem).then(function (res) {
-        if (res.ok) return res;
-        if (res.status === 404 && attempt + 1 < GEMINI_MODELS.length) {
-          var nm = nextGeminiModel(m);
-          if (nm !== m) return askGemini(nm, attempt + 1);
-        }
-        return res;
-      });
-    }
-    var req = isGemini ? askGemini(firstModel, 0) : callModel(firstModel, AI_TIMEOUT);
-    req.then(function (res) {
+    aiFetchWithFallback(S.provider, key, wantModel, buildBody, AI_TIMEOUT).then(function (res) {
       if (!res.ok) {
         var er = new Error(res.status ? 'HTTP ' + res.status : (res.error || 'network'));
         er.status = res.status; er.abortName = res.error;
+        er.tried = res.tried || [];
+        er.shortMsg = res.status ? shortErrMsg(res.text) : '';
         throw er;
       }
       // 404 폴백으로 다른 모델이 답했으면 그 모델을 계속 기억 (기본값으로 성공한 경우는 비워 둔 상태 유지)
       if (isGemini && res.model && res.model !== firstModel && res.model !== S.model && GEMINI_MODELS.indexOf(res.model) >= 0) { S.model = res.model; persist(); }
       var out;
-      try { out = JSON.parse(res.text); } catch (e) { var pe = new Error('HTTP ' + res.status); pe.status = res.status; throw pe; }
+      try { out = JSON.parse(res.text); } catch (e) { var pe = new Error('HTTP ' + res.status); pe.status = res.status; pe.tried = res.tried || []; pe.shortMsg = shortErrMsg(res.text); throw pe; }
       var raw = '';
       if (isGemini) {
         var c = out.candidates && out.candidates[0];
@@ -2103,23 +2148,161 @@ window.ENGCALL_DATA = (function () {
     })
     .catch(function (err) {
       var st = err && err.status ? err.status : 0;
-      var kind = (st === 401 || st === 403) ? 'auth'
-        : st === 429 ? 'quota'
-          : st === 0 ? ((err && err.message === 'AbortError') ? 'timeout' : 'network')
-            : ('http' + st);
+      var kind = aiErrKind(st, err && (err.abortName || err.message));
+      var tried = (err && err.tried) || [];
+      var triedNames = tried.map(function (x) { return x.model; }).join(' → ');
+      var short = (err && err.shortMsg) || '';
       aiLastError = kind;
       call.aiPending = false;
       setExpr('listen');
       var msg;
-      if (kind === 'auth') msg = '🔑 ' + who + ' 키 인증에 실패했어요 — 설정에서 키를 다시 확인해 주세요. 이번엔 기본 대화로 이어갈게요';
-      else if (kind === 'quota') msg = '⏳ ' + who + ' 무료 한도에 걸린 것 같아요 — 잠시 뒤 다시 해 보거나 기본 대화로 이어갈게요';
-      else if (kind === 'timeout') msg = '⏱️ 5초 안에 답이 없어서 이번엔 기본 대화로 이어갈게요';
-      else if (kind === 'network') msg = '📡 인터넷 연결이 불안정해서 이번엔 기본 대화로 이어갈게요';
-      else msg = 'AI 연결 실패(' + (kind.indexOf('http') === 0 ? 'HTTP ' + kind.slice(4) : kind) + ') — 이번엔 기본 대화로 이어갈게요';
-      toast(msg, 4200);
-      var q = P('Sorry, my connection is slow. Let’s keep talking in our basic mode.|미안, 연결이 느려. 기본 대화로 계속하자.');
+      if (kind === 'auth') msg = '🔑 ' + who + ' 키 인증 실패 (HTTP ' + st + ') — 설정에서 키를 다시 확인해 주세요. 이번엔 기본 대화로 이어갈게요';
+      else if (kind === 'quota') msg = '⏳ ' + who + ' 무료 한도 초과 (HTTP 429) — 잠시 뒤 다시 해 보거나 기본 대화로 이어갈게요';
+      else if (kind === 'http404') msg = '🚫 ' + who + ' 모델 없음 (HTTP 404' + (triedNames ? ' — 시도: ' + triedNames : '') + ') — 설정에서 모델 이름을 확인해 주세요. 이번엔 기본 대화로 이어갈게요';
+      else if (kind === 'http400') msg = '⚠️ ' + who + ' 요청 오류 (HTTP 400' + (short ? ' — ' + short : '') + ') — 이번엔 기본 대화로 이어갈게요';
+      else if (kind === 'timeout') msg = '⏱️ 시간 초과 (5초) — 5초 안에 답이 없어서 이번엔 기본 대화로 이어갈게요';
+      else if (kind === 'network') msg = '📡 네트워크 오류 — 인터넷 연결이 안 돼서 이번엔 기본 대화로 이어갈게요';
+      else if (kind === 'badresp') msg = '⚠️ AI 응답 오류 (HTTP ' + st + ' — 응답을 해석할 수 없어요) — 이번엔 기본 대화로 이어갈게요';
+      else msg = '⚠️ AI 서버 오류 (HTTP ' + st + (short ? ' — ' + short : '') + ') — 이번엔 기본 대화로 이어갈게요';
+      toast(msg, 4600);
+      var q = aiErrLine(kind, st);
       teacher({ en: q.en, ko: q.ko, expr: false, gap: 200 });
       setTimeout(function () { if (call && !call.ended) freeAsk(); }, 1500);
+    });
+  }
+
+  // 오류 종류별로 선생님이 실제로 무슨 일이 있었는지 말한다 (전부 '연결이 느려'라고 하지 않는다)
+  function aiErrLine(kind, st) {
+    if (kind === 'auth') return P('Sorry, my API key is not working. Please check it in Settings.|미안, API 키 인증에 실패했어(HTTP ' + (st || 401) + '). 설정에서 키를 다시 확인해 줘.');
+    if (kind === 'quota') return P('I’m out of AI turns for now. Let’s keep talking in basic mode.|무료 AI 한도를 초과했어(HTTP 429). 지금은 기본 대화로 계속하자.');
+    if (kind === 'http404') return P('I can’t find that AI model. Please check the model name in Settings.|그 AI 모델을 찾을 수 없어(HTTP 404). 설정에서 모델 이름을 확인해 줘.');
+    if (kind === 'http400') return P('My AI request had a problem. Let’s keep talking in basic mode.|AI 요청 오류가 났어(HTTP 400). 기본 대화로 계속하자.');
+    if (kind === 'timeout') return P('Sorry, the AI didn’t answer in five seconds. Let’s keep talking in basic mode.|미안, 5초 안에 답이 없었어(시간 초과). 기본 대화로 계속하자.');
+    if (kind === 'network') return P('Sorry, my internet connection is down. Let’s keep talking in basic mode.|미안, 네트워크 오류야. 인터넷 연결을 확인하고 기본 대화로 계속하자.');
+    if (kind === 'badresp') return P('Sorry, the AI sent an answer I could not read. Let’s keep talking in basic mode.|미안, AI 응답을 읽을 수 없었어. 기본 대화로 계속하자.');
+    return P('Sorry, the AI server had an error. Let’s keep talking in basic mode.|미안, AI 서버에 오류가 났어(HTTP ' + (st || '?') + '). 기본 대화로 계속하자.');
+  }
+
+  /* ---------------- 🧪 AI 연결 테스트 ---------------- */
+  // 지금 입력된 제공자·키·모델로 아주 짧은 요청을 보내 실제로 연결되는지 확인한다 (저장은 하지 않음)
+  function runAiPing(o) {
+    o = o || {};
+    var provider = o.provider === 'gemini' ? 'gemini' : 'openai';
+    var key = String(o.key == null ? '' : o.key).trim();
+    var model = String(o.model == null ? '' : o.model).trim();
+    if (!key) return Promise.resolve({ ok: false, kind: 'emptykey', provider: provider, ms: 0 });
+    if (!validAiKey(key)) return Promise.resolve({ ok: false, kind: 'badkey', provider: provider, keyLen: key.length, hasSpace: /\s/.test(key), ms: 0 });
+    function buildBody(m) {
+      if (provider === 'gemini') {
+        return {
+          contents: [{ role: 'user', parts: [{ text: 'Say hi in 2 words.' }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 16 }
+        };
+      }
+      return { model: m, messages: [{ role: 'user', content: 'Say hi in 2 words.' }], max_tokens: 16, temperature: 0 };
+    }
+    return aiFetchWithFallback(provider, key, model, buildBody, AI_TIMEOUT).then(function (res) {
+      var tried = res.tried || [];
+      var base = { status: res.status, provider: provider, model: res.model, tried: tried, ms: res.ms };
+      var parsed = null;
+      try { parsed = JSON.parse(res.text); } catch (e) {}
+      if (!res.ok) {
+        var out = { ok: false, kind: aiErrKind(res.status, res.error), detail: res.status ? shortErrMsg(res.text) : '' };
+        for (var k in base) out[k] = base[k];
+        return out;
+      }
+      if (!parsed) { base.ok = false; base.kind = 'badresp'; base.detail = shortErrMsg(res.text); return base; }
+      if (parsed.error) {
+        var code = Number(parsed.error.code) || res.status || 0;
+        base.ok = false; base.kind = aiErrKind(code, ''); base.status = code; base.detail = shortErrMsg(res.text);
+        return base;
+      }
+      var reply = '';
+      if (provider === 'gemini') {
+        var c = parsed.candidates && parsed.candidates[0];
+        reply = (c && c.content && c.content.parts && c.content.parts[0] && c.content.parts[0].text) || '';
+        var fr = c && c.finishReason;
+        var pf = parsed.promptFeedback && parsed.promptFeedback.blockReason;
+        reply = String(reply).replace(/\s+/g, ' ').trim();
+        if (!reply) {
+          if (fr || pf) { base.ok = true; base.reply = ''; base.note = pf ? ('차단: ' + pf) : ('finish: ' + fr); return base; }
+          base.ok = false; base.kind = 'empty'; base.detail = 'HTTP 200이지만 응답 텍스트가 비어 있어요';
+          return base;
+        }
+      } else {
+        var ch = parsed.choices && parsed.choices[0];
+        reply = String((ch && ch.message && ch.message.content) || '').replace(/\s+/g, ' ').trim();
+        if (!reply) {
+          if (ch && ch.finish_reason) { base.ok = true; base.reply = ''; base.note = 'finish: ' + ch.finish_reason; return base; }
+          base.ok = false; base.kind = 'empty'; base.detail = 'HTTP 200이지만 응답 텍스트가 비어 있어요';
+          return base;
+        }
+      }
+      base.ok = true; base.reply = reply;
+      return base;
+    });
+  }
+  function aiPingViews(r) {
+    var sec = (Math.max(50, r.ms || 0) / 1000).toFixed(1) + '초';
+    var tried = r.tried || [];
+    var triedNames = tried.map(function (x) { return x.model; }).join(', ');
+    var detail = r.detail ? String(r.detail) : '';
+    if (r.ok) {
+      var subs = [];
+      if (tried.length > 1) subs.push('404 폴백: ' + tried.map(function (x) { return x.model + ' (' + (x.status || x.error) + ')'; }).join(' → '));
+      if (r.reply) subs.push('응답: “' + r.reply + '”');
+      if (r.note) subs.push(r.note);
+      return { ok: true, main: '✅ 연결 성공! (' + r.model + ' · ' + sec + ')', sub: subs.join(' · ') };
+    }
+    var kind = r.kind || 'network';
+    if (kind === 'emptykey') return { ok: false, main: '❌ API 키가 비어 있어요', sub: 'sk-… / AIza… / AQ.… 키를 붙여 넣어 주세요.' };
+    if (kind === 'badkey') {
+      var main = r.hasSpace ? '❌ API 키에 공백이 있어요' : ('❌ API 키가 너무 짧아요 (' + (r.keyLen || 0) + '자)');
+      return { ok: false, main: main, sub: '공백 없이 20자 이상 키 전체를 붙여 넣어 주세요.' };
+    }
+    if (kind === 'auth') return { ok: false, main: '❌ 키 인증 실패 (HTTP ' + (r.status || 401) + ')', sub: 'API 키를 다시 확인해 주세요.' + (detail ? ' · ' + detail : '') };
+    if (kind === 'quota') return { ok: false, main: '❌ 무료 한도 초과 (HTTP 429)', sub: '잠시 뒤 다시 시도하거나 다른 키·제공자를 써 주세요.' + (detail ? ' · ' + detail : '') };
+    if (kind === 'http404') return { ok: false, main: '❌ 모델 없음 (HTTP 404 — 시도: ' + (triedNames || r.model || '') + ')', sub: '이 모델 이름으로는 응답이 없어요. 설정에서 모델 이름을 확인해 주세요.' };
+    if (kind === 'http400') return { ok: false, main: '❌ 요청 오류 (HTTP 400' + (detail ? ' — ' + detail : '') + ')', sub: '키·모델 이름·요청 형식을 확인해 주세요.' };
+    if (kind === 'timeout') return { ok: false, main: '❌ 시간 초과 (5초)', sub: '5초 안에 응답이 오지 않았어요.' + (triedNames ? ' · 시도: ' + triedNames : '') + ' 잠시 뒤 다시 시도해 주세요.' };
+    if (kind === 'network') return { ok: false, main: '❌ 네트워크 오류', sub: '인터넷 연결을 확인해 주세요.' };
+    if (kind === 'badresp') return { ok: false, main: '❌ 응답 오류 (HTTP ' + (r.status || 200) + ' — JSON이 아님)', sub: detail || '응답 형식이 예상과 달라요.' };
+    if (kind === 'empty') return { ok: false, main: '❌ 빈 응답 (HTTP ' + (r.status || 200) + ')', sub: detail || '응답 텍스트가 비어 있어요.' };
+    if (kind.indexOf('http') === 0) return { ok: false, main: '❌ 서버 오류 (HTTP ' + r.status + (detail ? ' — ' + detail : '') + ')', sub: '제공자 서버 문제예요. 잠시 뒤 다시 시도해 주세요.' };
+    return { ok: false, main: '❌ 요청 실패 (' + kind + ')', sub: detail || '다시 시도해 주세요.' };
+  }
+  function renderAiPing(r) {
+    var box = $('aiTestResult');
+    if (!box) return;
+    var v = aiPingViews(r);
+    box.className = 'aiTestResult ' + (v.ok ? 'ok' : 'bad');
+    box.innerHTML = '<b>' + esc(v.main) + '</b>' + (v.sub ? '<small>' + esc(v.sub) + '</small>' : '');
+    box.hidden = false;
+    try { if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    return v;
+  }
+  function clearAiTestResult() {
+    var box = $('aiTestResult');
+    if (!box) return;
+    box.hidden = true; box.className = 'aiTestResult'; box.textContent = '';
+  }
+  var aiPingBusy = false;
+  function aiTestClick() {
+    if (aiPingBusy) return;
+    var btn = $('btnAiTest');
+    var provider = $('aiProvider').value === 'gemini' ? 'gemini' : 'openai';
+    var key = ($('aiKey').value || '').trim();
+    var model = ($('aiModel').value || '').trim();
+    aiPingBusy = true;
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 확인 중…'; }
+    clearAiTestResult();
+    runAiPing({ provider: provider, key: key, model: model }).then(function (r) {
+      renderAiPing(r);
+    }, function () {
+      renderAiPing({ ok: false, kind: 'network', provider: provider, ms: 0 });
+    }).then(function () {
+      aiPingBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '🧪 연결 테스트'; }
     });
   }
 
@@ -2421,6 +2604,7 @@ window.ENGCALL_DATA = (function () {
     $('aiKey').value = S.key || '';
     $('aiModel').value = S.model || '';
     $('aiErr').hidden = true;
+    clearAiTestResult();
     var vai = $('voiceAi'); if (vai) vai.checked = S.voiceAI !== false;
     loadVoices();
     fillVoiceSelect();
@@ -2486,6 +2670,11 @@ window.ENGCALL_DATA = (function () {
     $('btnSettingsCancel').addEventListener('click', closeSettings);
     $('btnSettingsSave').addEventListener('click', saveSettings);
     $('btnVoiceTest').addEventListener('click', function () { previewVoice(); });
+    $('btnAiTest').addEventListener('click', aiTestClick);
+    ['aiProvider', 'aiKey', 'aiModel'].forEach(function (id) {
+      var el = $(id); if (el) el.addEventListener('input', clearAiTestResult);
+      if (el && el.tagName === 'SELECT') el.addEventListener('change', clearAiTestResult);
+    });
     $('voiceSelect').addEventListener('change', function () {
       previewVoice();
     });
@@ -2575,6 +2764,8 @@ window.ENGCALL_DATA = (function () {
     state: function () { return { mode: S.mode, char: S.char, engine: S.engine, provider: S.provider, key: S.key, model: S.model, subtitle: S.subtitle, voiceURI: S.voiceURI, voiceAI: S.voiceAI, call: call && { sec: call.sec, turns: call.turns, topic: call.topic, idx: call.idx, ended: call.ended, expr: call.expr } }; },
     aiLastError: function () { return aiLastError; },
     geminiModels: GEMINI_MODELS.slice(),
+    ping: runAiPing,
+    pingViews: aiPingViews,
     aiTimeout: function () { return { chat: AI_TIMEOUT, tts: AI_TTS_TIMEOUT }; },
     live: function () { return { supported: recogSupported, handsFree: handsFree, recogOn: recogOn, blocked: liveBlocked, tutorSpeaking: tutorSpeaking(), continuous: !!(recog && recog.continuous) }; },
     fitStage: fitStage,
