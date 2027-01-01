@@ -412,7 +412,7 @@ var SHELLS = {
   white:     {name:'화이트초코', hi:'#fffdf6', light:'#f5e6cd', base:'#e0c6a0', dark:'#b08c62', rim:'#8a6a45', text:['#8a5a2e','#4f2c0e'], tshadow:'rgba(255,255,255,.55)'},
   matcha:    {name:'말차',       hi:'#d3e595', light:'#adca6d', base:'#7c9e3f', dark:'#425c1c', rim:'#24350e', text:['#fffde0','#f0cc5e'], tshadow:'rgba(0,0,0,.5)'},
   strawberry:{name:'딸기',       hi:'#ffc2d3', light:'#f78fab', base:'#d95c80', dark:'#8e2b48', rim:'#5a1830', text:['#fff6f9','#ffd0de'], tshadow:'rgba(0,0,0,.45)'},
-  gold:      {name:'골드',       hi:'#fff8cf', light:'#ffe58a', base:'#d9a52a', dark:'#7d5606', rim:'#4f3502', text:['#5c3c00','#2c1a00'], tshadow:'rgba(255,255,255,.4)'},
+  gold:      {name:'골드',       hi:'#fff8cf', light:'#ffe58a', base:'#d9a52a', dark:'#7d5606', rim:'#4f3502', text:['#fffbe0','#ffe08a'], tshadow:'rgba(74,42,0,.7)'},
   galaxy:    {name:'갤럭시',     hi:'#cfc6ff', light:'#7d6bf0', base:'#352b66', dark:'#120d2c', rim:'#070414', text:['#ffffff','#b8a8ff'], tshadow:'rgba(0,0,0,.6)'}
 };
 var SHELL_ORDER = ['dark','milk','white','matcha','strawberry','gold','galaxy'];
@@ -641,11 +641,12 @@ function paintShell(c, sh, d){
   }
 }
 
-function drawDish(c){
+function drawDish(c, d){
   c.save();
   rr(c, 17, 14.5, 66, 42, 14);
   var dg = c.createLinearGradient(17,14, 83,56);
   dg.addColorStop(0,'rgba(255,255,255,.15)'); dg.addColorStop(.45,'rgba(255,255,255,.015)'); dg.addColorStop(1,'rgba(0,0,0,.26)');
+  if(d.shell==='gold'){ dg = c.createLinearGradient(17,14, 83,56); dg.addColorStop(0,'rgba(255,255,255,.10)'); dg.addColorStop(.45,'rgba(255,255,255,0)'); dg.addColorStop(1,'rgba(90,55,0,.22)'); }
   c.fillStyle = dg; c.fill();
   c.save(); c.clip();
   c.strokeStyle='rgba(0,0,0,.22)'; c.lineWidth=2.4; rr(c,17,14.5,66,42,14); c.stroke();
@@ -683,10 +684,19 @@ function drawEmblem(c, d, sh){
   c.save();
   c.textAlign='center'; c.textBaseline='middle';
   if(isEmoji){
-    c.font = '24px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
-    c.fillStyle='rgba(0,0,0,.35)';
-    c.fillText(cps[0], 33, 39);
-    c.fillText(cps[0], 32.5, 38);
+    /* 이모지 스티커: 어떤 껍질 위에서도 또렷하게 보이는 크림색 스티커 원반 */
+    c.save();
+    c.beginPath(); c.arc(33.3, 38.4, 10.9, 0, 6.283); c.fillStyle='rgba(0,0,0,.32)'; c.fill();
+    var sg = c.createRadialGradient(29, 33.5, 1, 33, 37.5, 12);
+    sg.addColorStop(0,'#ffffff'); sg.addColorStop(.55,'#fff5e2'); sg.addColorStop(1,'#e5cda6');
+    c.beginPath(); c.arc(33, 37.5, 10.6, 0, 6.283); c.fillStyle=sg; c.fill();
+    c.strokeStyle='rgba(120,80,40,.55)'; c.lineWidth=.8; c.stroke();
+    c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=1.1; c.lineCap='round';
+    c.beginPath(); c.arc(33, 37.5, 8.4, Math.PI*1.06, Math.PI*1.46); c.stroke();
+    c.restore();
+    c.font = '19px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    c.fillStyle='#000';
+    c.fillText(cps[0], 33, 38.2);
   } else {
     var one = cps.length<=1;
     var fs = one ? 27 : 18;
@@ -937,7 +947,7 @@ function drawKeycap(c, cw, ch, d, st){
   c.save(); rr(c, 8, 8, 84, 56, 20); c.clip();
   /* 테두리 하이라이트 */
   c.strokeStyle='rgba(255,255,255,.16)'; c.lineWidth=1.1; rr(c, 9.4, 9.4, 81.2, 53.2, 19); c.stroke();
-  drawDish(c);
+  drawDish(c, d);
   if((d.toppings||[]).indexOf('drizzle')>=0 && open < 0.9) drawDrizzle(c, d);
   if(open < 0.98){ c.save(); c.globalAlpha = 1 - open; drawPeek(c, d, sh); c.restore(); }
   drawEmblem(c, d, sh);
