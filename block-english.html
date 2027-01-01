@@ -978,6 +978,28 @@ body[data-theme="moon"] #shipBtn.on,body[data-theme="garden"] #shipBtn.on,body[d
   #rightRail #flyRow{width:92px;gap:2px}
   #rightRail .flyBtn{height:23px;font-size:9.5px;border-radius:8px;padding:0 1px;letter-spacing:-.4px}
 }
+
+/* ============================================================
+   🔍 v10 — 카메라 줌(가까이 ↔ 멀리) 미니 알약
+   ============================================================ */
+#rightRail #zoomCol{display:grid;grid-template-columns:26px 1fr 26px;align-items:center;gap:3px;width:115px;padding:3px;border-radius:12px;background:rgba(255,255,255,.92);border:1.5px solid rgba(255,255,255,.96);box-shadow:0 4px 14px rgba(20,48,90,.16);pointer-events:auto}
+#zoomCol button{height:26px;min-width:0;border-radius:8px;border:1px solid #e4edf9;background:#f7fbff;color:#27356b;font-family:var(--font);font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
+#zoomCol button:active{transform:translateY(1px)}
+#zoomCol #zoomInBtn{background:#eef4ff;border-color:#d6e4fb;color:#2f49a0}
+#zoomCol #zoomOutBtn{background:#f4f7fc;color:#3a4b7c}
+#zoomCol #zoomResetBtn{font-family:var(--fontE);font-size:10.5px;font-weight:700;letter-spacing:-.2px;color:#4b3cc0;background:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+#zoomCol.atMin #zoomInBtn,#zoomCol.atMax #zoomOutBtn{opacity:.42}
+body[data-theme="moon"] #zoomCol,body[data-theme="garden"] #zoomCol,body[data-theme="future"] #zoomCol{background:rgba(24,30,70,.74);border-color:rgba(160,176,255,.42)}
+body[data-theme="moon"] #zoomCol button,body[data-theme="garden"] #zoomCol button,body[data-theme="future"] #zoomCol button{background:rgba(40,48,100,.78);border-color:rgba(160,176,255,.34);color:#e6ecff}
+body[data-theme="moon"] #zoomCol #zoomResetBtn,body[data-theme="garden"] #zoomCol #zoomResetBtn,body[data-theme="future"] #zoomCol #zoomResetBtn{color:#ffe9a8}
+@media (max-width:720px){
+  #rightRail #zoomCol{position:fixed;right:6px;top:calc(282px + var(--tb));z-index:46;width:92px;grid-template-columns:22px 1fr 22px;gap:2px;padding:3px;border-radius:11px}
+  #rightRail #zoomCol button{height:24px;font-size:14px;border-radius:7px}
+  #rightRail #zoomCol #zoomResetBtn{font-size:10px}
+}
+@media (min-width:721px) and (max-height:480px){
+  #rightRail #zoomCol{position:fixed;right:130px;top:calc(44px + var(--tb));z-index:46}
+}
 </style>
 </head>
 <body data-mode="hyungwon" data-subtitle="both" data-hint="closed" data-recast="0" data-theme="village" data-kbd="0">
@@ -1131,6 +1153,12 @@ body[data-theme="moon"] #shipBtn.on,body[data-theme="garden"] #shipBtn.on,body[d
   <!-- 오른쪽 사이드 레일: 블록 팔레트 2×6 + 놓기/부수기/리프트 -->
   <div id="rightRail">
     <div id="palette" role="group" aria-label="블록 팔레트"></div>
+    <!-- v10: 🔍 카메라 줌 미니 알약 — −(멀리) · 배율(탭=1.0× 원래대로) · ＋(가까이) -->
+    <div id="zoomCol" role="group" aria-label="카메라 줌 — 가까이와 멀리">
+      <button id="zoomOutBtn" type="button" aria-label="뒤로 — 멀리 보기" title="멀리 (두 손가락 모으기)">−</button>
+      <button id="zoomResetBtn" type="button" aria-label="카메라 거리 1.0× — 누르면 1.0×로 원래대로" title="누르면 원래 거리(1.0×)로">1.0×</button>
+      <button id="zoomInBtn" type="button" aria-label="가까이 — 자세히 보기" title="가까이 (두 손가락 벌리기)">＋</button>
+    </div>
   <div id="actionCol">
     <button id="tapModeBtn" type="button" aria-pressed="false" aria-label="화면 탭 모드 — 지금 쌓기"><span class="tmIco" aria-hidden="true">👆</span><span id="tapModeTxt">쌓기</span></button>
     <div id="selectedTag">🧱 벽돌</div>
@@ -1410,7 +1438,7 @@ const MISSIONS = [
 ];
 
 const LS = {
-  settings:'be.v1.settings', notes:'be.v1.notes',
+  settings:'be.v1.settings', notes:'be.v1.notes', zoom:'blockEnglish.camZoom.v1',
   world:'blockEnglish.autosave.v1', auto:'blockEnglish.autosave.v1', oldWorld:'be.v1.world',
   slots:'blockEnglish.slots.v1', maxSlots:5
 };
@@ -2201,7 +2229,7 @@ function applyMode(id, opts){
   updateModeUI();
   updateMissionUI();
   renderChips(MODES[id].chips);
-  if(worldApi && worldApi.updateAvatar) worldApi.updateAvatar(mpWho());
+  if(worldApi && worldApi.updateAvatar) worldApi.updateAvatar(mpWho(), { respawn:true });
   learnOnModeChange(id);
   if(opts.greet !== false){
     sayAnnie(MODES[id].greeting);
@@ -3343,6 +3371,50 @@ function blueprintReply(bp, res){
 }
 
 
+/* ---------- v10: 🔍 카메라 줌 말 인식 (영/한) ---------- */
+function parseZoomIntent(text){
+  const raw = String(text || '');
+  const t = raw.toLowerCase().replace(/[’']/g, ' ').trim();
+  if(!t) return null;
+  const ko = hasKo(t);
+  const buildEn = /\b(make|makes|making|build|builds|building|create|creat|construct|draw)\b/.test(t);
+  const buildKo = /(만들|지어|짓|세워|세우|쌓아|건설)/.test(t);
+  const resetEn = /\b(reset|default|original|normal)\s+(the\s+)?(camera|zoom|view)\b/.test(t) || /\bzoom\s+reset\b/.test(t);
+  const resetKo = /(카메라|줌|시야|화면)\s*(를|을)?\s*(리셋|원래|되돌|초기화)/.test(t) || /^(원래대로|원래 대로|원래 시야|처음 시야|기본 시야|카메라 처음)/.test(t);
+  if(resetEn || resetKo) return 'reset';
+  const outEn = /\b(zoom\s*out|zoom\s+(further|farther|away)|further|farther|pull\s*back|pull\s*out|step\s*back|zoom\s+back)\b/.test(t);
+  const outKoStrong = /(줌\s*아웃|줌아웃|카메라\s*(를|을)?\s*멀리|화면\s*(을|를)?\s*멀리)/.test(t);
+  const inEn = /\b(zoom\s*in|zoom\s+(closer|nearer)|closer|close[\s-]?up|nearer)\b/.test(t);
+  const inKoStrong = /(줌\s*인|줌인|카메라\s*(를|을)?\s*가까이|화면\s*(을|를)?\s*가까이|클로즈\s*업)/.test(t);
+  if(outEn && !buildEn) return 'out';
+  if(inEn && !buildEn) return 'in';
+  if(outKoStrong) return 'out';
+  if(inKoStrong) return 'in';
+  /* 짧은 한국어 명령만: "가까이" · "좀 더 멀리" · "뒤로" · "확대" · "축소" (대화 문장 오인 방지) */
+  if(ko && !buildKo){
+    const bareTxt = t.replace(/[.!?~ㅋㅎ]+$/g, '').replace(/\s+/g, ' ').trim();
+    if(/^(좀 |더 |좀 더 |조금 |조금 더 |많이 |더 많이 )?(가까이|가깝게|확대|당겨)( ?(로|으로))?( ?(보여|봐|보여줘|해|해줘|해 줘|하자|줄래|줘))?$/.test(bareTxt)) return 'in';
+    if(/^(좀 |더 |좀 더 |조금 |조금 더 |많이 |더 많이 )?(뒤로|멀리|축소|넓게|물러서)( ?(로|으로))?( ?(보여|봐|보여줘|해|해줘|해 줘|하자|줄래|줘))?$/.test(bareTxt)) return 'out';
+  }
+  return null;
+}
+function zoomReply(zIntent, zr){
+  const mode = state.mode === 'yunjin' ? 'yunjin' : (state.mode === 'mom' ? 'mom' : 'hyungwon');
+  if(zIntent === 'in'){
+    if(mode === 'yunjin') return {en:"Let's take a closer look! We zoomed in. What new details can you see now?", ko:"더 가까이! 확대했어. 지금 새로 보이는 게 뭐가 있어?"};
+    if(mode === 'mom') return {en:"Zooming in for a closer look!", ko:""};
+    return {en:"Let's take a closer look! Zooming in!", ko:"더 가까이! 자세히 보자!"};
+  }
+  if(zIntent === 'out'){
+    if(mode === 'yunjin') return {en:"Let's pull back and see the whole island! We zoomed out. What can you see from far away that you couldn't see up close?", ko:"뒤로 물러나 섬 전체를 보자! 멀리서 보면 가까이서는 안 보이던 게 뭐가 보여?"};
+    if(mode === 'mom') return {en:"Zooming out to see the whole island!", ko:""};
+    return {en:"Let's pull back and see the whole island! Zooming out!", ko:"뒤로 물러나서 섬 전체를 보자! 멀리!"};
+  }
+  if(mode === 'yunjin') return {en:"Back to the normal camera distance! What would you like to look at next?", ko:"카메라를 원래 거리로 돌려놨어! 다음엔 어디를 볼까?"};
+  if(mode === 'mom') return {en:"Back to the normal view!", ko:""};
+  return {en:"Back to the normal view!", ko:"카메라를 원래대로 돌려놨어!"};
+}
+
 /* ---------- v9: 🪽 날개 비행 · 🛸 우주선 탑승 말 인식 (영/한/오타) ---------- */
 function parseRideIntent(text){
   const t = String(text || '').toLowerCase().replace(/[’']/g, '');
@@ -3408,6 +3480,28 @@ async function respondToChild(rawText, opts){
     if(!hasKo(text)) learnRecordSpeech(text, opts && opts.fromQuest ? 'quest' : 'chat');
     questOnChildText(text);
     const isKo = hasKo(text);
+    /* v10: 🔍 카메라 줌 말 인식 ("zoom in"·"가까이"·"멀리"·"뒤로"·"원래대로") → 다른 명령보다 먼저 */
+    const zIntent = worldApi ? parseZoomIntent(text) : null;
+    if(zIntent){
+      state.lastEngine = 'zoom';
+      state.lastTopic = 'camera_zoom';
+      let zr = null;
+      try{ zr = (zIntent === 'in') ? worldApi.zoomIn(1) : ((zIntent === 'out') ? worldApi.zoomOut(1) : worldApi.zoomReset()); }catch(e){ zr = null; }
+      if(isKo && typeof showRecast === 'function'){
+        const rec = (zIntent === 'in') ? {en:'Zoom in!', source:text, keys:['zoom in','closer']}
+          : ((zIntent === 'out') ? {en:'Zoom out!', source:text, keys:['zoom out','further']}
+          : {en:'Reset the camera!', source:text, keys:['reset the camera','normal view']});
+        showRecast(rec.en, rec.source, rec.keys);
+        try{ learnRecordSpeech(rec.en, 'recast'); }catch(e){}
+      }
+      if(zr){
+        const zmsg = (zIntent === 'in') ? ('🔍 가까이 — 자세히 보기 (' + zr.zoom.toFixed(1) + '×)')
+          : ((zIntent === 'out') ? ('🔍 멀리 — 넓게 보기 (' + zr.zoom.toFixed(1) + '×)') : '🔍 카메라 원래대로 (1.0×)');
+        showToast(zmsg, 1400);
+      }
+      sayAnnie(zoomReply(zIntent, zr), {});
+      return true;
+    }
     /* v9: 🛸 우주선 타기 · 🪽 날개 비행 말 인식 → 블루프린트보다 먼저 처리 */
     if(!(opts && opts.noBuild) && worldApi && parseRideIntent(text)){
       state.lastEngine = 'ride';
@@ -5133,13 +5227,43 @@ function bootWorld(THREE){
 
   /* ---------- 아바타 배치 ---------- */
   let child = null;
-  function updateAvatar(modeId){
-    const oldPos = child ? child.position.clone() : new THREE.Vector3(0, 0, 2.3);
+  /* v10: 프로필마다 다른 시작 자리 (형원 -3.2 / 윤진 0 / 엄마 +3.2 / 아빠 0,6.2) — 부팅 때 아이를 만들기 전에 준비 */
+  const PROFILE_SPAWN = {
+    hyungwon:{ x:-3.2, z:3.0 },
+    yunjin:{ x:0, z:3.0 },
+    mom:{ x:3.2, z:3.0 },
+    dad:{ x:0, z:6.2 }
+  };
+  function updateAvatar(modeId, opts){
+    opts = opts || {};
+    const who = modeId || state.avatar || state.mode;
+    const oldPos = child ? child.position.clone() : null;
     const oldRot = child ? child.rotation.y : Math.PI;
     if(child){ scene.remove(child); child = null; }
-    child = makePerson(modeId || state.mode);
-    child.position.copy(oldPos); child.rotation.y = oldRot;
+    child = makePerson(who);
+    if(oldPos && !opts.respawn){
+      child.position.copy(oldPos); child.rotation.y = oldRot;
+    } else {
+      /* v10: 프로필마다 다른 시작 자리 — 형원(-3.2, 3.0) · 윤진(0, 3.0) · 엄마(3.2, 3.0) · 아빠(0, 6.2), 같은 방향(π) */
+      const sp = profileSpawn(who);
+      child.position.set(sp.x, 0, sp.z); child.rotation.y = Math.PI;
+    }
     scene.add(child);
+    if(opts.respawn){
+      /* v10: 블록에 막힌 자리면 트인 곳으로 · 다른 가족이 1.8칸 안에 있으면 겹치지 않게 옆으로 */
+      if(blockedAt(child.position.x, child.position.z) || hasBlockColumn(Math.round(child.position.x), Math.round(child.position.z))){
+        const p = nearestFree(child.position.x, child.position.z, 8, 1.2);
+        if(p){ child.position.x = p.x; child.position.z = p.z; }
+      }
+      if(typeof wingMode !== 'undefined' && (wingMode || riding)){ wingMode = false; riding = false; try{ applyShipFx(); }catch(e){} }
+      childLift = 0; liftShown = 0; lastFacing = Math.PI;
+      const sp = profileSpawn(who);
+      lastSpawnNote = { who:who, spawn:{ x:sp.x, z:sp.z }, pos:{ x:+child.position.x.toFixed(2), z:+child.position.z.toFixed(2) } };
+      cancelOverview();
+      updateCamera(0, true); computeTarget();
+      try{ avoidRemoteOverlap(remoteMap); }catch(e){}
+      lastSpawnNote.pos = { x:+child.position.x.toFixed(2), z:+child.position.z.toFixed(2) };
+    }
   }
   updateAvatar(state.avatar || state.mode);
 
@@ -5273,6 +5397,17 @@ function bootWorld(THREE){
   setSelected(state.selectedBlock);
 
   function makeBlockMesh(type, x, y, z, animate){
+    /* v10: 좌표는 항상 정수 칸 — 같은 칸(x,y,z)에 이미 블록/메시가 있으면 먼저 치워 한 칸에 1개만 남긴다 */
+    x = x | 0; y = y | 0; z = z | 0;
+    const mkey = cellKey(x, y, z);
+    const oldRec = blockMap.get(mkey);
+    if(oldRec && oldRec.mesh && oldRec.mesh.parent === blockGroup){ try{ blockGroup.remove(oldRec.mesh); }catch(e){} }
+    blockMap.delete(mkey);
+    for(let i = blockGroup.children.length - 1; i >= 0; i--){
+      const ch = blockGroup.children[i];
+      const r = ch && ch.userData && ch.userData.block;
+      if(r && (r.x | 0) === x && (r.y | 0) === y && (r.z | 0) === z){ try{ blockGroup.remove(ch); }catch(e){} }
+    }
     const mats = MATS[type] || MATS.brick;
     const mesh = new THREE.Mesh(blockGeo, mats);
     mesh.position.set(x, y + .5, z);
@@ -5466,19 +5601,69 @@ function bootWorld(THREE){
     for(let i = blockGroup.children.length - 1; i >= 0; i--) blockGroup.remove(blockGroup.children[i]);
     blockMap.clear();
   }
+  /* v10: 같은 칸(x,y,z) 중복 블록 자동 정리 — blockGroup 메시를 기준으로 한 칸에 1메시·1블록만 남긴다.
+     (blockMap 이 가리키는 메시를 우선 남기고, 없으면 가장 최근에 놓인 메시를 남긴다) */
+  function dedupeBlocks(){
+    const byCell = new Map();
+    const kids = blockGroup.children.slice();
+    for(let i = 0; i < kids.length; i++){
+      const ch = kids[i], r = ch && ch.userData && ch.userData.block;
+      if(!r || !BLOCK_BY_ID[r.type]){ try{ blockGroup.remove(ch); }catch(e){} continue; }
+      const x = r.x | 0, y = r.y | 0, z = r.z | 0;
+      if(x < BUILD_MIN || x > BUILD_MAX || z < BUILD_MIN || z > BUILD_MAX || y < 0 || y >= MAX_LEVEL){ try{ blockGroup.remove(ch); }catch(e){} continue; }
+      r.x = x; r.y = y; r.z = z;
+      const k = cellKey(x, y, z);
+      if(!byCell.has(k)) byCell.set(k, []);
+      byCell.get(k).push(ch);
+    }
+    let dup = 0;
+    const keepMap = new Map();
+    byCell.forEach((list, k) => {
+      let keep = list[0];
+      if(list.length > 1){
+        dup += list.length - 1;
+        const ref = blockMap.get(k);
+        const hit = ref && ref.mesh ? list.find(function(ch){ return ch === ref.mesh; }) : null;
+        keep = hit || list.slice().sort(function(a, b){ return ((b.userData.block.bornPerf || 0) - (a.userData.block.bornPerf || 0)); })[0] || list[0];
+        list.forEach(function(ch){ if(ch !== keep){ try{ blockGroup.remove(ch); }catch(e){} } });
+      }
+      keep.position.set(k.split(',')[0] * 1, keep.userData.block.y + .5, keep.userData.block.z);
+      keepMap.set(k, keep.userData.block);
+    });
+    let remapped = 0;
+    blockMap.forEach(function(rec, k){ if(keepMap.get(k) !== rec) remapped++; });
+    blockMap.clear();
+    keepMap.forEach(function(rec, k){ blockMap.set(k, rec); });
+    blockMap.forEach(function(rec, k){ if(rec.mesh && rec.mesh.parent !== blockGroup) blockGroup.add(rec.mesh); });
+    const res = { cells:blockMap.size, meshes:blockGroup.children.length, duplicatesRemoved:dup, remapped:remapped };
+    try{ if(dup || remapped) lastDedupeInfo = Object.assign({ at:Date.now() }, res); }catch(e){}
+    return res;
+  }
+  let lastDedupeInfo = null;
   function restoreWorld(w){
     clearAllBlocks();
     state.metrics = {placed:0, broken:0, doors:0, trees:0, pink:0, flowers:0, water:0, glass:0};
     state.missionsDone = {};
     state.comboPink = 0;
+    /* v10: 같은 칸(x,y,z) 중복은 하나만 — 나중 항목(최신)을 남기고, 좌표는 정수 칸으로 맞춘다 */
+    const restSeen = new Map();
     (w.blocks || []).forEach(b => {
-      if(!BLOCK_BY_ID[b.t]) return;
-      const x = Number(b.x) | 0, y = Number(b.y) | 0, z = Number(b.z) | 0;
+      if(!b || !BLOCK_BY_ID[b.t]) return;
+      const x = Math.trunc(Number(b.x)), y = Math.trunc(Number(b.y)), z = Math.trunc(Number(b.z));
+      if(!isFinite(x) || !isFinite(y) || !isFinite(z)) return;
       if(x < BUILD_MIN || x > BUILD_MAX || z < BUILD_MIN || z > BUILD_MAX || y < 0 || y >= MAX_LEVEL) return;
-      if(blockMap.has(cellKey(x, y, z))) return;
-      if(blockMap.size >= MAX_BLOCKS) return;
-      makeBlockMesh(b.t, x, y, z, false);
+      const rk = cellKey(x, y, z);
+      if(restSeen.has(rk)) restSeen.delete(rk);
+      restSeen.set(rk, { t:b.t, x:x, y:y, z:z });
     });
+    let restN = 0;
+    restSeen.forEach(b => {
+      if(restN >= MAX_BLOCKS) return;
+      restN++;
+      makeBlockMesh(b.t, b.x, b.y, b.z, false);
+    });
+    const restDup = (w.blocks || []).length - restN;
+    if(restDup > 0){ try{ lastDedupeInfo = Object.assign({ at:Date.now(), duplicatesRemoved:restDup, remapped:0 }, dedupeBlocks()); }catch(e){} }
     if(w.metrics && typeof w.metrics === 'object'){
       ['placed','broken','doors','trees','pink','flowers','water','glass'].forEach(k => {
         if(typeof w.metrics[k] === 'number' && w.metrics[k] >= 0) state.metrics[k] = w.metrics[k];
@@ -5777,6 +5962,11 @@ function bootWorld(THREE){
   let ovAmt = 0, ovTarget = 0, ovUntil = 0;
   let ovCfg = { yaw:-.26, pitch:.16, dist:20, tx:0, ty:2, tz:0, fovAdd:8 };
   let childLift = 0, liftShown = 0;   // ⬆ 올라가기(비행/올라타기) 높이 — 타워꼭대기를 보며 쌓기
+  /* ---------- v10: 🔍 카메라 줌 상태 (가까이 ↔ 멀리, 저장됨) ---------- */
+  const ZOOM_MIN = .45, ZOOM_MAX = 2.8, ZOOM_DEFAULT = 1, ZOOM_STEP = 1.2;
+  let camZoom = ZOOM_DEFAULT, camZoomShown = ZOOM_DEFAULT, zoomSaveTimer = null;
+  let pinching = false, pinchTapBlocked = false, pinchD0 = 1, pinchZ0 = 1;
+  try{ const zs = parseFloat(localStorage.getItem(LS.zoom)); if(isFinite(zs)){ camZoom = Math.round(clamp(zs, ZOOM_MIN, ZOOM_MAX) * 1000) / 1000; camZoomShown = camZoom; } }catch(e){}
   /* ---------- v9: 🪽 날개 비행 · 🛸 우주선 탑승 상태 ---------- */
   const FLY_MAX = 48, FLY_BOUND = 46, RIDE_OFF = 0.78;
   let wingMode = false, riding = false, landingTo = null;
@@ -6001,6 +6191,92 @@ function bootWorld(THREE){
   }
   function cancelOverview(){ ovTarget = 0; ovUntil = 0; }
   function isDesktopWide(){ return window.innerWidth >= 900; }
+
+  /* ---------- v10: 🔍 카메라 줌 (0.45× 가까이 ↔ 2.8× 멀리, 기본 1.0× = v9와 동일) ---------- */
+  function clampZoom(v){ v = Number(v); if(!isFinite(v)) v = ZOOM_DEFAULT; return Math.round(clamp(v, ZOOM_MIN, ZOOM_MAX) * 1000) / 1000; }
+  function zoomUi(){
+    const col = document.getElementById('zoomCol'); if(!col) return;
+    const txt = camZoom.toFixed(1) + '×';
+    const rb = document.getElementById('zoomResetBtn');
+    if(rb && rb.textContent !== txt){ rb.textContent = txt; rb.setAttribute('aria-label', '카메라 거리 ' + txt + ' — 누르면 1.0×로 원래대로'); }
+    col.classList.toggle('atMin', camZoom <= ZOOM_MIN + .001);
+    col.classList.toggle('atMax', camZoom >= ZOOM_MAX - .001);
+  }
+  function saveZoomNow(){ try{ localStorage.setItem(LS.zoom, String(camZoom)); }catch(e){} }
+  function queueSaveZoom(){ if(zoomSaveTimer) clearTimeout(zoomSaveTimer); zoomSaveTimer = setTimeout(function(){ zoomSaveTimer = null; saveZoomNow(); }, 220); }
+  function getZoomState(){
+    const tx = child ? child.position.x : 0, ty = 1.12 + liftShown, tz = child ? child.position.z : 0;
+    const real = Math.hypot(camera.position.x - tx, camera.position.y - ty, camera.position.z - tz);
+    return { zoom:+camZoom.toFixed(3), shown:+camZoomShown.toFixed(3), min:ZOOM_MIN, max:ZOOM_MAX, def:ZOOM_DEFAULT, step:ZOOM_STEP,
+      baseDist:+camDist.toFixed(2), effDist:+(camDist * camZoomShown).toFixed(2), realDist:+real.toFixed(2), fov:+camera.fov.toFixed(2),
+      view:camView, pinching:!!pinching, lift:+liftShown.toFixed(2), overview:+ovAmt.toFixed(3) };
+  }
+  function setZoom(v, opts){
+    const nv = clampZoom(v);
+    const changed = Math.abs(nv - camZoom) > .0005;
+    camZoom = nv;
+    if(changed && (!opts || opts.save !== false)) queueSaveZoom();
+    zoomUi();
+    return getZoomState();
+  }
+  function stepZoom(dir, n){
+    n = Math.max(1, Math.min(8, (n | 0) || 1));
+    let v = camZoom;
+    for(let i = 0; i < n; i++) v = (dir < 0) ? (v / ZOOM_STEP) : (v * ZOOM_STEP);   // dir<0 = 가까이(zoom in), dir>0 = 멀리(zoom out)
+    return setZoom(v);
+  }
+
+  /* ---------- v10: 🧭 프로필별 시작 자리 · 다른 가족과 겹치면 옆으로 비켜나기 ---------- */
+  const REMOTE_CLEAR_R = 1.8;
+  let lastSpawnNote = null;
+  function profileSpawn(who){
+    const sp = PROFILE_SPAWN[who] || PROFILE_SPAWN.hyungwon;
+    return { x:sp.x, z:sp.z };
+  }
+  function remoteNear(x, z, lift, map){
+    const src = map || remoteMap;
+    for(const sid in src){
+      const d = src[sid]; if(!d) continue;
+      const dx = Number(d.x) - x, dz = Number(d.z) - z;
+      if(!isFinite(dx) || !isFinite(dz)) continue;
+      if(Math.abs((Number(d.y) || 0) - (lift || 0)) > 2.5) continue;
+      if(dx * dx + dz * dz < REMOTE_CLEAR_R * REMOTE_CLEAR_R) return d;
+    }
+    return null;
+  }
+  function avoidRemoteOverlap(map, opts){
+    if(!child) return { moved:false };
+    if(wingMode || riding || childLift > .2) return { moved:false, reason:'flying' };
+    const src = map || remoteMap;
+    const cx = child.position.x, cz = child.position.z;
+    const hit = remoteNear(cx, cz, childLift, src);
+    if(!hit) return { moved:false };
+    const base = Math.atan2(cz - Number(hit.z), cx - Number(hit.x));
+    let best = null;
+    for(let r = 1.2; r <= 7.2 && !best; r += .6){
+      for(let i = 0; i < 12; i++){
+        const off = (i === 0) ? 0 : ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6));
+        const ang = base + off;
+        const nx = cx + Math.cos(ang) * r, nz = cz + Math.sin(ang) * r;
+        if(!inIsland(Math.round(nx), Math.round(nz))) continue;
+        if(blockedAt(nx, nz) || hasBlockColumn(Math.round(nx), Math.round(nz))) continue;
+        if(remoteNear(nx, nz, childLift, src)) continue;
+        if(Math.hypot(nx - cx, nz - cz) > .05){ best = { x:nx, z:nz }; break; }
+      }
+    }
+    if(!best) return { moved:false, reason:'noSpot' };
+    const from = { x:+cx.toFixed(2), z:+cz.toFixed(2) };
+    child.position.x = best.x; child.position.z = best.z;
+    cancelOverview();
+    if(!opts || !opts.silent){ updateCamera(0, true); computeTarget(); }
+    lastSpawnNote = Object.assign({}, lastSpawnNote || {}, { nudged:true, nudgeFrom:from, nudgeTo:{ x:+best.x.toFixed(2), z:+best.z.toFixed(2) } });
+    return { moved:true, from:from, to:{ x:+best.x.toFixed(2), z:+best.z.toFixed(2) } };
+  }
+  function getSpawnInfo(){
+    const who = state.avatar || state.mode;
+    const sp = profileSpawn(who);
+    return { who:who, spawn:{ x:sp.x, z:sp.z }, pos: child ? { x:+child.position.x.toFixed(2), z:+child.position.z.toFixed(2) } : null, last:lastSpawnNote, clearR:REMOTE_CLEAR_R, spots:PROFILE_SPAWN };
+  }
   function resize(){
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
@@ -6207,8 +6483,16 @@ function bootWorld(THREE){
     if(immediate) ovAmt = wantOv;
     else { ovAmt += (wantOv - ovAmt) * Math.min(1, dt * (wantOv > ovAmt ? 3.2 : 1.6)); if(Math.abs(wantOv - ovAmt) < .002) ovAmt = wantOv; }
     const flyT = (wingMode || riding) ? (moveAmt > .25 ? 1 : .5) : 0;
+    /* v10: 카메라 줌은 목표값으로 부드럽게 따라간다 */
+    if(immediate) camZoomShown = camZoom;
+    else {
+      camZoomShown += (camZoom - camZoomShown) * (1 - Math.pow(0.0012, dt));
+      if(Math.abs(camZoom - camZoomShown) < .0006) camZoomShown = camZoom;
+    }
     if(immediate) flyFovAmt = flyT; else flyFovAmt = lerp(flyFovAmt, flyT, Math.min(1, dt * 4));
-    const fovNow = fovBase + ovAmt * (ovCfg.fovAdd || 0) + flyFovAmt * 7;
+    /* v10: 1인칭은 거리 대신 화각으로 줌한다 — 가까이 = 망원(좁게), 멀리 = 광각(넓게). 3인칭 화각은 v9 그대로(1.0×) */
+    const zoomFov = (camView === 'first') ? Math.pow(camZoomShown, .62) : 1;
+    const fovNow = clamp((fovBase + ovAmt * (ovCfg.fovAdd || 0) + flyFovAmt * 7) * zoomFov, 22, 96);
     if(Math.abs(camera.fov - fovNow) > .02){ camera.fov = fovNow; camera.updateProjectionMatrix(); }
     if(camView === 'first'){
       // 1인칭: 아이 눈높이에서 카메라가 바라보는 방향으로 본다
@@ -6222,7 +6506,8 @@ function bootWorld(THREE){
     }
     const tx0 = child.position.x, ty0 = 1.12 + liftShown, tz0 = child.position.z;
     // 높이 올라갈수록 카메라도 밠아지면서 부드럽게 줌아웃된다
-    const distEff = camDist + liftShown * .42;
+    // v10: 줌 배율은 기본 거리 + 고도 보정 전체에 곱한다 (1.0× 이면 v9와 완전히 동일)
+    const distEff = (camDist + liftShown * .42) * camZoomShown;
     // v8: 블루프린트 시공·완성 순간 카메라가 살짝 뒤로·위로 — 건물 전체가 한눈에
     let yaw = camYaw, pitch = camPitch, dist = distEff, tx = tx0, ty = ty0, tz = tz0;
     if(ovAmt > .0005){
@@ -6231,7 +6516,7 @@ function bootWorld(THREE){
       while(dy < -Math.PI) dy += Math.PI * 2;
       yaw = camYaw + dy * ovAmt;
       pitch = lerp(camPitch, ovCfg.pitch, ovAmt);
-      dist = lerp(distEff, ovCfg.dist, ovAmt);
+      dist = lerp(distEff, clamp(ovCfg.dist * Math.pow(camZoomShown, .65), 10, 64), ovAmt);   // v10: 감상 오버뷰도 줌 배율을 부드럽게 반영(1.0×=v9 그대로)
       tx = lerp(tx0, ovCfg.tx, ovAmt);
       ty = lerp(ty0, ovCfg.ty, ovAmt);
       tz = lerp(tz0, ovCfg.tz, ovAmt);
@@ -6447,15 +6732,45 @@ function bootWorld(THREE){
   /* ---------- 입력: 캔버스 드래그 회전, 조이스틱, 키보드 ---------- */
   let dragging = false, dragId = null, lastPX = 0, lastPY = 0;
   let tapInfo = null;
+  /* v10: 두 손가락 핀치 줌 — 손가락을 벌리면 가까이(배율↓), 모으면 멀리(배율↑) */
+  const canvasPts = new Map();
+  function pinchDist(){
+    const p = Array.from(canvasPts.values());
+    if(p.length < 2) return 0;
+    return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+  }
+  function startPinch(){
+    pinching = true; pinchTapBlocked = true;
+    tapInfo = null; dragging = false; dragId = null;
+    pinchD0 = Math.max(8, pinchDist()); pinchZ0 = camZoom;
+  }
+  function endPinchIfNeeded(){
+    if(pinching && canvasPts.size < 2) pinching = false;
+    if(canvasPts.size === 0){
+      if(pinchTapBlocked) queueSaveZoom();
+      pinchTapBlocked = false;
+    }
+  }
   canvas.addEventListener('pointerdown', (e) => {
-    if(dragging) return;
     if(e.pointerType === 'mouse' && e.button !== 0) return;
+    canvasPts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(canvasPts.size === 2){ startPinch(); unlockAudio(); return; }
+    if(pinching || canvasPts.size > 2) return;
+    if(dragging) return;
     dragging = true; dragId = e.pointerId; lastPX = e.clientX; lastPY = e.clientY;
     tapInfo = { id:e.pointerId, x:e.clientX, y:e.clientY, t:performance.now(), moved:0 };
     try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
     unlockAudio();
   });
   canvas.addEventListener('pointermove', (e) => {
+    if(canvasPts.has(e.pointerId)) canvasPts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(pinching){
+      if(canvasPts.size >= 2){
+        const d = Math.max(8, pinchDist());
+        setZoom(pinchZ0 * (pinchD0 / d));
+      }
+      return;
+    }
     if(!dragging || e.pointerId !== dragId) return;
     const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
     lastPX = e.clientX; lastPY = e.clientY;
@@ -6467,14 +6782,17 @@ function bootWorld(THREE){
     camPitch = clamp(camPitch + dy * 0.0042, 0.10, 0.98);
     cancelOverview();
   });
-  function endDrag(e){ if(dragging && (!e || e.pointerId === dragId)){ dragging = false; dragId = null; } if(e) tapInfo = null; }
+  function endDrag(e){
+    if(dragging && (!e || e.pointerId === dragId)){ dragging = false; dragId = null; }
+    if(e){ tapInfo = null; if(e.pointerId != null) canvasPts.delete(e.pointerId); endPinchIfNeeded(); }
+  }
   canvas.addEventListener('pointerup', (e) => {
     const ti = tapInfo;
-    if(ti && ti.id === e.pointerId){
+    if(!pinching && !pinchTapBlocked && ti && ti.id === e.pointerId){
       const dt = performance.now() - ti.t;
       const dist = Math.hypot(e.clientX - ti.x, e.clientY - ti.y);
       tapInfo = null;
-      // 짧게(≤280ms) · 거의 안 움직임(≤10px) = 탭 → 그 자리에 블록 쌓기/부수기. 드래그(카메라 회전)·길게 누르기는 무시
+      // 짧게(≤280ms) · 거의 안 움직임(≤10px) = 탭 → 그 자리에 블록 쌓기/부수기. 드래그(카메라 회전)·길게 누르기·핀치는 무시
       if(dt <= 280 && dist <= 10 && ti.moved <= 10){
         try{ canvasTap(e.clientX, e.clientY); }catch(err){}
       }
@@ -6485,8 +6803,9 @@ function bootWorld(THREE){
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    camDist = clamp(camDist + e.deltaY * 0.004, 4.4, 22);
-    cancelOverview();
+    const unit = e.deltaMode === 1 ? 33 : (e.deltaMode === 2 ? 360 : 1);
+    const dy = clamp(e.deltaY * unit, -240, 240);
+    setZoom(camZoom * Math.exp(dy * 0.0011));    // v10: 휠/트랙패드 스크롤 = 줌 (아래로 = 멀리, 위로 = 가까이)
   }, {passive:false});
 
   const joyEl = document.getElementById('joystick');
@@ -6561,7 +6880,7 @@ function bootWorld(THREE){
   }
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = keys.flyUp = keys.flyDown = false; resetJoy(); endDrag(); });
+  window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = keys.flyUp = keys.flyDown = false; canvasPts.clear(); pinching = false; pinchTapBlocked = false; resetJoy(); endDrag(); });
 
   /* ---------- 말풍선 위치 ---------- */
   let bubbleW = 0, bubbleH = 0, lastMeasure = -1;
@@ -6596,7 +6915,7 @@ function bootWorld(THREE){
   /* ---------- 우리 가족 동시접속: 다른 가족 3D 아바타 · 실시간 블록 ---------- */
   let remoteMap = {};
   const remoteAvs = {};
-  function setRemotes(map){ remoteMap = map || {}; }
+  function setRemotes(map){ remoteMap = map || {}; try{ avoidRemoteOverlap(remoteMap); }catch(e){} }
   function removeRemoteAv(sid){
     const av = remoteAvs[sid]; if(!av) return;
     try{ scene.remove(av.root); }catch(e){}
@@ -6693,6 +7012,25 @@ function bootWorld(THREE){
     if(!(opts && opts.noTarget)) computeTarget();
     return true;
   }
+  /* v10: 한 칸에 블록·메시가 정확히 1개인지 감사 */
+  function blockIntegrity(){
+    const mapCells = new Set(); let dupMap = 0;
+    blockMap.forEach(function(rec){
+      const k = cellKey(rec.x | 0, rec.y | 0, rec.z | 0);
+      if(mapCells.has(k)) dupMap++;
+      mapCells.add(k);
+    });
+    const meshCells = new Set(); let dupMesh = 0, orphan = 0;
+    blockGroup.children.forEach(function(ch){
+      const r = ch && ch.userData && ch.userData.block;
+      if(!r){ orphan++; return; }
+      const k = cellKey(r.x | 0, r.y | 0, r.z | 0);
+      if(meshCells.has(k)) dupMesh++;
+      meshCells.add(k);
+      if(blockMap.get(k) !== r) orphan++;
+    });
+    return { map:blockMap.size, meshes:blockGroup.children.length, dupMap:dupMap, dupMesh:dupMesh, orphan:orphan };
+  }
   function mpAvatarsInfo(){
     const out = {};
     for(const sid in remoteAvs){
@@ -6785,9 +7123,19 @@ function bootWorld(THREE){
   try{ window.visualViewport && window.visualViewport.addEventListener('resize', resize); }catch(e){}
 
   /* ---------- API ---------- */
+  try{ zoomUi(); }catch(e){}
   return {
     isReady: function(){ return true; },
     updateAvatar: updateAvatar,
+    getZoom: getZoomState,
+    setZoom: function(v){ return setZoom(v); },
+    zoomIn: function(n){ return stepZoom(-1, n); },
+    zoomOut: function(n){ return stepZoom(1, n); },
+    zoomReset: function(){ return setZoom(ZOOM_DEFAULT); },
+    dedupeBlocks: dedupeBlocks,
+    blockIntegrity: blockIntegrity,
+    avoidRemoteOverlap: function(map){ return avoidRemoteOverlap(map || remoteMap); },
+    getSpawnInfo: getSpawnInfo,
     getPlayer: getPlayer,
     getBlocks: getBlocks,
     setRemotes: setRemotes,
@@ -6812,7 +7160,11 @@ function bootWorld(THREE){
         lastBlockType:lastHitRec ? lastHitRec.type : null,
         child:child ? {x:+child.position.x.toFixed(2), y:+child.position.y.toFixed(2), z:+child.position.z.toFixed(2)} : null,
         annie:{x:+annie.position.x.toFixed(2), y:+annie.position.y.toFixed(2), z:+annie.position.z.toFixed(2)},
-        camera:{x:+camera.position.x.toFixed(2), y:+camera.position.y.toFixed(2), z:+camera.position.z.toFixed(2), yaw:+camYaw.toFixed(2), pitch:+camPitch.toFixed(2), dist:+camDist.toFixed(2)},
+        camera:{x:+camera.position.x.toFixed(2), y:+camera.position.y.toFixed(2), z:+camera.position.z.toFixed(2), yaw:+camYaw.toFixed(2), pitch:+camPitch.toFixed(2), dist:+camDist.toFixed(2), zoom:+camZoom.toFixed(3), zoomShown:+camZoomShown.toFixed(3), effDist:+(camDist * camZoomShown).toFixed(2)},
+        zoom:getZoomState(),
+        spawn:getSpawnInfo(),
+        blockIntegrity:blockIntegrity(),
+        dedupe:lastDedupeInfo ? Object.assign({}, lastDedupeInfo) : null,
         screen:(function(){
           const pr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return { x:Math.round((v.x * .5 + .5) * window.innerWidth), y:Math.round((-v.y * .5 + .5) * window.innerHeight), behind:v.z > 1 }; };
           return { child: child ? pr(child.position.x, 1.05, child.position.z) : null, annie: pr(annie.position.x, annie.position.y + .55, annie.position.z) };
@@ -6892,6 +7244,28 @@ function unlockAudio(){
   }
 }
 document.addEventListener('pointerdown', unlockAudio, true);
+
+/* ---------- v10: 🔍 카메라 줌 버튼 (＋ 가까이 ↔ − 멀리 · 배율 탭 = 1.0× 원래대로) ---------- */
+(function bindZoomUi(){
+  const zi = $('#zoomInBtn'), zo = $('#zoomOutBtn'), zr = $('#zoomResetBtn');
+  if(zi) zi.addEventListener('click', () => {
+    unlockAudio(); if(!worldApi || !worldApi.zoomIn) return; sfx('tap');
+    const before = worldApi.getZoom ? worldApi.getZoom() : null;
+    const z = worldApi.zoomIn(1);
+    if(z && before && before.zoom > z.min + .001 && z.zoom <= z.min + .001) showToast('🔍 여기까지가 가장 가까워요!', 1300);
+  });
+  if(zo) zo.addEventListener('click', () => {
+    unlockAudio(); if(!worldApi || !worldApi.zoomOut) return; sfx('tap');
+    const before = worldApi.getZoom ? worldApi.getZoom() : null;
+    const z = worldApi.zoomOut(1);
+    if(z && before && before.zoom < z.max - .001 && z.zoom >= z.max - .001) showToast('🔍 여기까지가 가장 멀어요! 섬 전체가 보여!', 1300);
+  });
+  if(zr) zr.addEventListener('click', () => {
+    unlockAudio(); if(!worldApi || !worldApi.zoomReset) return; sfx('tap');
+    worldApi.zoomReset();
+    showToast('🔍 카메라 거리 1.0× — 원래대로!', 1200);
+  });
+})();
 
 /* ---------- 버튼 이벤트 ---------- */
 $('#placeBtn').addEventListener('click', () => {
@@ -7719,7 +8093,7 @@ const MP_BASE_LIVE = 'family-lim-7660/blockEnglish';
 const MP_BASE_TEST = 'family-lim-7660/blockEnglishTest';
 const MP_ROOM = 'rooms/family';
 const MP_STALE_MS = 15000;
-const MP_GC_MS = 120000;
+const MP_GC_MS = 30000;
 const MP_PUSH_MOVE_MS = 120;
 const MP_PUSH_IDLE_MS = 2000;
 const MP_B_MIN = -12, MP_B_MAX = 12, MP_B_LEVEL = 24, MP_B_LIMIT = 2400;
@@ -7730,7 +8104,9 @@ const MP = {
   sid:'', remotes:{}, roomBlocks:{}, blocksLoaded:false,
   lastPush:0, lastSig:'', pushCount:0, lastUi:0,
   panelOpen:false, panelSig:'', badgeTxt:'',
-  pushedBlocks:0, mergedAdd:0, mergedPush:0, lastError:'', choiceKind:''
+  pushedBlocks:0, mergedAdd:0, mergedPush:0, lastError:'', choiceKind:'',
+  /* v10: 중복 블록 정리 · 유령 접속자 청소 상태 */
+  fixedKeys:{}, aliasFixed:0, mergedReplaced:0, ghostSkipped:0, ghostRemoved:0
 };
 (function mpFlags(){
   try{
@@ -7798,8 +8174,16 @@ function mpOnPlayers(snap){
     if(!v || FAMILY_WHO.indexOf(v.who) < 0) continue;
     if(!isFinite(Number(v.x)) || !isFinite(Number(v.z))) continue;
     const age = now - (Number(v.ts) || 0);
+    /* v10: 15초 넘게 소식이 없는 유령 접속자는 그리지 않고, 30초 넘으면 가족 목록에서도 치운다 */
     if(age > MP_STALE_MS){
-      if(age > MP_GC_MS && MP.connected && MP.playersRef){ try{ MP.playersRef.child(k).remove(); }catch(e){} }
+      MP.ghostSkipped++;
+      if(age > MP_GC_MS && MP.connected && MP.playersRef){ try{ MP.playersRef.child(k).remove(); MP.ghostRemoved++; }catch(e){} }
+      continue;
+    }
+    /* v10: 같은 프로필의 옛 세션(새로고침 직전 내 옛 접속·오래 멈춘 같은 이름)은 겹쳐 그리지 않고 치운다 */
+    if(v.who === mpWho() && age > 4000){
+      MP.ghostSkipped++;
+      if(MP.connected && MP.playersRef){ try{ MP.playersRef.child(k).remove(); MP.ghostRemoved++; }catch(e){} }
       continue;
     }
     v.x = Number(v.x); v.z = Number(v.z); v.y = Number(v.y) || 0; v.yaw = Number(v.yaw) || 0;
@@ -7815,14 +8199,46 @@ function mpOnPlayers(snap){
 function mpOnBlocks(snap){
   const raw = snap.val() || {};
   const incoming = {};
+  const best = {};       // 정규 칸키 → { key, ts } — 같은 칸에 여러 키가 있으면 가장 최신만 남긴다
+  const bad = [];
   for(const k in raw){
     const v = raw[k];
-    if(!v || !BLOCK_BY_ID[v.t]) continue;
-    const b = mpParseKey(k); if(!b) continue;
-    if(b.x < MP_B_MIN || b.x > MP_B_MAX || b.z < MP_B_MIN || b.z > MP_B_MAX || b.y < 0 || b.y >= MP_B_LEVEL) continue;
+    const b = mpParseKey(k);
+    if(!b || !v || !BLOCK_BY_ID[v.t] || b.x < MP_B_MIN || b.x > MP_B_MAX || b.z < MP_B_MIN || b.z > MP_B_MAX || b.y < 0 || b.y >= MP_B_LEVEL){
+      bad.push(k); continue;
+    }
     const kk = mpKey(b.x, b.y, b.z);
-    if(incoming[kk]) continue;
-    incoming[kk] = { t:v.t, by:v.by || '', ts:Number(v.ts) || 0 };
+    const ts = Number(v.ts) || 0;
+    const bk = best[kk];
+    if(bk && ts < bk.ts) continue;
+    best[kk] = { key:k, ts:ts };
+    incoming[kk] = { t:v.t, by:v.by || '', ts:ts };
+  }
+  /* v10: 가족 섬(RTDB)의 같은 칸 중복 별칭 키·비정규 키·잘못된 항목을 정규 키 하나로 합쳐 정리 (한 번만) */
+  const fix = {};
+  for(let i = 0; i < bad.length; i++) fix[bad[i]] = null;
+  for(const kk in best){
+    const bk = best[kk];
+    if(bk.key !== kk){ fix[kk] = Object.assign({}, incoming[kk]); fix[bk.key] = null; }
+  }
+  for(const k in raw){
+    const b = mpParseKey(k); if(!b) continue;
+    const kk = mpKey(b.x, b.y, b.z);
+    const bk = best[kk];
+    if(k === kk) continue;                 // 정규 키 자리 — 별칭에서 옮겨 담는(fix[kk]) 값은 지우지 않는다
+    if(bk && bk.key !== k) fix[k] = null;  // 같은 칸에 남긴 키가 따로 있으면 이 별칭은 제거
+  }
+  if(MP.blocksRef && MP.connected){
+    const ops = {}; let fixN = 0;
+    for(const k in fix){
+      const sig = JSON.stringify(fix[k]);
+      if(MP.fixedKeys[k] === sig) continue;
+      MP.fixedKeys[k] = sig; ops[k] = fix[k]; fixN++;
+    }
+    if(fixN){
+      try{ MP.blocksRef.update(ops); MP.aliasFixed += fixN; }catch(e){}
+      if(Object.keys(MP.fixedKeys).length > 600) MP.fixedKeys = {};
+    }
   }
   const prev = MP.roomBlocks;
   const first = !MP.blocksLoaded;
@@ -7849,23 +8265,30 @@ function mpOnBlocks(snap){
     const b = mpParseKey(k); if(!b) continue;
     if(worldApi.netRemoveBlock && worldApi.netRemoveBlock(b.x, b.y, b.z, {noTarget:true, quiet:bulk})) changed = true;
   }
+  /* v10: 혹시 같은 칸에 메시가 두 개면 하나만 남긴 뒤 저장 */
+  if(changed && worldApi.dedupeBlocks){ try{ worldApi.dedupeBlocks(); }catch(e){} }
   if(changed){ try{ if(worldApi.refreshTarget) worldApi.refreshTarget(); }catch(e){} try{ saveWorld(); }catch(e){} }
 }
 
-/* 처음 접속했을 때: 우리 가족 섬(방)과 이 기기 섬을 합쳐요(둘 다 살림) */
+/* 처음 접속했을 때: 우리 가족 섬(방)과 이 기기 섬을 합쳐요(둘 다 살림) — v10: 같은 칸은 하나만(원격/최신 우선) */
 function mpMergeFirstSnapshot(room){
   if(!worldApi) return;
+  try{ if(worldApi.dedupeBlocks) worldApi.dedupeBlocks(); }catch(e){}
   const localList = worldApi.getBlocks ? worldApi.getBlocks() : [];
   const localMap = {};
-  localList.forEach(b => { localMap[mpKey(b.x, b.y, b.z)] = b.t; });
-  let added = 0, pushed = 0;
-  /* 방에만 있는 블록 → 이 기기에도 나타나게 */
+  localList.forEach(b => { localMap[mpKey(b.x | 0, b.y | 0, b.z | 0)] = b.t; });
+  let added = 0, addedNew = 0, replaced = 0, pushed = 0;
+  /* 방에만 있는 블록 → 이 기기에도 나타나게 (같은 칸에 같은 블록이면 절대 또 놓지 않는다) */
   const bulkMerge = Object.keys(room).length > 24;
   for(const k in room){
-    if(localMap[k] === room[k].t) continue;
+    const curT = localMap[k];
+    if(curT === room[k].t) continue;
     const b = mpParseKey(k); if(!b) continue;
-    if(worldApi.netAddBlock && worldApi.netAddBlock(room[k].t, b.x, b.y, b.z, {noTarget:true, animate:!bulkMerge})) added++;
-    if(added >= 1 && (added % 400) === 0 && worldApi.refreshTarget) { try{ worldApi.refreshTarget(); }catch(e){} }
+    if(worldApi.netAddBlock && worldApi.netAddBlock(room[k].t, b.x, b.y, b.z, {noTarget:true, animate:!bulkMerge})){
+      added++; if(curT) replaced++; else addedNew++;
+      localMap[k] = room[k].t;
+      if(added >= 1 && (added % 400) === 0 && worldApi.refreshTarget) { try{ worldApi.refreshTarget(); }catch(e){} }
+    }
   }
   /* 이 기기에만 있는 블록 → 우리 가족 섬에도 올리기 */
   if(MP.blocksRef && MP.connected){
@@ -7882,9 +8305,13 @@ function mpMergeFirstSnapshot(room){
     if(pushed){ try{ MP.blocksRef.update(ops); }catch(e){} }
   }
   if(added && worldApi.refreshTarget){ try{ worldApi.refreshTarget(); }catch(e){} }
-  MP.mergedAdd = added; MP.mergedPush = pushed;
+  /* v10: 합친 뒤에도 한 칸에 블록·메시는 1개인지 다시 확인 */
+  try{ if(worldApi.dedupeBlocks) worldApi.dedupeBlocks(); }catch(e){}
+  MP.mergedAdd = added; MP.mergedPush = pushed; MP.mergedReplaced = replaced;
   /* v6: 가족 섬 불러온 뒤 시작 자리가 집·블록에 가혀 있으면 트인 자리로 */
   try{ if(worldApi.ensureSpawnClear) worldApi.ensureSpawnClear(); }catch(e){}
+  /* v10: 다른 가족이 바로 그 자리에 서 있으면 겹치지 않게 옆으로 비켜 */
+  try{ if(worldApi.avoidRemoteOverlap) worldApi.avoidRemoteOverlap(); }catch(e){}
   if(added || pushed){
     try{ saveWorld(); }catch(e){}
     if(added && pushed) showToast('👨‍👩‍👧‍👦 우리 가족 섬과 합쳤어요! (가족 블록 ' + added + '개 · 내 블록 ' + pushed + '개)', 2600);
@@ -8033,7 +8460,7 @@ function setAvatar(id, opts){
   state.avatar = id;
   saveSettings();
   updateAvatarUI();
-  if(worldApi && worldApi.updateAvatar) worldApi.updateAvatar(id);
+  if(worldApi && worldApi.updateAvatar) worldApi.updateAvatar(id, { respawn:true });
   if(!opts || opts.toast !== false){
     sfx('tap');
     showToast(mpChar(id).emoji + ' ' + mpChar(id).name + '로 바꿨어요!', 1700);
@@ -8111,6 +8538,8 @@ function mpLoop(){
 }
 requestAnimationFrame(mpLoop);
 setInterval(function(){ if(MP.inited){ try{ mpPush(false); }catch(e){} } }, 1800);
+/* v10: 탭을 닫거나 새로고침하는 순간 내 접속 표시를 바로 지워 — 옛 내 유령이 겹쳐 보이지 않게 */
+window.addEventListener('pagehide', function(){ try{ if(MP.selfRef && MP.connected) MP.selfRef.remove(); }catch(e){} });
 function mpInfo(){
   const avs = worldApi && worldApi.mpAvatarsInfo ? worldApi.mpAvatarsInfo() : {};
   const players = [];
@@ -8120,7 +8549,7 @@ function mpInfo(){
     const d = MP.remotes[sid];
     players.push({ sid:sid, who:d.who, name:mpChar(d.who).name, emoji:mpChar(d.who).emoji, me:false, x:d.x, z:d.z, y:d.y, yaw:d.yaw, moving:d.moving, fly:Number(d.fly) || 0, ride:Number(d.ride) || 0 });
   });
-  return { mode:MP.mode, ready:MP.ready, connected:MP.connected, sid:MP.sid, who:mpWho(), online:mpOnlineCount(), players:players, avatars:avs, roomBlocks:Object.keys(MP.roomBlocks).length, blocksLoaded:MP.blocksLoaded, pushCount:MP.pushCount, pushedBlocks:MP.pushedBlocks, mergedAdd:MP.mergedAdd, mergedPush:MP.mergedPush, panelOpen:MP.panelOpen, choiceKind:MP.choiceKind, lastError:MP.lastError };
+  return { mode:MP.mode, ready:MP.ready, connected:MP.connected, sid:MP.sid, who:mpWho(), online:mpOnlineCount(), players:players, avatars:avs, roomBlocks:Object.keys(MP.roomBlocks).length, blocksLoaded:MP.blocksLoaded, pushCount:MP.pushCount, pushedBlocks:MP.pushedBlocks, mergedAdd:MP.mergedAdd, mergedPush:MP.mergedPush, mergedReplaced:MP.mergedReplaced, aliasFixed:MP.aliasFixed, ghostSkipped:MP.ghostSkipped, ghostRemoved:MP.ghostRemoved, panelOpen:MP.panelOpen, choiceKind:MP.choiceKind, lastError:MP.lastError };
 }
 
 
@@ -9550,7 +9979,7 @@ alephBindUI();
 
 /* ---------- 외부(테스트) 훅 ---------- */
 window.BlockEnglish = {
-  version:'2.1',
+  version:'2.1', buildVersion:'v10',
   isReady: function(){ return !!(state.ready && worldApi); },
   getState: function(){
     const snap = worldApi && worldApi.snapshot ? worldApi.snapshot() : null;
@@ -9587,6 +10016,16 @@ window.BlockEnglish = {
   exitShip: function(){ return worldApi && worldApi.exitShip ? worldApi.exitShip() : null; },
   getFlight: function(){ return worldApi && worldApi.getFlight ? worldApi.getFlight() : null; },
   setCamera: function(yaw, pitch){ if(worldApi) worldApi.setCamera(yaw, pitch); },
+  getZoom: function(){ return worldApi && worldApi.getZoom ? worldApi.getZoom() : null; },
+  setZoom: function(v){ return worldApi && worldApi.setZoom ? worldApi.setZoom(v) : null; },
+  zoomIn: function(n){ return worldApi && worldApi.zoomIn ? worldApi.zoomIn(n) : null; },
+  zoomOut: function(n){ return worldApi && worldApi.zoomOut ? worldApi.zoomOut(n) : null; },
+  zoomReset: function(){ return worldApi && worldApi.zoomReset ? worldApi.zoomReset() : null; },
+  dedupeBlocks: function(){ return worldApi && worldApi.dedupeBlocks ? worldApi.dedupeBlocks() : null; },
+  blockIntegrity: function(){ return worldApi && worldApi.blockIntegrity ? worldApi.blockIntegrity() : null; },
+  getSpawnInfo: function(){ return worldApi && worldApi.getSpawnInfo ? worldApi.getSpawnInfo() : null; },
+  avoidRemoteOverlap: function(){ return worldApi && worldApi.avoidRemoteOverlap ? worldApi.avoidRemoteOverlap() : null; },
+  setRemotes: function(m){ if(worldApi && worldApi.setRemotes) worldApi.setRemotes(m || {}); },
   resetWorld: function(){ if(worldApi) worldApi.resetWorld(); },
   mpPushNow: function(){ mpPush(true); },
   mpPushWhole: function(){ return mpPushWholeIsland(); },
