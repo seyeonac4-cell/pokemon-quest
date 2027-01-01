@@ -27,6 +27,7 @@ const FILES = [
   './duck-audio/key-cream3.mp3',
   './duck-audio/wax-crunch.mp3',
   './duck-audio/ding-sparkle.mp3',
+  './duck-audio/chime.mp3',
   './duck-audio/pop.mp3',
   './slime-audio/crunch-candy.mp3',
   './slime-audio/crunch-crack.mp3',
