@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- design: utility — 2027 우리 가족 플래너 v2 「올인원 벤토 대시보드」 단독 PWA.
+<!-- design: utility — 2027 우리 가족 플래너 v3 「한 화면 올인원 벤토 대시보드」 단독 PWA.
      공개 저장소(GitHub Pages)용이므로 개인 민감 정보는 코드에 넣지 않는다. 비공개 칸은 사용자가 이 기기에 직접 적는다.
      테마 4종(포레스트 린넨·에디토리얼 페이퍼·스카이 글래스·슬레이트 다크) · 벤토 위젯 7종 · 홈/YEAR/MONTH/DAILY 4탭 -->
 <html lang="ko" data-wide data-theme="forest">
@@ -760,7 +760,7 @@ html[data-theme="slate"] .cup-fill{ fill:#5CA3D6; }
 .wk-col-h b{ font-size:11.5px; font-weight:800; }
 .wk-col-h .wk-date{ font-size:9px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
 .wk-cards{ display:flex; flex-direction:column; gap:4px; flex:1; min-height:44px; }
-.wk-card{ position:relative; border-radius:9px; background:var(--paper); border:1px solid var(--line); padding:3px 5px 4px; font-size:10px; line-height:1.25; cursor:grab; box-shadow:0 1px 2px rgba(31,59,50,.06); touch-action:none; user-select:none; -webkit-user-select:none; transition:opacity .15s, box-shadow .15s; }
+.wk-card{ position:relative; border-radius:9px; background:var(--paper); border:1px solid var(--line); padding:3px 5px 4px; font-size:10px; line-height:1.25; cursor:grab; box-shadow:0 1px 2px rgba(31,59,50,.06); touch-action:none; user-select:none; -webkit-user-select:none; transition:opacity .15s, box-shadow .15s; flex-shrink:0; }
 .wk-card:active{ cursor:grabbing; }
 .wk-card .wk-time{ display:block; font-size:8.5px; font-weight:800; color:var(--gold-ink); font-variant-numeric:tabular-nums; letter-spacing:.02em; }
 .wk-card .wk-title{ display:block; font-weight:600; color:var(--ink); overflow-wrap:anywhere; padding-right:10px; }
@@ -813,6 +813,245 @@ html[data-theme="slate"] .toast{ background:#E6F0F5; color:#0F1418; }
   *,*::before,*::after{animation:none !important; transition:none !important;}
 }
 
+/* ============================================================
+   2027 BENTO v3 — 한 화면(Single-Screen) 3열 벤토 대시보드
+   ≥860px: 헤더+탭 한 줄(46px) · 12그리드 2행이 화면 높이에 꼭 맞음
+   ≤859px: 기존 모바일 1열 스택 유지
+   ============================================================ */
+/* 탭바는 헤더 안에 있지만, 좁은 화면에서는 헤더 아래 한 줄로 내려간다 */
+.tb-left{ order:1; }
+.top-actions{ order:2; }
+.tabs{ order:3; flex:1 0 100%; }
+
+@media (min-width:860px){
+  body{ padding:0 18px 6px; }
+  .topbar{
+    height:46px; min-height:46px; padding:0; flex-wrap:nowrap; align-items:center;
+    gap:10px; row-gap:0; border-bottom:1px solid var(--line);
+  }
+  .tb-left{ gap:7px; flex-shrink:0; }
+  .tb-year{ font-size:20px; }
+  .tb-badge{ font-size:10.5px; padding:2px 8px; }
+  .theme-dots{ padding:3px 7px; gap:5px; margin-left:1px; }
+  .tdot{ width:18px; height:18px; }
+  .tabs{
+    order:2; flex:0 1 auto; display:inline-grid; grid-template-columns:repeat(4,auto);
+    gap:3px; padding:3px; border-radius:11px; margin:0; height:36px;
+  }
+  .tabbtn{
+    min-height:30px; padding:0 12px; font-size:12px; letter-spacing:.03em;
+    display:flex; align-items:center; justify-content:center; white-space:nowrap;
+  }
+  .top-actions{ order:3; margin-left:auto; gap:4px; }
+  .tbtn{ min-height:34px; padding:0 9px; font-size:12px; gap:4px; }
+  .lock{ min-height:34px; padding:0 8px 0 10px; font-size:12px; gap:5px; }
+  .lock .switch{ width:28px; height:17px; }
+  .lock .switch i{ width:13px; height:13px; top:2px; left:2px; }
+  .lock.on .switch i{ left:13px; }
+  .tabpane{ margin-top:6px; }
+  .banner{ margin-top:5px; padding:6px 10px; font-size:11.5px; }
+
+  /* 12그리드 × 2행이 딱 한 화면 */
+  .bento{
+    display:grid; grid-template-columns:repeat(12,minmax(0,1fr));
+    grid-template-rows:minmax(0,1.04fr) minmax(0,1fr);
+    gap:8px; margin-top:6px;
+    height:calc(100dvh - 58px); min-height:520px; max-height:940px;
+  }
+  .w-clock,.w-cal,.w-nlp,.w-todo,.w-donut,.w-water{ grid-column:span 3; height:auto; }
+  .w-week{ grid-column:span 6; height:auto; }
+  .bcard{ height:auto; min-height:0; overflow:hidden; border-radius:16px; padding:10px 11px 9px; }
+  .bhead{ margin-bottom:6px; min-height:20px; }
+  .btitle{ font-size:11.5px; gap:4px; }
+  .bmeta{ font-size:10px; }
+
+  /* 시계 · 알람 · 타이머 */
+  .clk-tabs{ margin-bottom:5px; padding:3px; gap:3px; }
+  .clk-tab{ min-height:26px; font-size:11px; }
+  .clk-face-wrap{ gap:1px; }
+  .analog{ width:clamp(112px, 20vh, 154px); height:clamp(112px, 20vh, 154px); }
+  .cl-digital{ font-size:clamp(16px, 2.5vh, 20px); }
+  .cl-date{ font-size:10px; }
+
+  /* 2027 미니 달력 */
+  .cal-nav{ margin-bottom:3px; }
+  .cal-navbtn{ width:26px; height:26px; font-size:15px; }
+  .cal-title{ font-size:15px; }
+  .mini-wd{ font-size:9px; padding-bottom:1px; }
+  .mini-cell{ min-height:clamp(21px, 3.3vh, 29px); border-radius:6px; }
+  .mini-cell .d{ font-size:clamp(10px, 1.5vh, 12px); }
+  .mini-cell .mb{ font-size:7px; padding:0 3px; }
+  .cal-detail{ margin-top:4px; padding-top:4px; }
+  .cd-head{ font-size:11px; min-height:16px; }
+  .cd-evs{ max-height:30px; gap:2px; }
+  .cd-ev{ font-size:10px; padding:0 4px; }
+  .cd-form{ margin-top:3px; }
+  .cd-form input, .cd-form button{ height:25px; }
+
+  /* 자연어 한 줄 입력 */
+  .nlp-sub{ font-size:10px; line-height:1.42; margin-bottom:5px; }
+  #nlpInput, .nlp-go{ height:34px; }
+  #nlpInput{ font-size:12px; }
+  .nlp-chips{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-top:5px; padding-bottom:1px; }
+  .nlp-chips::-webkit-scrollbar{ display:none; }
+  .nlp-chip{ flex:0 0 auto; min-height:22px; font-size:10px; }
+  .nlp-log{ margin-top:5px; padding-top:4px; gap:3px; }
+  .nlp-res{ font-size:10.5px; padding:3px 6px; }
+
+  /* 꼭 할 일 10 */
+  .todo-tog{ min-height:clamp(28px, 4.4vh, 34px); padding:2px 0; gap:6px; }
+  .todo-txt{ font-size:12px; }
+  .todo-del{ height:clamp(28px, 4.4vh, 34px); }
+  .todo-form input, .todo-form button{ height:30px; }
+
+  /* 오늘의 달성 도넛 */
+  .dn-top{ gap:8px; }
+  .dn-wrap{ width:clamp(92px, min(13.5vh, 11vw), 136px); height:clamp(92px, min(13.5vh, 11vw), 136px); }
+  .dn-center b{ font-size:clamp(19px, 3vh, 26px); }
+  .dn-rows{ gap:6px; }
+  .dn-row{ font-size:10.5px; }
+  .dn-row b{ font-size:12px; }
+  .dn-dday{ margin-top:6px; padding-top:6px; }
+  .dd-btn{ min-height:26px; }
+
+  /* 수분 · 영양제 */
+  .water-row{ gap:8px; }
+  .cupbtn{ width:46px; height:auto; }
+  .cup{ width:auto; height:clamp(50px, 8.2vh, 74px); }
+  .water-ml{ font-size:20px; }
+  .water-btns{ margin-top:5px; gap:4px; }
+  .water-btn{ min-height:28px; padding:0 10px; }
+  .water-dots{ margin-top:5px; }
+  .supp-list{ margin-top:6px; padding-top:6px; gap:3px; }
+  .supp-row{ min-height:clamp(28px, 4.3vh, 36px); padding:1px 5px; }
+  .supp-name{ height:26px; }
+
+  /* 주간 타임테이블 */
+  .wk-palette{ margin-bottom:4px; }
+  .wk-st-btn{ width:25px; height:25px; font-size:13px; border-radius:8px; }
+  .wk-board{ gap:4px; padding-bottom:2px; overflow-y:auto; scrollbar-width:none; }
+  .wk-board::-webkit-scrollbar{ display:none; }
+  .wk-col{ padding:3px 3px; border-radius:9px; }
+  .wk-col-h{ padding:0 2px 3px; }
+  .wk-col-h b{ font-size:11px; }
+  .wk-cards{ gap:3px; }
+  .wk-card{ padding:2px 4px 3px; font-size:9.5px; border-radius:8px; }
+  .wk-card .wk-time{ font-size:8px; }
+  .wk-add{ min-height:20px; margin-top:3px; font-size:11px; }
+}
+@media (min-width:860px) and (max-width:1023px){
+  .tb-badge{ display:none; }
+  .tabbtn{ padding:0 9px; }
+  .tbtn{ padding:0 7px; }
+  .mini-cell .mb{ padding:0 2px; letter-spacing:0; }
+  .wk-st-btn{ width:22px; height:22px; font-size:12px; }
+}
+@media (min-width:860px) and (max-width:939px){
+  .tbtn .tb-lbl{ display:none; }
+}
+
+/* ============================================================
+   🖨️ 인쇄 — A4 가로 1장 벤토 대시보드 · YEAR/MONTH/DAILY 출력
+   ============================================================ */
+@page{ size:A4 landscape; margin:8mm; }
+@media print{
+  *,*::before,*::after{ -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+  html, body{ background:var(--bg) !important; }
+  body{ padding:0 !important; margin:0 !important; min-height:0 !important; height:auto !important; overflow:visible !important; font-size:12px; }
+  .wrap{ max-width:none !important; width:100% !important; margin:0 !important; padding:0 !important; }
+
+  /* 헤더: 한 줄 타이틀 + 탭 표시만 (조작 버튼·테마 도트·비공개 배너·푸터 숨김) */
+  .topbar{
+    position:static !important; height:9mm !important; min-height:9mm !important; max-height:9mm !important;
+    padding:0 0 1mm !important; margin:0 !important; gap:8px !important; flex-wrap:nowrap !important;
+    align-items:center !important; border-bottom:1px solid var(--line) !important; background:transparent !important;
+  }
+  .top-actions, .theme-dots, #privBanner, .foot{ display:none !important; }
+  .tb-year{ font-size:19px !important; }
+  .tb-badge{ display:inline-block !important; font-size:10px !important; padding:2px 8px !important; }
+  .tabs{
+    order:2 !important; margin-left:auto !important; margin-top:0 !important; flex:0 1 auto !important;
+    display:inline-grid !important; grid-template-columns:repeat(4,auto) !important;
+    height:7mm !important; padding:1mm !important; gap:1mm !important; border-radius:2mm !important;
+  }
+  .tabbtn{
+    min-height:5mm !important; height:5mm !important; padding:0 3.2mm !important; font-size:10px !important;
+    display:flex !important; align-items:center !important; justify-content:center !important; white-space:nowrap !important;
+  }
+
+  /* 페이지 나뉨: 카드·행은 중간에서 잘리지 않음 */
+  .bcard, .card, .gcard, .bd, .macc, .pcard, .kpi, .calc, .daypanel, .calc .cal-cell{
+    break-inside:avoid; page-break-inside:avoid; box-shadow:none !important;
+    backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  }
+  .ritem, .supp-row, .todo-row, .wk-col, .al-row{ break-inside:avoid; page-break-inside:avoid; }
+
+  /* 홈 — A4 가로 한 장에 벤토 대시보드가 꽉 차게 */
+  .tabpane{ margin-top:2mm !important; }
+  #pane-home .bento{
+    height:182mm !important; max-height:none !important; min-height:0 !important;
+    margin-top:0 !important; gap:2mm !important;
+    grid-template-columns:repeat(12,minmax(0,1fr)) !important;
+    grid-template-rows:minmax(0,1.04fr) minmax(0,1fr) !important;
+    break-inside:avoid; page-break-inside:avoid;
+  }
+  #pane-home .bcard{ border-radius:3mm !important; padding:2.2mm 2.6mm 2mm !important; }
+  #pane-home .bhead{ margin-bottom:1.4mm !important; min-height:0 !important; }
+  #pane-home .btitle{ font-size:10.5px !important; }
+  #pane-home .bmeta{ font-size:9.5px !important; }
+
+  /* 인쇄에서 숨기는 조작 UI(입력창·추가 버튼·탐색 화살표·삭제·필터 칩 등) */
+  .clk-tabs, .al-form, .tmr-presets, .tmr-btns, .cal-navbtn, .cd-form, .nlp-form, .nlp-chips,
+  .todo-form, .todo-del, .water-btns, .wk-palette, .wk-tools, .wk-del, .wk-add, .wk-addform,
+  .dd-btn, .cd-ev button, .rdel, .addzone, .addform, .addbtn, .chips, .resetbtn, .todaybtn,
+  .navbtn, .mchips, .marrows, .dp-shiftctl, .dp-resetrow, .memostate, .chev, .wk-hint{
+    display:none !important;
+  }
+
+  /* YEAR — 접힌 12달 로드맵도 모두 펼쳐서 */
+  .sec{ margin-top:4mm !important; break-inside:auto; }
+  .sec-label{ margin-bottom:2mm !important; padding-bottom:1.2mm !important; }
+  .goalgrid{ gap:3mm !important; }
+  .gcard{ padding:3mm !important; }
+  .bdgrid{ gap:2.5mm !important; }
+  .rdel{ display:none !important; }
+  .roadmap{ grid-template-columns:1fr 1fr !important; gap:2mm 4mm !important; }
+  .macc .mbody{ display:block !important; }
+  .mhead{ min-height:0 !important; padding:2mm 3mm !important; }
+  .mbody{ padding:1mm 3mm 2mm !important; }
+  .privzone .rtog .rtext{ font-size:12px !important; }
+  .rtog{ min-height:30px !important; padding:3px 2px !important; }
+  .rtext{ font-size:12.5px !important; }
+
+  /* MONTH — 화면 폭 제한 해제, 달력·하루 패널·체크리스트 순서대로 */
+  .monthwrap{ max-width:none !important; margin:0 !important; }
+  .mnav{ margin-bottom:1mm !important; }
+  .calc{ padding:3mm 3mm 2mm !important; }
+  .cal-blank, .cal-cell{ min-height:12mm !important; }
+  .cal-cell{ gap:1px !important; padding:2px 1px !important; }
+  .callegend{ margin-top:2mm !important; padding-top:1.5mm !important; }
+  .daypanel{ margin-top:2.5mm !important; padding:2.5mm 3mm 2mm !important; }
+  .dp-sec{ margin-top:2mm !important; padding-top:1.5mm !important; }
+  #pane-month .daypanel .ritem .rtog{ min-height:21px !important; padding:1px 2px !important; }
+  #pane-month .daypanel .rtext{ font-size:11.5px !important; }
+  #pane-month .daypanel .box{ width:15px !important; height:15px !important; border-radius:5px !important; }
+  #pane-month .sec{ margin-top:2mm !important; }
+  #pane-month .sec .rtog{ min-height:24px !important; padding:2px 2px !important; }
+  .memo{ min-height:9mm !important; height:9mm !important; resize:none !important; margin-top:1mm !important; padding:1.2mm 2mm !important; }
+  .memolabel{ margin-top:1.5mm !important; padding-top:1.5mm !important; }
+
+  /* DAILY — 좌우 2단 유지, 루틴 행은 촘촘하게 */
+  .dailygrid{ display:grid !important; grid-template-columns:minmax(0,66mm) minmax(0,1fr) !important; gap:6mm !important; align-items:start !important; }
+  .dmain{ margin-top:0 !important; }
+  .dside{ position:static !important; }
+  .kgrid{ grid-template-columns:1fr 1fr !important; gap:2.5mm !important; }
+  .kpi{ padding:2.5mm 3mm !important; }
+  .segbtn{ min-height:9mm !important; }
+  .dmain .ritem .rtog{ min-height:26px !important; padding:2px 2px !important; }
+  .dmain .rtext{ font-size:12px !important; }
+  .datebar .navbtn{ display:none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -828,22 +1067,22 @@ html[data-theme="slate"] .toast{ background:#E6F0F5; color:#0F1418; }
         <button type="button" class="tdot slate" data-act="theme" data-theme="slate" aria-label="🌑 슬레이트 다크 테마" aria-pressed="false" title="🌑 슬레이트 다크"></button>
       </div>
     </div>
+    <nav class="tabs" role="tablist" aria-label="플래너 보기">
+      <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="home" aria-selected="false">🏠 홈</button>
+      <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="year" aria-selected="false">YEAR</button>
+      <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="month" aria-selected="false">MONTH</button>
+      <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="daily" aria-selected="false">DAILY</button>
+    </nav>
     <div class="top-actions">
       <button type="button" id="lockBtn" class="lock" data-act="lock" aria-pressed="false" aria-label="엄마 전용 잠금 — 눌러서 열기">
         <span class="lock-ico" aria-hidden="true">🔒</span><span class="lock-tx">엄마 전용</span><span class="switch" aria-hidden="true"><i></i></span>
       </button>
+      <button type="button" class="tbtn" id="printBtn" data-act="print" aria-label="플래너 인쇄"><span class="t-ico" aria-hidden="true">🖨️</span><span class="tb-lbl">인쇄</span></button>
       <button type="button" class="tbtn" data-act="opennoti" aria-haspopup="dialog" aria-label="알림 설정"><span class="t-ico" aria-hidden="true">🔔</span><span class="tb-lbl">알림</span></button>
       <button type="button" class="tbtn" data-act="openinstall" aria-haspopup="dialog" aria-label="앱 설치"><span class="t-ico" aria-hidden="true">📲</span><span class="tb-lbl">앱 설치</span></button>
       <button type="button" class="tbtn" data-act="openbackup" aria-haspopup="dialog" aria-label="백업 및 불러오기"><span class="t-ico" aria-hidden="true">🔄</span><span class="tb-lbl">백업/불러오기</span></button>
     </div>
   </header>
-
-  <nav class="tabs" role="tablist" aria-label="플래너 보기">
-    <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="home" aria-selected="false">🏠 홈</button>
-    <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="year" aria-selected="false">YEAR</button>
-    <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="month" aria-selected="false">MONTH</button>
-    <button type="button" class="tabbtn" role="tab" data-act="tab" data-tab="daily" aria-selected="false">DAILY</button>
-  </nav>
 
   <div id="privBanner" class="banner" hidden>
     <span class="b-ico" aria-hidden="true">🔒</span>
@@ -859,7 +1098,7 @@ html[data-theme="slate"] .toast{ background:#E6F0F5; color:#0F1418; }
 
   <footer class="foot" id="foot">
     <span>2027 우리 가족 플래너 · 홈 · YEAR · MONTH · DAILY</span>
-    <span class="fchip">FOREST LINEN · v2</span>
+    <span class="fchip">FOREST LINEN · v3</span>
   </footer>
 </div>
 
@@ -1631,6 +1870,10 @@ document.addEventListener('click', function(e){
   if(!el) return;
   var act = el.dataset.act;
 
+  if(act === 'print'){
+    window.print();
+    return;
+  }
   if(act === 'tab'){
     var t = el.dataset.tab;
     if(['home','year','month','daily'].indexOf(t) < 0) return;
@@ -2115,7 +2358,7 @@ setTimeout(checkSchedules, 1200);
 /* 서비스 워커 등록 — 이 페이지만 담당하는 전용 스코프(공용 sw.js 와 분리) */
 try {
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./planner-2027-sw.js?v=2', { scope: './planner-2027.html' }).catch(function(){});
+    navigator.serviceWorker.register('./planner-2027-sw.js?v=3', { scope: './planner-2027.html' }).catch(function(){});
   }
 } catch(e){}
 
@@ -2637,15 +2880,27 @@ var ddMode = 'start';
 function ddayText(){
   var toStart = daysBetween(TODAY, '2027-01-01');
   var toEnd = daysBetween(TODAY, '2027-12-31');
-  function dd(n){ return n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : 'D+' + (-n); }
-  if(ddMode === 'start') return '2027년 시작까지 ' + dd(toStart);
-  return '2027년 남은 날 ' + dd(toEnd);
+  var inYear = TODAY >= '2027-01-01' && TODAY <= '2027-12-31';
+  if(ddMode === 'start'){
+    if(inYear) return '2027년 ' + (daysBetween('2027-01-01', TODAY) + 1) + '일차';
+    if(toStart > 0) return '2027년 시작까지 D-' + toStart;
+    return '2027년이 지났어요 · D+' + (-toStart);
+  }
+  if(inYear){
+    if(toEnd === 0) return '2027년 마지막 날';
+    return '2027년 마지막까지 D-' + toEnd;
+  }
+  if(toEnd > 0) return '2027년 시작까지 D-' + toStart;
+  return '2027년이 끝났어요 · D+' + (-toEnd);
 }
 function updateDday(){
   var t = document.getElementById('ddText');
   if(t) t.textContent = ddayText();
   var b = document.getElementById('ddBtn');
-  if(b) b.textContent = ddMode === 'start' ? '남은 날 D-day 보기' : '시작일 D-day 보기';
+  if(b){
+    var inYear = TODAY >= '2027-01-01' && TODAY <= '2027-12-31';
+    b.textContent = ddMode === 'start' ? '남은 날 D-day 보기' : (inYear ? '2027년 일차 보기' : '시작일 D-day 보기');
+  }
 }
 function updateDonut(){
   var d = calcToday();
@@ -2877,6 +3132,7 @@ function renderHome(){
   refreshSupp();
   refreshWeek();
   updateDonut();
+  lastSec = -1;   /* 다시 그린 직후에도 디지털 시각이 바로 채워지도록 */
   tickClock();
 }
 
@@ -3311,7 +3567,7 @@ function initBento(){
   if(!Array.isArray(nlpLog)) nlpLog = [];
   tickClock();
   setInterval(tickClock, 250);
-  window.__P27_VERSION = 'v2';
+  window.__P27_VERSION = 'v3';
   window.__p27Bento = {
     getTimer: function(){ return tmr; },
     getWeek: function(){ return weekData; },

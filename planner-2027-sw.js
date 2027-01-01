@@ -1,11 +1,11 @@
 /* 2027 우리 가족 플래너 — 전용 서비스 워커 (단독 PWA)
  * scope: ./planner-2027.html (이 페이지만 담당 — 공용 sw.js 와 완전히 분리)
- * 캐시 이름 'planner-2027-v2' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
+ * 캐시 이름 'planner-2027-v3' 만 사용하고, activate 때 같은 접두사의 옛 캐시만 지운다.
  * 전략: 같은 출처 GET = 네트워크 우선(최신본) → 오프라인 캐시 폴백, 페이지 요청은 planner-2027.html 로 폴백
  *       다른 출처(Google Fonts) = 그대로 통과 (SW가 가로채지 않음)
  * 알림: notificationclick → 앱 창 포커스(없으면 새로 열기)
  */
-const CACHE = 'planner-2027-v2';
+const CACHE = 'planner-2027-v3';
 const CACHE_PREFIX = 'planner-2027-';
 const PAGE = './planner-2027.html';
 const FILES = [
